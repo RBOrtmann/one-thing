@@ -1,3 +1,4 @@
+import { zipSync } from "fflate";
 import { createReadStream, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -42,6 +43,28 @@ const upload = (name = "sketch.mp3", content: Bytes = bytes("ID3 and then", " so
 const asProof = (each: FileProof, waveform: Waveform | null = null): ProofInput => ({ type: "upload", file: each.file, waveform });
 const complete = (objective: string, proofs: readonly ProofInput[], note = "") =>
   completeWithProof(deps, owner, { objectiveId: id(objective), proofs, note });
+const content = async function* (whole: Uint8Array): Bytes {
+  yield await Promise.resolve(whole);
+};
+/** Makes something else get saved in between, the next `times` times that anything is saved. */
+const interrupt = (times: number) => {
+  const { repository } = deps;
+  let left = times;
+  deps = {
+    ...deps,
+    repository: {
+      read: (who) => repository.read(who),
+      addRoadmap: (who, roadmap) => repository.addRoadmap(who, roadmap),
+      save: async (who, version, changes) => {
+        if (left > 0) {
+          left -= 1;
+          await repository.save(who, version, {});
+        }
+        return repository.save(who, version, changes);
+      },
+    },
+  };
+};
 const failure = (code: string) => ({ ok: false, error: expect.objectContaining({ code }) as unknown });
 
 describe("uploading", () => {
@@ -70,6 +93,7 @@ describe("uploading", () => {
     ["content that doesn't match its name", "song.mp3", () => bytes("<html>not a song</html>"), "file_type_not_accepted"],
     ["an empty file", "song.mp3", () => bytes(), "file_empty"],
     ["a damaged ZIP", "racks.zip", () => bytes("PK\u0003\u0004 but nothing else"), "archive_unreadable"],
+    ["a ZIP with nothing in it", "racks.zip", () => content(zipSync({ "Racks/": new Uint8Array() })), "file_empty"],
     ["a missing name", "  ", () => bytes("ID3"), "file_name_invalid"],
   ])("refuses %s and keeps nothing", async (_name, name, content, code) => {
     expect(await upload(name, content())).toEqual(failure(code));
@@ -99,6 +123,16 @@ describe("uploading", () => {
     const results = await Promise.all(Array.from({ length: 8 }, (_, index) => upload(`${index}.mp3`)));
     expect(results.every((each) => each.ok)).toBe(true);
     expect((await deps.repository.read(owner)).uploads).toHaveLength(8);
+  });
+
+  test("tries again when something else is saved in between, and keeps nothing if that never stops", async () => {
+    interrupt(3);
+    expect((await upload("patient.mp3")).ok).toBe(true);
+    expect(readdirSync(folder)).toHaveLength(1);
+    interrupt(Infinity);
+    expect(await upload("unlucky.mp3")).toEqual(failure("changed_elsewhere"));
+    expect(readdirSync(folder)).toHaveLength(1);
+    expect((await deps.repository.read(owner)).uploads).toHaveLength(1);
   });
 });
 
@@ -137,6 +171,7 @@ describe("completing with proof", () => {
     ["an empty note as proof", [{ type: "note", text: "  " }], "proof_required"],
     ["a file that was never uploaded", [{ type: "upload", file: FileRefText.parse("nope"), waveform: null }], "upload_unknown"],
     ["a link that could run code", [{ type: "link", url: "javascript:alert(1)" }], "invalid_link"],
+    ["a very long note as proof", [{ type: "note", text: "a".repeat(5001) }], "note_too_long"],
   ])("refuses %s and changes nothing", async (_name, proofs, code) => {
     await getThisWeek(deps, owner);
     const before = await deps.repository.read(owner);

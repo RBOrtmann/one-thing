@@ -113,7 +113,8 @@ async function describeFile(
     case "archive": {
       const content = await deps.storage.read(details.file);
       const entries = content === null ? null : await deps.listArchive(content);
-      return entries === null ? fail({ code: "archive_unreadable" }) : ok({ type: "archive", entries, ...details });
+      if (entries === null) return fail({ code: "archive_unreadable" });
+      return entries.length === 0 ? fail({ code: "file_empty" }) : ok({ type: "archive", entries, ...details });
     }
   }
 }

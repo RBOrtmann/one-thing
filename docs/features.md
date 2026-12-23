@@ -107,8 +107,8 @@ Tests: [the roadmap](../packages/adapters/test/seed.test.ts), [starting, swappin
 - Proof can be picked from Dropbox or uploaded from the Mac.
 - Several files can be uploaded together. They appear as one set.
 - Each uploaded file can be up to 90 MB (90,000,000 bytes). Larger files go through the Dropbox picker, planned for step 3.
-- A file has to be what its name says. A text file renamed to `.mp3` is refused, and so is a ZIP that can't be opened.
-- A link has to start with `https://`. A note can be up to 5,000 characters.
+- A file has to be what its name says. A text file renamed to `.mp3` is refused, and so is a ZIP that can't be opened or has nothing in it.
+- A link has to be a full web address, starting with `https://` or `http://`. A note can be up to 5,000 characters.
 - A ZIP's list leaves out folders and the hidden files macOS adds.
 - The app checks that proof exists and is an accepted type. It does not judge the work.
 

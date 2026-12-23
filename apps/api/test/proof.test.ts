@@ -55,9 +55,15 @@ test("uploads, completes, and shows it in the history", async () => {
   ]);
 });
 
-test("lists the contents of an uploaded ZIP", async () => {
+test("lists the contents of an uploaded ZIP, and sends it as a download", async () => {
   const zip = readFileSync(join(import.meta.dirname, "../../../packages/adapters/test/fixtures/sound-design-session.zip"));
-  expect(await uploaded("session.zip", zip)).toMatchObject({
+  const stored = await uploaded("session.zip", zip);
+  const response = await api.request(`/files/${stored.file}`);
+  expect((await response.arrayBuffer()).byteLength).toBe(zip.length);
+  const { headers } = response;
+  expect(headers.get("Content-Disposition")).toBe("attachment; filename*=UTF-8''session.zip");
+  expect(headers.get("Content-Type")).toBe("application/zip");
+  expect(stored).toMatchObject({
     type: "archive", entries: ["Racks/Warm bass.adg", "Racks/Höhen.adv", "Samples/Kick 01.wav"],
   });
 });

@@ -42,7 +42,7 @@ export function errorText(error: ErrorCode | "unreachable"): string {
     case "changed_elsewhere":
       return "The week changed in another window. Reload the page and try again.";
     case "file_empty":
-      return "This file is empty.";
+      return "There is nothing in this file.";
     case "file_name_invalid":
       return "This file name is too long. Shorten it, then add it again.";
     case "file_too_large":
@@ -50,7 +50,7 @@ export function errorText(error: ErrorCode | "unreachable"): string {
     case "file_type_not_accepted":
       return "This isn't an MP3, M4A, WAV, ZIP, PNG, JPG or PDF file.";
     case "invalid_link":
-      return "Paste a full link that starts with https://.";
+      return "Paste the full link, starting with https:// or http://.";
     case "note_too_long":
       return "Keep the note to 5,000 characters or fewer.";
     case "not_enough_objectives":

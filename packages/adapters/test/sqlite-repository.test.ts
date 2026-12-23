@@ -21,7 +21,7 @@ test("keeps the data after closing and opening the file again", async () => {
   await first.addRoadmap(owner, seedRoadmap(owner));
   first.close();
   const second = new SqliteRepository(path);
-  expect(await second.roadmap(owner)).toEqual(seedRoadmap(owner));
+  expect(await second.read(owner)).toMatchObject(seedRoadmap(owner));
   second.close();
 });
 
@@ -32,7 +32,7 @@ test("refuses a row that breaks the rules instead of passing it on", async () =>
   const db = new DatabaseSync(path);
   db.exec("UPDATE objectives SET kind = 'nap' WHERE id = 'new-idea'");
   db.close();
-  await expect(repository.roadmap(owner)).rejects.toThrow(/kind/);
+  await expect(repository.read(owner)).rejects.toThrow(/kind/);
   repository.close();
 });
 

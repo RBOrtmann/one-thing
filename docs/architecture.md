@@ -44,7 +44,7 @@ Rounded shapes are ports. The API, the MCP server and Cron Triggers are entry po
 
 The same contract tests run against the local and production versions of Repository and ProofStorage. The ones for Repository are in [`repository-contract.ts`](../packages/adapters/test/repository-contract.ts). For now, only the SQLite version runs them.
 
-A write that depends on something read earlier says what it expects. If that has changed, nothing is saved. This keeps two open windows from overwriting each other.
+A use case reads everything for one owner at once, together with a version number, and saves all its changes together. If anything else was saved in between, nothing is written, and the use case decides again from fresh records. This keeps two open windows from overwriting each other.
 
 ## Data model
 
@@ -96,7 +96,7 @@ erDiagram
     }
 ```
 
-A milestone's status (done, current or later) is worked out from its objectives instead of being stored, so the two can't disagree. In SQLite, a week's menu and a completion's proofs are stored as JSON lists inside their own row, because they are always read and written together. Each row is checked with Zod before it becomes a domain object. Every record also has an `ownerId`, so support for more users would not need a redesign.
+A milestone's status (done, current or later) is worked out from its objectives instead of being stored, so the two can't disagree. In SQLite, a week's menu, everything it has offered and a completion's proofs are stored as JSON lists inside their own row, because they are always read and written together. Each row is checked with Zod before it becomes a domain object. Every record also has an `ownerId`, so support for more users would not need a redesign.
 
 ## Attaching proof from Dropbox
 

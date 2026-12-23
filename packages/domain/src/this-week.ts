@@ -5,7 +5,7 @@ import {
 import type { ObjectiveId, OwnerId } from "./ids.ts";
 import { menuProblems, proposeMenu, type MenuProblem } from "./menu.ts";
 import { availableObjectives, type Objective } from "./objective.ts";
-import type { Clock, Repository, Roadmap } from "./ports.ts";
+import type { Changes, Clock, Records, Repository } from "./ports.ts";
 import { fail, ok, type Result } from "./result.ts";
 import { closeWeek, isAbletonWeek, type Completion, type Week } from "./week.ts";
 
@@ -30,7 +30,8 @@ export type SwapError =
 export type RenameError =
   | { readonly code: "title_required" }
   | { readonly code: "title_too_long"; readonly limit: number }
-  | { readonly code: "objective_unknown" };
+  | { readonly code: "objective_unknown" }
+  | { readonly code: "changed_elsewhere" };
 
 export const titleLimit = 200;
 
@@ -39,7 +40,7 @@ export type State = {
   readonly standing: AbletonStanding;
   readonly weeks: readonly Week[];
   readonly completions: readonly Completion[];
-  readonly roadmap: Roadmap;
+  readonly objectives: readonly Objective[];
 };
 
 export type Dependencies = {
@@ -48,57 +49,97 @@ export type Dependencies = {
   readonly timeZone: TimeZone;
 };
 
-/** Reads everything about the current week, starting the week first if this is its first visit. */
-export async function loadState(deps: Dependencies, owner: OwnerId): Promise<Result<State, StartError>> {
+const attempts = 5;
+
+/**
+ * Reads the records, decides what to change and saves it. If something else was saved in between, it
+ * starts again with fresh records, so a decision is never based on old ones.
+ */
+async function update<T, E>(
+  deps: Dependencies,
+  owner: OwnerId,
+  decide: (records: Records) => Result<{ readonly value: T; readonly changes: Changes | null }, E>,
+): Promise<Result<T, E | { readonly code: "changed_elsewhere" }>> {
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const records = await deps.repository.read(owner);
+    const decision = decide(records);
+    if (!decision.ok) return decision;
+    const { value, changes } = decision.value;
+    if (changes === null) return ok(value);
+    if ((await deps.repository.save(owner, records.version, changes)) === "saved") return ok(value);
+  }
+  return fail({ code: "changed_elsewhere" });
+}
+
+/** The current week, and what has to be saved if this is its first visit. */
+function currentState(
+  deps: Dependencies,
+  owner: OwnerId,
+  records: Records,
+): Result<{ readonly state: State; readonly started: readonly Week[] }, StartError> {
   const current = weekAt(deps.clock.now(), deps.timeZone);
-  const { repository } = deps;
-  const [roadmap, completions, stored] = await Promise.all([
-    repository.roadmap(owner),
-    repository.completions(owner),
-    repository.weeks(owner),
-  ]);
-  const abletonWeeks = new Set(stored.filter((week) => isAbletonWeek(week, completions)).map((week) => week.id));
+  const { weeks, completions, objectives, milestones } = records;
+  const abletonWeeks = new Set(weeks.filter((week) => isAbletonWeek(week, completions)).map((week) => week.id));
   const standing = abletonStanding(current, abletonWeeks);
+  const rest = { standing, completions, objectives };
 
-  const existing = stored.find((week) => week.id === current);
-  if (existing !== undefined) return ok({ week: existing, standing, weeks: stored, completions, roadmap });
+  const existing = weeks.find((week) => week.id === current);
+  if (existing !== undefined) return ok({ state: { ...rest, week: existing, weeks }, started: [] });
 
-  const earlier = stored.filter((week) => week.id < current);
+  const earlier = weeks.filter((week) => week.id < current);
   const menu = proposeMenu({
     mode: standing.mode,
-    objectives: roadmap.objectives,
-    milestones: roadmap.milestones,
-    lastOffered: new Map(earlier.flatMap((week) => week.menu.map((id) => [id, week.id] as const))),
+    objectives,
+    milestones,
+    lastOffered: new Map(earlier.flatMap((week) => week.offered.map((id) => [id, week.id] as const))),
   });
   if (!menu.ok) return menu;
 
+  const ids = menu.value.map((each) => each.id);
+  const week: Week = { status: "open", id: current, ownerId: owner, menu: ids, offered: ids };
   // Weeks that passed without a visit were missed too.
   const last = earlier.at(-1);
   const skipped = last === undefined ? [] : weeksBetween(last.id, current);
-  await repository.startWeek(
-    { status: "open", id: current, ownerId: owner, menu: menu.value.map((each) => each.id) },
-    [
-      ...earlier.filter((week) => week.status === "open").map(closeWeek),
-      ...skipped.map((id) => ({ status: "missed", id, ownerId: owner, menu: [] }) as const),
-    ],
-  );
-  const weeks = await repository.weeks(owner);
-  const week = weeks.find((each) => each.id === current);
-  if (week === undefined) throw new Error(`Week ${current} was saved but can't be read back`);
-  return ok({ week, standing, weeks, completions, roadmap });
+  const ended = [
+    ...earlier.map(closeWeek),
+    ...skipped.map((id): Week => ({ status: "missed", id, ownerId: owner, menu: [], offered: [] })),
+  ];
+  const later = weeks.filter((each) => each.id > current);
+  return ok({ state: { ...rest, week, weeks: [...ended, week, ...later] }, started: [...ended, week] });
 }
 
-export async function getThisWeek(deps: Dependencies, owner: OwnerId): Promise<Result<ThisWeek, StartError>> {
-  const state = await loadState(deps, owner);
+/** Changes something in the current week, starting the week first if needed. */
+export function updateWeek<T, E>(
+  deps: Dependencies,
+  owner: OwnerId,
+  decide: (state: State) => Result<{ readonly value: T; readonly changes: Changes | null }, E>,
+): Promise<Result<T, E | StartError | { readonly code: "changed_elsewhere" }>> {
+  return update<T, E | StartError>(deps, owner, (records) => {
+    const current = currentState(deps, owner, records);
+    if (!current.ok) return current;
+    const decision = decide(current.value.state);
+    if (!decision.ok) return decision;
+    const { value, changes } = decision.value;
+    // A changed week comes last, so it replaces the one that was just started.
+    const weeks = [...current.value.started, ...(changes?.weeks ?? [])];
+    return ok({ value, changes: weeks.length === 0 && changes === null ? null : { ...changes, weeks } });
+  });
+}
+
+export async function getThisWeek(
+  deps: Dependencies,
+  owner: OwnerId,
+): Promise<Result<ThisWeek, StartError | { readonly code: "changed_elsewhere" }>> {
+  const state = await updateWeek<State, never>(deps, owner, (value) => ok({ value, changes: null }));
   if (!state.ok) return state;
-  const { week, standing, weeks, completions, roadmap } = state.value;
+  const { week, standing, weeks, completions, objectives } = state.value;
   const statuses = new Map(weeks.map((each) => [each.id, each.status]));
   const year = yearOf(week.id);
   return ok({
     week,
     days: weekDays(week.id),
     standing,
-    menu: menuObjectives(week, roadmap.objectives).map((objective) => ({
+    menu: menuObjectives(week, objectives).map((objective) => ({
       objective,
       completed: wasCompletedIn(week, objective.id, completions),
     })),
@@ -107,42 +148,40 @@ export async function getThisWeek(deps: Dependencies, owner: OwnerId): Promise<R
 }
 
 /** The objectives that could replace one on the menu without breaking a rule. */
-export async function getSwapOptions(
+export function getSwapOptions(
   deps: Dependencies,
   owner: OwnerId,
   replaced: ObjectiveId,
 ): Promise<Result<readonly Objective[], SwapError>> {
-  const state = await loadState(deps, owner);
-  if (!state.ok) return state;
-  const { objectives } = state.value.roadmap;
-  const blocked = swapBlocked(state.value, replaced);
-  if (blocked !== null) return fail(blocked);
-  return ok(
-    availableObjectives(objectives).filter(
-      (each) => !state.value.week.menu.includes(each.id) && swapProblems(state.value, replaced, each).length === 0,
-    ),
-  );
+  return updateWeek<readonly Objective[], SwapError>(deps, owner, (state) => {
+    const blocked = swapBlocked(state, replaced);
+    if (blocked !== null) return fail(blocked);
+    const value = availableObjectives(state.objectives).filter(
+      (each) => !state.week.menu.includes(each.id) && swapProblems(state, replaced, each).length === 0,
+    );
+    return ok({ value, changes: null });
+  });
 }
 
-export async function swapObjective(
+export function swapObjective(
   deps: Dependencies,
   owner: OwnerId,
   swap: { readonly replaced: ObjectiveId; readonly replacement: ObjectiveId },
 ): Promise<Result<null, SwapError>> {
-  const state = await loadState(deps, owner);
-  if (!state.ok) return state;
-  const { week, roadmap } = state.value;
-  const blocked = swapBlocked(state.value, swap.replaced);
-  if (blocked !== null) return fail(blocked);
+  return updateWeek<null, SwapError>(deps, owner, (state) => {
+    const { week } = state;
+    const blocked = swapBlocked(state, swap.replaced);
+    if (blocked !== null) return fail(blocked);
 
-  const replacement = availableObjectives(roadmap.objectives).find((each) => each.id === swap.replacement);
-  if (replacement === undefined) return fail({ code: "objective_unavailable" });
-  const problems = swapProblems(state.value, swap.replaced, replacement);
-  if (problems.length > 0) return fail({ code: "breaks_menu_rules", problems });
+    const replacement = availableObjectives(state.objectives).find((each) => each.id === swap.replacement);
+    if (replacement === undefined) return fail({ code: "objective_unavailable" });
+    const problems = swapProblems(state, swap.replaced, replacement);
+    if (problems.length > 0) return fail({ code: "breaks_menu_rules", problems });
 
-  const menu = week.menu.map((id) => (id === swap.replaced ? replacement.id : id));
-  const saved = await deps.repository.replaceMenu(week, menu);
-  return saved === "saved" ? ok(null) : fail({ code: "changed_elsewhere" });
+    const menu = week.menu.map((id) => (id === swap.replaced ? replacement.id : id));
+    const offered = [...new Set([...week.offered, replacement.id])];
+    return ok({ value: null, changes: { weeks: [{ ...week, menu, offered }] } });
+  });
 }
 
 /** Changes an objective's title everywhere. Completions keep the title they were recorded with. */
@@ -155,8 +194,11 @@ export async function renameObjective(
   const title = input.trim();
   if (title === "") return fail({ code: "title_required" });
   if (title.length > titleLimit) return fail({ code: "title_too_long", limit: titleLimit });
-  const found = await deps.repository.renameObjective(owner, objective, title);
-  return found ? ok(null) : fail({ code: "objective_unknown" });
+  return update<null, RenameError>(deps, owner, ({ objectives }) => {
+    const found = objectives.find((each) => each.id === objective);
+    if (found === undefined) return fail({ code: "objective_unknown" });
+    return ok({ value: null, changes: { objectives: [{ ...found, title }] } });
+  });
 }
 
 function menuObjectives(week: Week, objectives: readonly Objective[]): readonly Objective[] {
@@ -175,7 +217,7 @@ function swapBlocked(state: State, replaced: ObjectiveId): SwapError | null {
 }
 
 function swapProblems(state: State, replaced: ObjectiveId, replacement: Objective): readonly MenuProblem[] {
-  const { objectives } = state.roadmap;
+  const { objectives } = state;
   const menu = menuObjectives(state.week, objectives).map((each) => (each.id === replaced ? replacement : each));
   return menuProblems(menu, state.standing.mode, availableObjectives(objectives));
 }

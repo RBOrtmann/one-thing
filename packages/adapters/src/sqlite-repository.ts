@@ -1,7 +1,6 @@
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import type {
-  Completed, Completion, Milestone, MissedWeek, Objective, ObjectiveId, OpenWeek, OwnerId, Proof, Repository, Roadmap, Week,
-  WonWeek,
+  Changes, Completion, Milestone, Objective, OwnerId, Proof, Records, Repository, Roadmap, Week,
 } from "@one-thing/domain";
 import { z } from "zod";
 import {
@@ -11,6 +10,7 @@ import {
 /** Each entry upgrades the database by one version. Never edit one that has been released: add another. */
 const migrations = [
   `
+  CREATE TABLE owners (id TEXT NOT NULL PRIMARY KEY, version INTEGER NOT NULL) STRICT;
   CREATE TABLE milestones (
     owner_id TEXT NOT NULL, id TEXT NOT NULL, title TEXT NOT NULL, note TEXT, position INTEGER NOT NULL,
     PRIMARY KEY (owner_id, id)
@@ -23,7 +23,7 @@ const migrations = [
     FOREIGN KEY (owner_id, milestone_id) REFERENCES milestones (owner_id, id)
   ) STRICT;
   CREATE TABLE weeks (
-    owner_id TEXT NOT NULL, id TEXT NOT NULL, menu TEXT NOT NULL,
+    owner_id TEXT NOT NULL, id TEXT NOT NULL, menu TEXT NOT NULL, offered TEXT NOT NULL,
     status TEXT NOT NULL CHECK (status IN ('open', 'won', 'missed')), won_by TEXT,
     PRIMARY KEY (owner_id, id),
     FOREIGN KEY (owner_id, won_by) REFERENCES completions (owner_id, id) DEFERRABLE INITIALLY DEFERRED,
@@ -82,7 +82,7 @@ const ObjectiveRow = z
     }),
   );
 
-const weekColumns = { owner_id: OwnerIdText, id: WeekIdText, menu: idList };
+const weekColumns = { owner_id: OwnerIdText, id: WeekIdText, menu: idList, offered: idList };
 const WeekRow = z
   .discriminatedUnion("status", [
     z.object({ status: z.literal("open"), won_by: z.null(), ...weekColumns }),
@@ -90,7 +90,7 @@ const WeekRow = z
     z.object({ status: z.literal("missed"), won_by: z.null(), ...weekColumns }),
   ])
   .transform((row): Week => {
-    const details = { id: row.id, ownerId: row.owner_id, menu: row.menu };
+    const details = { id: row.id, ownerId: row.owner_id, menu: row.menu, offered: row.offered };
     return row.status === "won"
       ? { status: "won", wonBy: row.won_by, ...details }
       : { status: row.status, ...details };
@@ -143,103 +143,80 @@ export class SqliteRepository implements Repository {
     this.#db.close();
   }
 
-  roadmap(owner: OwnerId): Promise<Roadmap> {
-    return this.#run(() => ({
+  read(owner: OwnerId): Promise<Records> {
+    return this.#transaction(() => ({
+      version: this.#version(owner),
       milestones: this.#rows(MilestoneRow, "SELECT * FROM milestones WHERE owner_id = ? ORDER BY position", owner),
       objectives: this.#rows(ObjectiveRow, "SELECT * FROM objectives WHERE owner_id = ? ORDER BY position", owner),
+      weeks: this.#rows(WeekRow, "SELECT * FROM weeks WHERE owner_id = ? ORDER BY id", owner),
+      completions: this.#rows(CompletionRow, "SELECT * FROM completions WHERE owner_id = ? ORDER BY completed_at, rowid", owner),
     }));
-  }
-
-  weeks(owner: OwnerId): Promise<readonly Week[]> {
-    return this.#run(() => this.#rows(WeekRow, "SELECT * FROM weeks WHERE owner_id = ? ORDER BY id", owner));
-  }
-
-  completions(owner: OwnerId): Promise<readonly Completion[]> {
-    const sql = "SELECT * FROM completions WHERE owner_id = ? ORDER BY completed_at, rowid";
-    return this.#run(() => this.#rows(CompletionRow, sql, owner));
   }
 
   addRoadmap(owner: OwnerId, roadmap: Roadmap): Promise<boolean> {
     return this.#transaction(() => {
-      if (this.#db.prepare("SELECT 1 FROM objectives WHERE owner_id = ? LIMIT 1").get(owner) !== undefined) return false;
+      if (this.#version(owner) !== 0) return false;
+      this.#write("INSERT INTO owners (id, version) VALUES (?, 1)", [owner]);
       for (const each of roadmap.milestones) {
         this.#write("INSERT INTO milestones (owner_id, id, title, note, position) VALUES (?, ?, ?, ?, ?)", [
           owner, each.id, each.title, each.note, each.position,
         ]);
       }
-      for (const each of roadmap.objectives) {
-        this.#write(
-          `INSERT INTO objectives (owner_id, id, title, kind, size, accepted_proofs, counts_as_ableton, progress, optional,
-             milestone_id, prerequisites, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            owner, each.id, each.title, each.kind, each.size, JSON.stringify(each.acceptedProofs),
-            Number(each.countsAsAbleton), each.progress, Number(each.optional), each.milestoneId,
-            JSON.stringify(each.prerequisites), each.position,
-          ],
-        );
-      }
+      for (const each of roadmap.objectives) this.#saveObjective(owner, each);
       return true;
     });
   }
 
-  startWeek(week: OpenWeek, ended: readonly (MissedWeek | WonWeek)[]): Promise<void> {
+  save(owner: OwnerId, version: number, changes: Changes): Promise<"saved" | "changed_elsewhere"> {
     return this.#transaction(() => {
-      for (const each of ended) {
+      if (this.#version(owner) !== version) return "changed_elsewhere";
+      this.#write("UPDATE owners SET version = version + 1 WHERE id = ?", [owner]);
+      for (const each of changes.objectives ?? []) this.#saveObjective(owner, each);
+      for (const each of changes.weeks ?? []) {
         this.#write(
-          `INSERT INTO weeks (owner_id, id, menu, status, won_by) VALUES (?, ?, ?, ?, ?)
-             ON CONFLICT DO UPDATE SET status = excluded.status, won_by = excluded.won_by WHERE status = 'open'`,
-          [each.ownerId, each.id, JSON.stringify(each.menu), each.status, winner(each)],
+          `INSERT INTO weeks (owner_id, id, menu, offered, status, won_by) VALUES (?, ?, ?, ?, ?, ?)
+             ON CONFLICT DO UPDATE SET menu = excluded.menu, offered = excluded.offered, status = excluded.status,
+               won_by = excluded.won_by`,
+          [
+            owner, each.id, JSON.stringify(each.menu), JSON.stringify(each.offered), each.status,
+            each.status === "won" ? each.wonBy : null,
+          ],
         );
       }
-      this.#write("INSERT INTO weeks (owner_id, id, menu, status) VALUES (?, ?, ?, 'open') ON CONFLICT DO NOTHING", [
-        week.ownerId, week.id, JSON.stringify(week.menu),
-      ]);
+      if (changes.completion !== undefined) this.#addCompletion(owner, changes.completion);
+      return "saved";
     });
   }
 
-  replaceMenu(week: Week, menu: readonly ObjectiveId[]): Promise<"saved" | "changed_elsewhere"> {
-    return this.#run(() => {
-      const changes = this.#write("UPDATE weeks SET menu = ? WHERE owner_id = ? AND id = ? AND menu = ? AND status = ?", [
-        JSON.stringify(menu), week.ownerId, week.id, JSON.stringify(week.menu), week.status,
-      ]);
-      return changes === 1 ? "saved" : "changed_elsewhere";
-    });
+  #version(owner: OwnerId): number {
+    const row = this.#db.prepare("SELECT version FROM owners WHERE id = ?").get(owner);
+    return row === undefined ? 0 : z.object({ version: z.int().positive() }).parse(row).version;
   }
 
-  renameObjective(owner: OwnerId, objective: ObjectiveId, title: string): Promise<boolean> {
-    return this.#run(
-      () => this.#write("UPDATE objectives SET title = ? WHERE owner_id = ? AND id = ?", [title, owner, objective]) === 1,
+  #saveObjective(owner: OwnerId, each: Objective): void {
+    this.#write(
+      `INSERT INTO objectives (owner_id, id, title, kind, size, accepted_proofs, counts_as_ableton, progress, optional,
+         milestone_id, prerequisites, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT DO UPDATE SET title = excluded.title, kind = excluded.kind, size = excluded.size,
+           accepted_proofs = excluded.accepted_proofs, counts_as_ableton = excluded.counts_as_ableton,
+           progress = excluded.progress, optional = excluded.optional, milestone_id = excluded.milestone_id,
+           prerequisites = excluded.prerequisites, position = excluded.position`,
+      [
+        owner, each.id, each.title, each.kind, each.size, JSON.stringify(each.acceptedProofs), Number(each.countsAsAbleton),
+        each.progress, Number(each.optional), each.milestoneId, JSON.stringify(each.prerequisites), each.position,
+      ],
     );
   }
 
-  recordCompletion(
-    before: { readonly week: Week; readonly objective: Objective },
-    { completion, week, objective }: Completed,
-  ): Promise<"saved" | "changed_elsewhere"> {
-    return this.#transaction(() => {
-      const weekChanges = this.#write(
-        "UPDATE weeks SET status = ?, won_by = ? WHERE owner_id = ? AND id = ? AND status = ? AND menu = ?",
-        [week.status, winner(week), week.ownerId, week.id, before.week.status, JSON.stringify(before.week.menu)],
-      );
-      const objectiveChanges = this.#write(
-        "UPDATE objectives SET progress = ? WHERE owner_id = ? AND id = ? AND progress = ?",
-        [objective.progress, objective.ownerId, objective.id, before.objective.progress],
-      );
-      if (weekChanges !== 1 || objectiveChanges !== 1) throw new ChangedElsewhere();
-      this.#write(
-        `INSERT INTO completions (owner_id, id, week_id, objective_id, title, kind, counts_as_ableton, completed_at, note, proofs)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          completion.ownerId, completion.id, completion.weekId, completion.objectiveId, completion.title, completion.kind,
-          Number(completion.countsAsAbleton), completion.completedAt.toISOString(), completion.note,
-          JSON.stringify(completion.proofs),
-        ],
-      );
-      return "saved" as const;
-    }).catch((error: unknown) => {
-      if (error instanceof ChangedElsewhere) return "changed_elsewhere";
-      throw error;
-    });
+  #addCompletion(owner: OwnerId, each: Completion): void {
+    this.#write(
+      `INSERT INTO completions (owner_id, id, week_id, objective_id, title, kind, counts_as_ableton, completed_at, note, proofs)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        owner, each.id, each.weekId, each.objectiveId, each.title, each.kind, Number(each.countsAsAbleton),
+        each.completedAt.toISOString(), each.note, JSON.stringify(each.proofs),
+      ],
+    );
   }
 
   #migrate(): void {
@@ -254,34 +231,22 @@ export class SqliteRepository implements Repository {
     return this.#db.prepare(sql).all(...values).map((row) => schema.parse(row));
   }
 
-  #write(sql: string, values: readonly SQLInputValue[]): number {
-    return Number(this.#db.prepare(sql).run(...values).changes);
+  #write(sql: string, values: readonly SQLInputValue[]): void {
+    this.#db.prepare(sql).run(...values);
   }
 
   /** SQLite answers at once. The port is asynchronous because D1 isn't. */
-  #run<T>(work: () => T): Promise<T> {
-    return new Promise((resolve) => {
-      resolve(work());
-    });
-  }
-
   #transaction<T>(work: () => T): Promise<T> {
-    return this.#run(() => {
+    return new Promise((resolve) => {
       this.#db.exec("BEGIN IMMEDIATE");
       try {
         const result = work();
         this.#db.exec("COMMIT");
-        return result;
+        resolve(result);
       } catch (error) {
         if (this.#db.isTransaction) this.#db.exec("ROLLBACK");
         throw error;
       }
     });
   }
-}
-
-class ChangedElsewhere extends Error {}
-
-function winner(week: Week): string | null {
-  return week.status === "won" ? week.wonBy : null;
 }

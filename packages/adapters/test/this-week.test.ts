@@ -1,5 +1,5 @@
 import {
-  completeObjective, getSwapOptions, getThisWeek, loadState, renameObjective, swapObjective, type Dependencies, type Proof,
+  completeObjective, getSwapOptions, getThisWeek, ok, renameObjective, swapObjective, updateWeek, type Dependencies, type Proof,
 } from "@one-thing/domain";
 import { beforeEach, describe, expect, test } from "vitest";
 import {
@@ -27,17 +27,19 @@ const look = async () => must(await getThisWeek(deps, owner));
 const menuIds = async () => (await look()).menu.map((each) => each.objective.id);
 
 async function finish(objectiveId: string, proof: Proof): Promise<void> {
-  const { week, standing, roadmap } = must(await loadState(deps, owner));
-  const objective = roadmap.objectives.find((each) => each.id === objectiveId);
-  if (objective === undefined) throw new Error(`No objective ${objectiveId}`);
   count += 1;
-  const done = must(
-    completeObjective({
-      week, currentWeek: week.id, mode: standing.mode, objectiveId: objective.id, objectives: roadmap.objectives,
-      completionId: CompletionIdText.parse(`c${count}`), completedAt: clock.now(), note: null, proofs: [proof],
+  const completionId = CompletionIdText.parse(`c${count}`);
+  must(
+    await updateWeek(deps, owner, (state) => {
+      const done = completeObjective({
+        week: state.week, currentWeek: state.week.id, mode: state.standing.mode, objectiveId: id(objectiveId),
+        objectives: state.objectives, completionId, completedAt: clock.now(), note: null, proofs: [proof],
+      });
+      if (!done.ok) return done;
+      const { week, objective, completion } = done.value;
+      return ok({ value: null, changes: { weeks: [week], objectives: [objective], completion } });
     }),
   );
-  expect(await deps.repository.recordCompletion({ week, objective }, done)).toBe("saved");
 }
 
 describe("this week", () => {
@@ -54,7 +56,7 @@ describe("this week", () => {
   test("two visits at the same moment start one week", async () => {
     const [one, two] = await Promise.all([look(), look()]);
     expect(one).toEqual(two);
-    expect(await deps.repository.weeks(owner)).toHaveLength(1);
+    expect((await deps.repository.read(owner)).weeks).toHaveLength(1);
   });
 
   test("marks unvisited weeks as missed, and the next week starts fresh", async () => {
@@ -94,6 +96,64 @@ describe("this week", () => {
     await finish("check-spotify-names", page);
     expect((await look()).menu.map((each) => each.completed)).toEqual([false, false, false, true]);
   });
+});
+
+describe("the menu rotates", () => {
+  test("offers other objectives the next week", async () => {
+    const first = await menuIds();
+    clock.set("2027-01-12T15:00:00Z");
+    expect((await menuIds()).filter((each) => first.includes(each))).toEqual([]);
+  });
+
+  test("doesn't bring back something that was swapped out", async () => {
+    await look();
+    must(await swapObjective(deps, owner, { replaced: id("check-spotify-names"), replacement: id("claim-handles") }));
+    clock.set("2027-01-12T15:00:00Z");
+    const next = await menuIds();
+    expect(next).not.toContain("check-spotify-names");
+    expect(next).not.toContain("claim-handles");
+  });
+});
+
+describe("two things at the same moment", () => {
+  test("a swap can't remove an objective that is being completed", async () => {
+    await finish("bounce-old-project", sound); // the week is already won, so its status won't change again
+    const [, swapped] = await Promise.all([
+      finish("new-idea", sound),
+      swapObjective(deps, owner, { replaced: id("new-idea"), replacement: id("mix-pass") }),
+    ]);
+    expect(swapped).toEqual({ ok: false, error: { code: "already_completed" } });
+    expect(await menuIds()).toContain("new-idea");
+  });
+
+  test("a completion uses the title from a rename that got in first", async () => {
+    await look();
+    await Promise.all([renameObjective(deps, owner, id("new-idea"), "Start a 16-bar idea"), finish("new-idea", sound)]);
+    expect((await deps.repository.read(owner)).completions[0]?.title).toBe("Start a 16-bar idea");
+  });
+
+  test("gives up with an explanation if something keeps changing", async () => {
+    await look();
+    const { repository } = deps;
+    const busy: Dependencies = {
+      ...deps,
+      repository: {
+        read: (each) => repository.read(each),
+        addRoadmap: (each, roadmap) => repository.addRoadmap(each, roadmap),
+        save: () => Promise.resolve("changed_elsewhere"),
+      },
+    };
+    const failed = { ok: false, error: { code: "changed_elsewhere" } };
+    expect(await swapObjective(busy, owner, { replaced: id("new-idea"), replacement: id("mix-pass") })).toEqual(failed);
+    expect(await renameObjective(busy, owner, id("new-idea"), "New")).toEqual(failed);
+  });
+});
+
+test("a won week stays won after it ends", async () => {
+  await finish("new-idea", sound);
+  clock.set("2027-01-12T15:00:00Z");
+  expect((await look()).year.weeks.slice(0, 2).map((each) => each.status)).toEqual(["won", "open"]);
+  expect((await deps.repository.read(owner)).weeks[0]).toMatchObject({ status: "won", wonBy: `c${count}` });
 });
 
 describe("swapping", () => {

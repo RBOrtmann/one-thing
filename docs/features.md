@@ -70,7 +70,7 @@ The proposed menu has four items when it can:
 3. A tiny objective, from Ableton if possible
 4. A setup objective, from the earliest stage that has one. Optional ones take turns with it
 
-Whatever was offered longest ago comes first, so the menu rotates. Work from later stages is held back unless there is too little else to offer. An objective to publish something needs a stage to be proposed, but any objective can be swapped in. An objective waits until its prerequisites are done.
+Whatever was offered longest ago comes first, so the menu rotates. Something you swapped out counts as offered. Work from later stages is held back unless there is too little else to offer. An objective to publish something is normally proposed only as part of a stage, but any available objective can be swapped in. An objective waits until its prerequisites are done.
 
 Tests: [menus](../packages/domain/test/menu.test.ts).
 
@@ -82,10 +82,11 @@ The spec doesn't say which proof each setup task takes, so I chose:
 
 | Kind of task | Accepted proof |
 | --- | --- |
-| Research, choices and lists | A screenshot or PDF, or a text note |
-| Profiles and pages | A screenshot or PDF, or a link |
-| Accounts, forms and submissions | A screenshot or PDF |
-| Photos and image sets | Images, or a ZIP |
+| Research, written lists, and picking colors or a direction | An image or PDF, or a text note |
+| Public profiles and handles | An image or PDF, or a link |
+| Accounts, forms and submissions | An image or PDF |
+| A logo or cover art | An image or PDF |
+| Sets of photos or profile images | Images or PDFs, or a ZIP |
 | Ableton work | Audio, plus a ZIP for sounds and patches |
 | Publishing | A link |
 

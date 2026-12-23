@@ -9,6 +9,9 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 3 | [Ports and adapters](#3-ports-and-adapters) | Accepted |
 | 4 | [Cloudflare for hosting](#4-cloudflare-for-hosting) | Accepted |
 | 5 | [Dropbox for proof files](#5-dropbox-for-proof-files) | Accepted, pending a playback test |
+| 6 | [Strict TypeScript, with 7 and 6 side by side](#6-strict-typescript-with-7-and-6-side-by-side) | Accepted |
+| 7 | [A Claude connector that can't complete objectives](#7-a-claude-connector-that-cant-complete-objectives) | Accepted, pending a Claude Duet test |
+| 8 | [Agents review and merge routine changes](#8-agents-review-and-merge-routine-changes) | Accepted |
 
 ## 1. One web app for Mac and iPhone
 
@@ -49,3 +52,27 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 **Trade-off:** it adds sign-in tokens and a separate service to the playback path.
 
 **Revisit if:** playing or seeking on the iPhone is unreliable. Cloudflare R2 would replace it.
+
+## 6. Strict TypeScript, with 7 and 6 side by side
+
+**Why:** strict settings and type-aware linting catch unhandled states and unsafe data early. TypeScript 7 is the current, faster compiler, but typescript-eslint 8.77 supports only up to 6.0. Aliases let each tool use the version it needs.
+
+**Trade-off:** two compilers to keep updated, and an editor may use a different one from CI.
+
+**Revisit if:** typescript-eslint supports TypeScript 7. Then remove the aliases.
+
+## 7. A Claude connector that can't complete objectives
+
+**Why:** asking Claude about the week is easier than opening another app, and MCP works with any Claude surface that supports custom connectors. Completion stays manual because attaching proof is the habit the app exists to build.
+
+**Trade-off:** one more entry point to secure and test.
+
+**Revisit if:** Claude Duet can't use custom connectors, or the connector goes unused.
+
+## 8. Agents review and merge routine changes
+
+**Why:** reviewing every change would slow the project and take time from making music. Automated checks and a reviewer that didn't write the code catch most mistakes, and pull requests keep each change easy to undo.
+
+**Trade-off:** a reviewer built on the same model can miss the same things as the builder. That is why risky changes still come to me.
+
+**Revisit if:** bugs reach `main` that a person would have caught, or too many routine changes wait for me.

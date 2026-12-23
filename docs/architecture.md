@@ -11,6 +11,9 @@ flowchart LR
     UI[React app] --> API[API on Workers]
     API --> ID([Identity]) --> ACC[Cloudflare Access]
     API --> UC[Use cases]
+    CL[Claude] --> MCP[MCP server on Workers]
+    MCP --> ID
+    MCP --> UC
     CRON[Cron Triggers] --> UC
     subgraph Core[Domain package]
         UC --> RULES[Week, menu and proof rules]
@@ -25,7 +28,7 @@ flowchart LR
     CLOCK --> SYS[System clock]
 ```
 
-Rounded shapes are ports. `ProofPicker` is a port used by the React app, because Dropbox's file picker runs in the browser.
+Rounded shapes are ports. The API, the MCP server and Cron Triggers are entry points, and none of them contains rules. The [Claude connector](claude-connector.md) page describes the MCP server. `ProofPicker` is a port used by the React app, because Dropbox's file picker runs in the browser.
 
 ## Ports and adapters
 
@@ -133,7 +136,7 @@ Partial requests make seeking work. This path is the riskiest part of the design
 
 ```text
 apps/web/          React app
-apps/api/          Worker, routes and scheduled jobs
+apps/api/          Worker: API routes, MCP server and scheduled jobs
 packages/domain/   Rules, use cases and ports
 packages/adapters/ Implementations of the ports
 docs/              Documentation

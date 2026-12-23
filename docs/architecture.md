@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** planned. Update this page in the same pull request as any change to the structure.
+> **Status:** planned, except the checks and the first domain types. Update this page in the same pull request as any change to the structure.
 
 ## Overview
 
@@ -142,4 +142,4 @@ packages/adapters/ Implementations of the ports
 docs/              Documentation
 ```
 
-An automated check will fail if `packages/domain` imports a framework or an adapter.
+`npm run lint` fails if `packages/domain` imports anything but its own files, and [`tests/boundary.test.ts`](../tests/boundary.test.ts) proves that it does.

@@ -2,7 +2,7 @@
 
 A personal app for making steady progress toward releasing music. Each week offers a short menu of objectives. Finish one, attach proof, and the week is won.
 
-> **Status:** planning. The design is documented, but no app code exists yet. The images below are mockups.
+> **Status:** build step 1 is under way. The checks are in place, but there is no app to open yet. The images below are mockups.
 
 ![Mockup of the This week screen on a Mac, with four objectives and a row of pads for each week of the year](docs/images/this-week-mac.png)
 
@@ -39,4 +39,18 @@ React, TypeScript, Vite, Tailwind CSS and shadcn/ui, with a small API on Cloudfl
 
 ## Running it
 
-There is nothing to run yet. Setup steps will be added here with the first build step.
+There is no app to open yet. To run the checks, install Node 22.18 or later, then:
+
+```sh
+npm install
+npx playwright install chromium
+npm run check
+```
+
+| Command | Does |
+| --- | --- |
+| `npm run check` | Everything below |
+| `npm run typecheck` | Checks types with TypeScript 7 |
+| `npm run lint` | Checks the coding rules and the domain package boundary |
+| `npm test` | Runs the tests |
+| `npm run docs:check` | Checks documentation links and draws every diagram |

@@ -120,3 +120,9 @@ export function errorText(error: ErrorCode | "unreachable"): string {
       return "Something went wrong in the app. Try again, and check its log if it keeps happening.";
   }
 }
+
+/** 64.2 seconds becomes "1:04". */
+export function clockText(seconds: number): string {
+  const whole = Math.floor(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}

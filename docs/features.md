@@ -1,6 +1,6 @@
 # Features
 
-> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen is built, including uploading proof and completing an objective. Reading history works in the API, but has no screen yet. Reminders and the phone view are still planned.
+> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen, uploading proof, completing an objective, and history with playback are built, and work on one computer. The roadmap screen, reminders, Dropbox and opening the app on the iPhone are still planned.
 
 ## The weekly loop
 
@@ -113,6 +113,20 @@ Tests: [the roadmap](../packages/adapters/test/seed.test.ts), [starting, swappin
 - The app checks that proof exists and is an accepted type. It does not judge the work.
 
 Tests: [accepted files](../packages/domain/test/files.test.ts), [uploading, completing and history](../packages/adapters/test/proof.test.ts), [sending and playing files](../apps/api/test/proof.test.ts), [the upload form](../tests/e2e/proof.spec.ts).
+
+## History
+
+History lists every week, newest first, with what was completed and its proof. The current week appears once something in it is completed.
+
+- The objective that won the week comes first, then any others.
+- A week with nothing in it says "Nothing this week". A week with only setup tasks that couldn't win it says "not won" next to its dates.
+- Sounds play in place, one at a time. Dragging along the waveform, or using the arrow keys, moves through the sound.
+- Several sounds from one session are listed together, and each one plays.
+- The player at the bottom keeps the current sound within reach while scrolling. It stops when I leave the page.
+- A ZIP lists its contents and can be downloaded. Images are shown, and PDFs and links open.
+- The waveform is measured in the browser when the file is uploaded. A sound it can't measure still plays, over a flat line.
+
+Tests: [history and playback](../tests/e2e/history.spec.ts), including a sound uploaded on a Mac-sized screen and played on an iPhone-sized one.
 
 ## Reminders
 

@@ -2,7 +2,7 @@
 
 A personal app for making steady progress toward releasing music. Each week offers a short menu of objectives. Finish one, attach proof, and the week is won.
 
-> **Status:** build step 1 is done. The weekly screen works on one computer, and an objective can be completed with uploaded proof. History comes next.
+> **Status:** build steps 1 and 2 are done. The app works on one computer, from the weekly menu to playing back what I made. Hosting it, Dropbox and the iPhone come next.
 
 ![The This week screen on a Mac, with four objectives and a row of pads for each week of the year](docs/images/this-week-mac.png)
 
@@ -33,13 +33,13 @@ React, TypeScript, Vite, Tailwind CSS and shadcn/ui, with a small API on Cloudfl
 ## Progress
 
 - [x] **1.** Domain rules, local storage, starter roadmap and the weekly screen
-- [ ] **2.** Proof upload, completion and history
+- [x] **2.** Proof upload, completion and history
 - [ ] **3.** Dropbox, deployment and the phone view
 - [ ] **4.** Claude connector, reminders and export
 
 ## Running it
 
-The weekly screen works on one computer. Install Node 22.18 or later, then:
+The app works on one computer. Install Node 22.18 or later, then:
 
 ```sh
 npm install

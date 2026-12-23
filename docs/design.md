@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** the weekly screen is built, and its images are screenshots with sample data. History is still a mockup.
+> **Status:** the weekly screen and history are built, and the images are screenshots with sample data. The roadmap screen is still planned, so it is not in the navigation.
 
 The app should feel like a piece of studio hardware: dark, calm and quick to read. Color works like an indicator lamp, so it appears only when it means something.
 
@@ -31,22 +31,26 @@ Swapping opens a dialog that lists only what fits:
 
 ## History, on the iPhone
 
-<img src="images/history-iphone.png" width="320" alt="History screen: a list of weeks with playable waveforms, one missed week, and a player fixed at the bottom">
+<img src="images/history-iphone.png" width="320" alt="History on a narrow screen: two weeks with playable waveforms, the first played halfway, one week with a written note, and a player fixed at the bottom">
 
-- Audio proof appears as a waveform and plays in place.
+- Audio proof appears as a waveform and plays in place. The waveform is also the slider.
 - The player stays within reach of a thumb while browsing.
 - A missed week is stated plainly, with no warning color.
 - There are no upload, edit or complete controls.
+
+The iPhone can't reach the app until it is hosted in step 3. Until then, this is the same page in a narrow window. On the Mac:
+
+![History on the Mac: the same weeks in one column, with the player across the bottom](images/history-mac.png)
 
 ## Navigation
 
 ```mermaid
 flowchart LR
-    W[This week, built] --- H[History]
-    H --- R[Roadmap]
+    W[This week, built] --- H[History, built]
+    H --- R[Roadmap, planned]
     W --> P[Attach proof, Mac only, built]
-    H --> D[Week detail and player]
-    R --> E[Edit objectives, Mac only]
+    H --> D[Proof and player, built]
+    R --> E[Edit objectives, Mac only, planned]
 ```
 
 ## Visual language
@@ -82,4 +86,4 @@ Dialogs, menus, forms and other standard parts come from shadcn/ui, restyled wit
 
 ## Updating the images
 
-`npm run screenshots` takes the pictures of built screens. For the history mockup, edit [`images/source/mockups.html`](images/source/mockups.html), then capture `#phone` at 390 × 844 at 2x scale. Install Barlow first, or the page falls back to another font.
+`npm run screenshots` takes all of them, with sample data. The mockups they replaced are kept in [`images/source/mockups.html`](images/source/mockups.html).

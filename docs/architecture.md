@@ -175,7 +175,7 @@ Partial requests make seeking work. This path is the riskiest part of the design
 `npm start` builds the web app, then runs one Node process that serves it together with the API. It uses the system clock, SQLite and a fixed user.
 
 - Proof files are in the `proof` folder inside the data folder, named by random ID. A file appears there only once all of it has arrived.
-- Audio is sent in the parts the browser asks for, so seeking works.
+- Audio is sent in the parts the browser asks for, so seeking works. One audio element plays everything on the history page.
 - It listens only on this computer, and refuses requests that use any other host name. There is no sign-in, so this version must not be put online.
 - The API accepts changes only as JSON, and files only as `application/octet-stream`. A page on another website can't send either.
 - The web app checks every answer from the API with the same Zod schemas the API is written against, in [`contract.ts`](../apps/api/src/contract.ts).

@@ -1,0 +1,80 @@
+import type { ProofView } from "@one-thing/api/contract";
+import { sizeText } from "../words.ts";
+import { Sound } from "./sound.tsx";
+import type { Player } from "./use-player.ts";
+
+type Props = { readonly proofs: readonly ProofView[]; readonly week: string; readonly player: Player };
+
+const link = "inline-flex min-h-11 items-center underline underline-offset-4";
+
+/** Everything that proves one completion. Several sounds are shown as one set. */
+export function ProofList({ proofs, week, player }: Props) {
+  const sounds = proofs.filter((each) => each.type === "audio");
+  const others = proofs.filter((each) => each.type !== "audio");
+  const isSet = sounds.length > 1;
+  return (
+    <>
+      {sounds.length > 0 && (
+        <ul aria-label={isSet ? `${sounds.length} sounds` : "Sound"} className="mt-3 grid gap-3">
+          {sounds.map((sound) => (
+            <li key={sound.file}>
+              {isSet && <p className="mb-1 text-[15px] text-muted">{sound.name}</p>}
+              <Sound file={sound} week={week} player={player} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {others.map((proof, index) => (
+        // Proof never changes once it is saved, so its place is its identity.
+        <OtherProof key={index} proof={proof} />
+      ))}
+    </>
+  );
+}
+
+function OtherProof({ proof }: { readonly proof: Exclude<ProofView, { type: "audio" }> }) {
+  switch (proof.type) {
+    case "archive":
+      return (
+        <details className="mt-1">
+          <summary className="min-h-11 cursor-pointer py-2.5">
+            {proof.name}, {proof.entries.length} {proof.entries.length === 1 ? "file" : "files"}
+          </summary>
+          <ul aria-label={`Inside ${proof.name}`} className="ml-5 text-muted">
+            {proof.entries.map((entry, index) => (
+              <li key={index}>{entry}</li>
+            ))}
+          </ul>
+          <a href={fileAddress(proof.file)} className={`ml-5 ${link}`}>
+            Download ({sizeText(proof.size)})
+          </a>
+        </details>
+      );
+    case "document":
+      return proof.isImage ? (
+        <a href={fileAddress(proof.file)} className="mt-3 block w-fit">
+          <img src={fileAddress(proof.file)} alt={proof.name} loading="lazy" className="max-h-80 rounded-[5px]" />
+        </a>
+      ) : (
+        <p>
+          <a href={fileAddress(proof.file)} className={link}>
+            {proof.name}
+          </a>
+        </p>
+      );
+    case "link":
+      return (
+        <p>
+          <a href={proof.url} target="_blank" rel="noreferrer" className={link}>
+            {proof.url}
+          </a>
+        </p>
+      );
+    case "note":
+      return <p className="mt-1 whitespace-pre-line">{proof.text}</p>;
+  }
+}
+
+function fileAddress(file: string): string {
+  return `/api/files/${encodeURIComponent(file)}`;
+}

@@ -211,13 +211,13 @@ App Store release, accounts, social features, AI feedback on tracks, phone uploa
 
 ## Build order
 
-1. Domain, local adapters, seed data, and the weekly screen
+1. CI checks, domain, local adapters, seed data, and the weekly screen
 2. Proof upload, completion and history
-3. Dropbox proof of concept, Cloudflare and Dropbox adapters, deployment, and the phone view with audio playback
+3. Branch protection, Dropbox proof of concept, Cloudflare and Dropbox adapters, deployment, and the phone view with audio playback
 4. Claude connector, starting with its one-tool test, then reminders and export. Before building web push, decide whether a Claude Duet routine already covers reminders
 
 After step 2, stop and let me use it locally on my Mac for real before going further.
 
 ## Kickoff prompt
 
-> Read SPEC.md. Ask me only the questions whose answers would change the design, then build steps 1 and 2 of the build order. Use the matching "Done when" items as your finish line, and show me the test output as evidence. Open a pull request for each step. Update the docs in the same pull request, as CLAUDE.md describes. List any place you departed from the spec.
+> Read SPEC.md. Ask me only the questions whose answers would change the design, then build steps 1 and 2 of the build order. Use the matching "Done when" items as your finish line, and show me the test output as evidence. Open small pull requests, and review and merge them as docs/workflow.md describes. Update the docs in the same pull request, as CLAUDE.md describes. List any place you departed from the spec.

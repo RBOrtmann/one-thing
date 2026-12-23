@@ -9,6 +9,8 @@
 - Parse all outside data with Zod before it reaches the domain.
 - Write tests for domain rules before the code that implements them.
 - Work on a branch and open a pull request. Include the test output.
+- Follow `docs/workflow.md` to review and merge. Once checks pass, have the `reviewer` agent review the pull request. Don't review your own work in its place.
+- Merge only when that page allows it. If a change is on its approval list, stop and ask Brendan.
 - Build only what the current step in `SPEC.md` calls for.
 - Never commit secrets, audio or uploaded proof.
 
@@ -23,6 +25,7 @@ Update the docs in the same pull request as the code:
 | Structure, data, ports or hosting | `docs/architecture.md` and its diagrams |
 | Claude connector tools or access | `docs/claude-connector.md` |
 | Compiler, lint or coding rules | `docs/typescript.md` |
+| Checks, review or merge rules | `docs/workflow.md` |
 | A significant technical choice | A new entry in `docs/decisions/README.md` |
 | Setup, commands or progress | `README.md` |
 

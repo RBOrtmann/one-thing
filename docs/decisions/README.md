@@ -11,6 +11,7 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 5 | [Dropbox for proof files](#5-dropbox-for-proof-files) | Accepted, pending a playback test |
 | 6 | [Strict TypeScript, with 7 and 6 side by side](#6-strict-typescript-with-7-and-6-side-by-side) | Accepted |
 | 7 | [A Claude connector that can't complete objectives](#7-a-claude-connector-that-cant-complete-objectives) | Accepted, pending a Claude Duet test |
+| 8 | [Agents review and merge routine changes](#8-agents-review-and-merge-routine-changes) | Accepted |
 
 ## 1. One web app for Mac and iPhone
 
@@ -67,3 +68,11 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 **Trade-off:** one more entry point to secure and test.
 
 **Revisit if:** Claude Duet can't use custom connectors, or the connector goes unused.
+
+## 8. Agents review and merge routine changes
+
+**Why:** reviewing every change would slow the project and take time from making music. Automated checks and a reviewer that didn't write the code catch most mistakes, and pull requests keep each change easy to undo.
+
+**Trade-off:** a reviewer built on the same model can miss the same things as the builder. That is why risky changes still come to me.
+
+**Revisit if:** bugs reach `main` that a person would have caught, or too many routine changes wait for me.

@@ -22,6 +22,7 @@ A personal app for making steady progress toward releasing music. Each week offe
 | [Architecture](docs/architecture.md) | Structure, data model, hosting and security |
 | [Claude connector](docs/claude-connector.md) | How Claude and Claude Duet could work with the app |
 | [TypeScript guide](docs/typescript.md) | Coding rules, and what enforces them |
+| [Workflow](docs/workflow.md) | How changes are checked, reviewed and merged |
 | [Decisions](docs/decisions/README.md) | Why the main choices were made |
 | [Specification](SPEC.md) | Full v1 scope, build order and definition of done |
 

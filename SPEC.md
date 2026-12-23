@@ -30,7 +30,7 @@ One responsive web app serves both. It is installed to the Mac Dock and the iPho
 
 ## Core flow
 
-1. On Monday the app proposes a menu of 3 to 5 objectives. I can swap or edit any of them. An edit changes the objective everywhere, and past weeks keep the old wording.
+1. On Monday the app proposes a menu of 3 to 5 objectives. I can swap or edit any of them. An edit changes the objective everywhere, and objectives already completed keep the wording they had.
 2. The menu always has at least one **Ableton** objective, one **release setup** objective while any remain (except in Ableton-only weeks), and one **tiny** objective that takes 20 minutes or less.
 3. On the Mac, I attach proof in one of two ways, and can add a note:
    - **Pick from Dropbox**, for renders that are already there

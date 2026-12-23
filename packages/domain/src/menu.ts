@@ -51,11 +51,12 @@ export type MenuRequest = {
 };
 
 /**
- * Proposes a week's menu. The same input always gives the same menu.
+ * Proposes a week's menu. The same input always gives the same menu, and it finds a valid one whenever
+ * the available objectives allow it.
  *
  * It offers an Ableton objective, the next one-time step in the current stage (or another Ableton
- * objective), a tiny Ableton objective, and a setup objective from the earliest stage that has one.
- * Optional setup from earlier stages takes its turn alongside.
+ * objective), a tiny objective, and a setup objective from the earliest stage that has one. Optional
+ * setup takes its turn alongside. Work from later stages is used only if nothing else fills the menu.
  */
 export function proposeMenu(
   request: MenuRequest,
@@ -77,33 +78,48 @@ export function proposeMenu(
     );
 
   const chosen: Objective[] = [];
-  const pick = (matches: (each: Objective) => boolean): void => {
-    const next = pool.find((each) => !chosen.includes(each) && matches(each));
-    if (next !== undefined) chosen.push(next);
+  /** Adds the first objective that matches, trying each description in turn. */
+  const pick = (...preferences: ((each: Objective) => boolean)[]): void => {
+    for (const matches of preferences) {
+      const next = pool.find((each) => !chosen.includes(each) && matches(each));
+      if (next === undefined) continue;
+      chosen.push(next);
+      return;
+    }
   };
 
-  const setup = pool.filter((each) => each.kind === "release_setup");
-  // An optional task that is never done must not hold back the setup work of later stages.
-  const requiredSetup = setup.filter((each) => !each.optional);
-  const setupStage = Math.min(...(requiredSetup.length > 0 ? requiredSetup : setup).map(stageOf));
+  const isTiny = (each: Objective): boolean => each.size === "tiny";
+  const isAbleton = (each: Objective): boolean => each.countsAsAbleton;
+  // Not tied to a stage, so it can be offered in any week.
+  const isAnytimeAbleton = (each: Objective): boolean =>
+    each.countsAsAbleton && (each.progress === "repeatable" || each.milestoneId === null);
+  const isNextStep = (each: Objective): boolean =>
+    each.kind !== "release_setup" &&
+    each.progress === "to_do" &&
+    each.milestoneId !== null &&
+    statuses.get(each.milestoneId) === "current";
 
-  pick((each) => each.countsAsAbleton && each.size === "normal" && each.progress === "repeatable");
-  pick(
-    (each) =>
-      each.kind !== "release_setup" &&
-      each.progress === "to_do" &&
-      each.milestoneId !== null &&
-      statuses.get(each.milestoneId) === "current",
+  // An optional task that is never done must not hold back the setup work of later stages.
+  const setupStage = Math.min(
+    ...pool.filter((each) => each.kind === "release_setup" && !each.optional).map(stageOf),
   );
-  pick((each) => each.countsAsAbleton && each.size === "tiny");
-  pick((each) => setup.includes(each) && (stageOf(each) === setupStage || (each.optional && stageOf(each) < setupStage)));
+  const isDueSetup = (each: Objective): boolean =>
+    each.kind === "release_setup" &&
+    (each.optional ? stageOf(each) <= setupStage : stageOf(each) === setupStage);
+
+  pick((each) => isAnytimeAbleton(each) && !isTiny(each), isAnytimeAbleton, isAbleton);
+  pick(isNextStep);
+  if (!chosen.some((each) => isTiny(each) && each.countsAsAbleton)) {
+    pick((each) => isAnytimeAbleton(each) && isTiny(each), ...(chosen.some(isTiny) ? [] : [isTiny]));
+  }
+  if (!chosen.some((each) => each.kind === "release_setup")) pick(isDueSetup);
   while (chosen.length < proposedSize) {
     const before = chosen.length;
-    pick((each) => each.countsAsAbleton && each.progress === "repeatable");
+    pick(isAnytimeAbleton, ...(chosen.length < menuLimits.min ? [isDueSetup, () => true] : []));
     if (chosen.length === before) break;
   }
 
-  const order = (each: Objective): number => (each.kind === "release_setup" ? 2 : each.size === "tiny" ? 1 : 0);
+  const order = (each: Objective): number => (each.kind === "release_setup" ? 2 : isTiny(each) ? 1 : 0);
   const menu = chosen.toSorted((a, b) => order(a) - order(b));
   const problems = menuProblems(menu, mode, available);
   return problems.length === 0 ? ok(menu) : fail({ code: "not_enough_objectives", problems });

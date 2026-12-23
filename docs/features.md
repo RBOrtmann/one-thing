@@ -61,16 +61,16 @@ Tests: [the minimum](../packages/domain/test/ableton-minimum.test.ts), [week bou
 | A tiny objective, 20 minutes or less | Every week |
 | A release setup objective | While any remain, except in Ableton-only weeks |
 
-One objective can fill two roles, such as a tiny Ableton objective. Any item can be swapped or edited. A swap has to keep the menu within these rules. An edit changes the objective everywhere, and past weeks keep the old wording.
+One objective can fill two roles, such as a tiny Ableton objective. Any item can be swapped or edited. A swap has to keep the menu within these rules. An edit changes the objective everywhere, and objectives already completed keep the wording they had.
 
 The proposed menu has four items when it can:
 
 1. A repeatable Ableton objective
 2. The next one-time step in the current roadmap stage, or another Ableton objective
-3. A tiny Ableton objective
-4. A setup objective, from the earliest stage that has one. Optional ones from earlier stages take turns with it
+3. A tiny objective, from Ableton if possible
+4. A setup objective, from the earliest stage that has one. Optional ones take turns with it
 
-Whatever was offered longest ago comes first, so the menu rotates. An objective waits until its prerequisites are done.
+Whatever was offered longest ago comes first, so the menu rotates. Work from later stages appears early only if the menu couldn't be filled without it. An objective waits until its prerequisites are done.
 
 Tests: [menus](../packages/domain/test/menu.test.ts).
 

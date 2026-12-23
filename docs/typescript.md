@@ -17,6 +17,7 @@ type Brand<T, Name extends string> = T & { readonly [brand]: Name };
 export type WeekId = Brand<string, "WeekId">;
 export type CompletionId = Brand<string, "CompletionId">;
 export type FileRef = Brand<string, "FileRef">;
+export type WebLink = Brand<string, "WebLink">;
 
 export type Week =
   | { readonly status: "open"; readonly id: WeekId }

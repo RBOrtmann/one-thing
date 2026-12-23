@@ -82,6 +82,48 @@ describe("proposing a menu", () => {
     expect(propose({ objectives, lastOffered })).toContain("join-pro");
   });
 
+  test("skipped optional tasks in different stages take turns", () => {
+    const one = setup("one", { milestoneId: first.id, optional: true, position: 12 });
+    const two = setup("two", { milestoneId: second.id, optional: true, position: 22 });
+    const objectives = [one, two, ...done(distributor, handles, joinPro, publish)];
+    expect(propose({ objectives })).toContain("one");
+    expect(propose({ objectives, lastOffered: new Map([[one.id, week("2027-W01")]]) })).toContain("two");
+  });
+
+  test("offers a one-time Ableton objective that has no stage", () => {
+    const extra = objective("extra", { progress: "to_do", position: 0 });
+    expect(propose({ objectives: [extra, ...everything] })).toContain("extra");
+  });
+
+  test("offers only one tiny objective when there are enough others", () => {
+    const earlyTiny = objective("early-tiny", { size: "tiny", position: 0 });
+    expect(propose({ objectives: [earlyTiny, ...everything] })).toEqual(["idea", "sounds", "early-tiny", "distributor"]);
+  });
+
+  test("finds a menu whenever a valid one exists", () => {
+    const candidates = [
+      idea, bounce, distributor, joinPro, publish,
+      objective("later-ableton", { progress: "to_do", milestoneId: second.id }),
+      setup("tiny-setup", { size: "tiny", milestoneId: first.id }),
+      setup("optional", { optional: true, milestoneId: second.id }),
+      objective("loose", { progress: "to_do" }),
+    ];
+    const subsets = candidates.reduce<Objective[][]>((sets, each) => [...sets, ...sets.map((set) => [...set, each])], [[]]);
+    let found = 0;
+    for (const mode of ["mixed", "ableton_only", "short"] as const) {
+      for (const objectives of subsets) {
+        const available = availableObjectives(objectives);
+        const exists = subsets.some(
+          (menu) => menu.every((each) => objectives.includes(each)) && menuProblems(menu, mode, available).length === 0,
+        );
+        const result = proposeMenu({ mode, objectives, milestones: [first, second], lastOffered: new Map() });
+        expect(result.ok, `${mode}: ${objectives.map((each) => each.id).join(", ")}`).toBe(exists);
+        if (result.ok) found += 1;
+      }
+    }
+    expect(found).toBeGreaterThan(100);
+  });
+
   test("reports when there aren't enough objectives", () => {
     const result = proposeMenu({ mode: "mixed", objectives: [idea], milestones: [], lastOffered: new Map() });
     expect(result).toEqual({

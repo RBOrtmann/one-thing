@@ -1,7 +1,7 @@
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { OwnerIdText, seedRoadmap } from "@one-thing/adapters";
-import type { Dependencies } from "@one-thing/domain";
+import type { ProofDependencies } from "@one-thing/domain";
 import { Hono } from "hono";
 import { createApi } from "./app.ts";
 
@@ -12,7 +12,7 @@ const webFolder = `${import.meta.dirname}/../../web/dist`;
 const localNames = new Set(["localhost", "127.0.0.1"]);
 
 /** The whole app for one computer: the API with a fixed user, and the built web app. */
-export async function createLocalApp(deps: Dependencies): Promise<Hono> {
+export async function createLocalApp(deps: ProofDependencies): Promise<Hono> {
   await deps.repository.addRoadmap(localOwner, seedRoadmap(localOwner));
   const app = new Hono();
   // There is no sign-in here, so refuse other names that point at this computer.

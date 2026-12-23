@@ -1,11 +1,16 @@
-import { ObjectiveIdText } from "@one-thing/adapters";
+import { FileRefText, ObjectiveIdText } from "@one-thing/adapters";
 import {
-  getSwapOptions, getThisWeek, renameObjective, swapObjective, type Dependencies, type Objective, type ObjectiveId,
-  type OwnerId, type ThisWeek,
+  completeWithProof, contentTypeOf, findFile, getHistory, getSwapOptions, getThisWeek, isFileProof, renameObjective,
+  swapObjective, uploadFile, uploadLimit, type Bytes, type FileProof, type HistoryWeek, type Objective, type ObjectiveId,
+  type OwnerId, type Proof, type ProofDependencies, type ThisWeek,
 } from "@one-thing/domain";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
-import { RenameInput, SwapInput, type ErrorCode, type ObjectiveView, type ThisWeekView } from "./contract.ts";
+import {
+  CompleteInput, RenameInput, SwapInput, type ErrorCode, type FileView, type HistoryView, type ObjectiveView, type ProofView,
+  type ThisWeekView,
+} from "./contract.ts";
+import { parseRange } from "./range.ts";
 
 /** Decides who is asking. `null` means nobody we know. */
 export type Identity = (request: Request) => Promise<OwnerId | null>;
@@ -13,7 +18,7 @@ export type Identity = (request: Request) => Promise<OwnerId | null>;
 type Env = { Variables: { owner: OwnerId } };
 
 /** The API. It turns requests into use cases and results into answers, and holds no rules of its own. */
-export function createApi(deps: Dependencies, identity: Identity): Hono<Env> {
+export function createApi(deps: ProofDependencies, identity: Identity): Hono<Env> {
   const api = new Hono<Env>();
 
   api.use(async (context, next) => {
@@ -53,6 +58,37 @@ export function createApi(deps: Dependencies, identity: Identity): Hono<Env> {
     return result.ok ? context.json({ done: true }) : refuse(context, result.error.code);
   });
 
+  // The file is the whole body. Its content type isn't one a form can send, so other websites can't use it.
+  api.post("/uploads", async (context) => {
+    const { body: content } = context.req.raw;
+    const name = context.req.query("name");
+    if (content === null || name === undefined || context.req.header("Content-Type") !== "application/octet-stream") {
+      return refuse(context, "invalid_request");
+    }
+    if (Number(context.req.header("Content-Length") ?? 0) > uploadLimit) return refuse(context, "file_too_large");
+    const result = await uploadFile(deps, context.get("owner"), { name, content });
+    return result.ok ? context.json(fileView(result.value)) : refuse(context, result.error.code);
+  });
+
+  api.post("/completions", async (context) => {
+    const input = CompleteInput.pipe(CheckedCompleteInput).safeParse(await body(context));
+    if (!input.success) return refuse(context, "invalid_request");
+    const result = await completeWithProof(deps, context.get("owner"), input.data);
+    return result.ok ? context.json(result.value) : refuse(context, result.error.code);
+  });
+
+  api.get("/history", async (context) => {
+    const result = await getHistory(deps, context.get("owner"));
+    return result.ok ? context.json(historyView(result.value)) : refuse(context, result.error.code);
+  });
+
+  api.get("/files/:file", async (context) => {
+    const file = FileRefText.safeParse(context.req.param("file"));
+    const proof = file.success ? await findFile(deps, context.get("owner"), file.data) : null;
+    if (proof === null) return refuse(context, "not_found");
+    return sendFile(deps, proof, context.req.header("Range"));
+  });
+
   api.notFound((context) => refuse(context, "not_found"));
   api.onError((error, context) => {
     console.error(error);
@@ -61,13 +97,80 @@ export function createApi(deps: Dependencies, identity: Identity): Hono<Env> {
   return api;
 }
 
+const CheckedCompleteInput = z.object({
+  objectiveId: ObjectiveIdText,
+  note: z.string(),
+  proofs: z.array(
+    z.discriminatedUnion("type", [
+      z.object({ type: z.literal("upload"), file: FileRefText, waveform: z.array(z.int()).nullable() }),
+      z.object({ type: z.literal("link"), url: z.string() }),
+      z.object({ type: z.literal("note"), text: z.string() }),
+    ]),
+  ),
+});
+
+/** Sends a file, or the part of it the player asked for. Seeking needs the parts. */
+async function sendFile(deps: ProofDependencies, proof: FileProof, header: string | undefined): Promise<Response> {
+  const headers = new Headers({
+    "Accept-Ranges": "bytes",
+    "Cache-Control": "private, no-cache",
+    "Content-Type": contentTypeOf(proof),
+    "Content-Disposition": `${proof.type === "archive" ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(proof.originalName)}`,
+    "X-Content-Type-Options": "nosniff",
+  });
+  const range = parseRange(header, proof.size);
+  switch (range.type) {
+    case "unsatisfiable":
+      headers.set("Content-Range", `bytes */${proof.size}`);
+      return new Response(null, { status: 416, headers });
+    case "whole": {
+      headers.set("Content-Length", String(proof.size));
+      return respond(await deps.storage.read(proof.file), 200, headers);
+    }
+    case "part": {
+      headers.set("Content-Length", String(range.last - range.first + 1));
+      headers.set("Content-Range", `bytes ${range.first}-${range.last}/${proof.size}`);
+      return respond(await deps.storage.read(proof.file, range), 206, headers);
+    }
+  }
+}
+
+function respond(content: Bytes | null, status: number, headers: Headers): Response {
+  if (content === null) throw new Error("A stored proof has no file");
+  return new Response(toStream(content), { status, headers });
+}
+
+/** Reads only as fast as the player takes it, and stops when the player goes away. */
+function toStream(content: Bytes): ReadableStream<Uint8Array> {
+  const chunks = content[Symbol.asyncIterator]();
+  return new ReadableStream<Uint8Array>({
+    pull: async (controller) => {
+      const next = await chunks.next();
+      if (next.done === true) controller.close();
+      else controller.enqueue(next.value);
+    },
+    cancel: async () => {
+      await chunks.return?.();
+    },
+  });
+}
+
 function refuse(context: Context, error: ErrorCode): Response {
   return context.json({ error }, statusFor(error));
 }
 
-function statusFor(error: ErrorCode): 400 | 401 | 404 | 409 | 500 {
+function statusFor(error: ErrorCode): 400 | 401 | 404 | 409 | 413 | 500 {
   switch (error) {
+    case "archive_unreadable":
+    case "file_empty":
+    case "file_name_invalid":
+    case "file_type_not_accepted":
+    case "invalid_link":
     case "invalid_request":
+    case "invalid_waveform":
+    case "note_too_long":
+    case "proof_required":
+    case "proof_type_not_accepted":
     case "title_required":
     case "title_too_long":
       return 400;
@@ -76,11 +179,14 @@ function statusFor(error: ErrorCode): 400 | 401 | 404 | 409 | 500 {
     case "not_found":
     case "objective_unknown":
       return 404;
+    case "file_too_large":
+      return 413;
     case "already_completed":
     case "breaks_menu_rules":
     case "changed_elsewhere":
     case "not_on_menu":
     case "objective_unavailable":
+    case "upload_unknown":
     case "week_closed":
       return 409;
     case "not_enough_objectives":
@@ -104,11 +210,42 @@ function objectiveId(text: string): ObjectiveId | null {
   return result.success ? result.data : null;
 }
 
-function objectiveView({ id, title, kind, size }: Objective): ObjectiveView {
-  return { id, title, kind, size };
+function objectiveView({ id, title, kind, size, acceptedProofs }: Objective): ObjectiveView {
+  return { id, title, kind, size, acceptedProofs: [...acceptedProofs] };
 }
 
-function thisWeekView({ week, days, standing, menu, year }: ThisWeek): ThisWeekView {
+function fileView(proof: FileProof): FileView {
+  const details = { file: proof.file, name: proof.originalName, size: proof.size };
+  switch (proof.type) {
+    case "audio":
+      return { type: "audio", waveform: proof.waveform === null ? null : [...proof.waveform], ...details };
+    case "archive":
+      return { type: "archive", entries: [...proof.entries], ...details };
+    case "document":
+      return { type: "document", isImage: contentTypeOf(proof).startsWith("image/"), ...details };
+  }
+}
+
+function proofView(proof: Proof): ProofView {
+  if (isFileProof(proof)) return fileView(proof);
+  return proof.type === "link" ? { type: "link", url: proof.url } : { type: "note", text: proof.text };
+}
+
+function historyView(weeks: readonly HistoryWeek[]): HistoryView {
+  return {
+    weeks: weeks.map(({ week, days, completions }) => ({
+      id: week.id,
+      status: week.status,
+      monday: days.monday,
+      sunday: days.sunday,
+      completions: completions.map(({ id, title, kind, note, proofs }) => ({
+        id, title, kind, note, proofs: proofs.map(proofView),
+      })),
+    })),
+  };
+}
+
+function thisWeekView({ week, days, standing, menu, onTheSide, year }: ThisWeek): ThisWeekView {
   return {
     id: week.id,
     status: week.status,
@@ -116,6 +253,7 @@ function thisWeekView({ week, days, standing, menu, year }: ThisWeek): ThisWeekV
     sunday: days.sunday,
     ableton: standing,
     menu: menu.map((item) => ({ ...objectiveView(item.objective), title: item.title, completed: item.completed })),
+    onTheSide: onTheSide.map(objectiveView),
     year: { year: year.year, weeks: year.weeks.map(({ id, status }) => ({ id, status })) },
   };
 }

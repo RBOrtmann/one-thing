@@ -1,6 +1,7 @@
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import type {
-  Changes, Completion, Milestone, Objective, OwnerId, Proof, Records, Repository, Roadmap, Week,
+import {
+  isFileProof, type Changes, type Completion, type FileProof, type Milestone, type Objective, type OwnerId, type Proof,
+  type Records, type Repository, type Roadmap, type Week,
 } from "@one-thing/domain";
 import { z } from "zod";
 import {
@@ -35,6 +36,11 @@ const migrations = [
     PRIMARY KEY (owner_id, id),
     FOREIGN KEY (owner_id, week_id) REFERENCES weeks (owner_id, id),
     FOREIGN KEY (owner_id, objective_id) REFERENCES objectives (owner_id, id)
+  ) STRICT;
+  `,
+  `
+  CREATE TABLE uploads (
+    owner_id TEXT NOT NULL, file TEXT NOT NULL, proof TEXT NOT NULL, PRIMARY KEY (owner_id, file)
   ) STRICT;
   `,
 ];
@@ -97,13 +103,18 @@ const WeekRow = z
   });
 
 const storedFile = { file: FileRefText, originalName: z.string(), size: z.int().nonnegative() };
-const StoredProof: z.ZodType<Proof> = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("audio"), ...storedFile }),
+const StoredFileProof = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("audio"), waveform: z.array(z.int().min(0).max(100)).readonly().nullable(), ...storedFile }),
   z.object({ type: z.literal("archive"), entries: z.array(z.string()).readonly(), ...storedFile }),
   z.object({ type: z.literal("document"), ...storedFile }),
+]);
+const StoredProof: z.ZodType<Proof> = z.discriminatedUnion("type", [
+  StoredFileProof,
   z.object({ type: z.literal("link"), url: WebLinkText }),
   z.object({ type: z.literal("note"), text: z.string() }),
 ]);
+
+const UploadRow = z.object({ proof: json(StoredFileProof) }).transform((row): FileProof => row.proof);
 
 const CompletionRow = z
   .object({
@@ -150,6 +161,7 @@ export class SqliteRepository implements Repository {
       objectives: this.#rows(ObjectiveRow, "SELECT * FROM objectives WHERE owner_id = ? ORDER BY position", owner),
       weeks: this.#rows(WeekRow, "SELECT * FROM weeks WHERE owner_id = ? ORDER BY id", owner),
       completions: this.#rows(CompletionRow, "SELECT * FROM completions WHERE owner_id = ? ORDER BY completed_at, rowid", owner),
+      uploads: this.#rows(UploadRow, "SELECT proof FROM uploads WHERE owner_id = ? ORDER BY rowid", owner),
     }));
   }
 
@@ -182,6 +194,11 @@ export class SqliteRepository implements Repository {
             each.status === "won" ? each.wonBy : null,
           ],
         );
+      }
+      if (changes.upload !== undefined) {
+        this.#write("INSERT INTO uploads (owner_id, file, proof) VALUES (?, ?, ?)", [
+          owner, changes.upload.file, JSON.stringify(changes.upload),
+        ]);
       }
       if (changes.completion !== undefined) this.#addCompletion(owner, changes.completion);
       return "saved";
@@ -217,6 +234,9 @@ export class SqliteRepository implements Repository {
         each.completedAt.toISOString(), each.note, JSON.stringify(each.proofs),
       ],
     );
+    for (const proof of each.proofs) {
+      if (isFileProof(proof)) this.#write("DELETE FROM uploads WHERE owner_id = ? AND file = ?", [owner, proof.file]);
+    }
   }
 
   #migrate(): void {

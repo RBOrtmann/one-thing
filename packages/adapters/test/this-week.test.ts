@@ -9,7 +9,7 @@ import { must } from "./repository-contract.ts";
 
 const owner = OwnerIdText.parse("me");
 const id = (text: string) => ObjectiveIdText.parse(text);
-const sound: Proof = { type: "audio", file: FileRefText.parse("f1"), originalName: "a.mp3", size: 1 };
+const sound: Proof = { type: "audio", waveform: null, file: FileRefText.parse("f1"), originalName: "a.mp3", size: 1 };
 const page: Proof = { type: "document", file: FileRefText.parse("f2"), originalName: "a.png", size: 1 };
 
 let clock: FakeClock;

@@ -1,5 +1,5 @@
 import {
-  parseCompletionId, parseFileRef, parseOwnerId, parseWebLink, parseWeekId, type Completion, type Objective, type Repository,
+  parseCompletionId, parseFileRef, parseOwnerId, parseWebLink, parseWeekId, type Completion, type FileProof, type Objective, type Repository,
   type Result, type Week,
 } from "@one-thing/domain";
 import { beforeEach, describe, expect, test } from "vitest";
@@ -44,7 +44,7 @@ const completion = (id: string, completedAt = "2027-01-06T20:00:00.123Z"): Compl
   completedAt: new Date(completedAt),
   note: "Felt good",
   proofs: [
-    { type: "audio", file, originalName: "Night drive.mp3", size: 1234 },
+    { type: "audio", file, originalName: "Night drive.mp3", size: 1234, waveform: [0, 50, 100] },
     { type: "archive", file, originalName: "racks.zip", size: 99, entries: ["Bass.adg", "Lead/Öne.adv"] },
     { type: "document", file, originalName: "cover.png", size: 1 },
     { type: "link", url: must(parseWebLink("https://soundcloud.com/merco/one")) },
@@ -70,7 +70,7 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
         milestones: roadmap.milestones.toReversed(),
         objectives: roadmap.objectives.toReversed(),
       });
-      expect(await other.read(owner)).toEqual({ ...roadmap, version, weeks: [], completions: [] });
+      expect(await other.read(owner)).toEqual({ ...roadmap, version, weeks: [], completions: [], uploads: [] });
     });
 
     test("adds a roadmap once, so a restart doesn't undo edits", async () => {
@@ -82,7 +82,7 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
 
     test("keeps owners apart", async () => {
       await repository.save(owner, version, { weeks: [week] });
-      expect(await repository.read(stranger)).toMatchObject({ milestones: [], objectives: [], weeks: [], completions: [] });
+      expect(await repository.read(stranger)).toMatchObject({ milestones: [], objectives: [], weeks: [], completions: [], uploads: [] });
       const theirs = { ...idea, ownerId: stranger, title: "Theirs" };
       await repository.addRoadmap(stranger, { milestones: [], objectives: [theirs] });
       expect((await repository.read(stranger)).objectives).toEqual([theirs]);
@@ -95,6 +95,16 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
       expect(saved.completions).toEqual([completion("c1")]);
       expect(saved.weeks).toEqual([won]);
       expect(saved.objectives).toEqual(roadmap.objectives.map((each) => (each.id === done.id ? done : each)));
+    });
+
+    test("keeps an upload until a completion uses it", async () => {
+      const other: FileProof = { type: "audio", file: must(parseFileRef("file-2")), originalName: "b.wav", size: 5, waveform: null };
+      const used: FileProof = { ...other, file, originalName: "a.wav" };
+      await repository.save(owner, version, { upload: used });
+      await repository.save(owner, version + 1, { upload: other });
+      expect((await repository.read(owner)).uploads).toEqual([used, other]);
+      await repository.save(owner, version + 2, { weeks: [won], completion: completion("c1") });
+      expect((await repository.read(owner)).uploads).toEqual([other]);
     });
 
     test("replaces a week's status, menu and what it offered", async () => {

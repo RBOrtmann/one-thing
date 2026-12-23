@@ -1,7 +1,18 @@
 // The local app with sample data and a clock the tests can set. `POST /test/reset?now=...` starts over.
-import { FakeClock, SqliteRepository, TimeZoneText } from "@one-thing/adapters";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  FakeClock, listArchive, LocalProofStorage, randomIds, SqliteRepository, TimeZoneText,
+} from "@one-thing/adapters";
 import { createLocalApp, listen } from "@one-thing/api/local";
 import { Hono } from "hono";
+
+const files = mkdtempSync(join(tmpdir(), "one-thing-e2e-"));
+process.on("exit", () => {
+  rmSync(files, { recursive: true, force: true });
+});
+for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => process.exit());
 
 const timeZone = TimeZoneText.parse("America/New_York");
 let clock = new FakeClock("2027-01-05T15:00:00Z");
@@ -9,7 +20,14 @@ let app = await freshApp("2027-01-05T15:00:00Z");
 
 async function freshApp(now: string): Promise<Hono> {
   clock = new FakeClock(now);
-  return createLocalApp({ repository: new SqliteRepository(":memory:"), clock, timeZone });
+  return createLocalApp({
+    repository: new SqliteRepository(":memory:"),
+    storage: new LocalProofStorage(files),
+    listArchive,
+    ids: randomIds,
+    clock,
+    timeZone,
+  });
 }
 
 const server = new Hono();

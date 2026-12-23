@@ -1,5 +1,6 @@
 import type { OwnerId } from "./ids.ts";
 import type { Milestone, Objective } from "./objective.ts";
+import type { FileProof } from "./proof.ts";
 import type { Completion, Week } from "./week.ts";
 
 export interface Clock {
@@ -21,13 +22,16 @@ export type Records = Roadmap & {
   readonly weeks: readonly Week[];
   /** In the order they were completed. */
   readonly completions: readonly Completion[];
+  /** Uploaded files that aren't part of a completion yet. */
+  readonly uploads: readonly FileProof[];
 };
 
-/** Records to add or replace. A completion can only be added. */
+/** Records to add or replace. A completion can only be added, and takes its files out of the uploads. */
 export type Changes = {
   readonly weeks?: readonly Week[];
   readonly objectives?: readonly Objective[];
   readonly completion?: Completion;
+  readonly upload?: FileProof;
 };
 
 /** Stores everything except proof files. It holds no rules: the use cases decide what to save. */

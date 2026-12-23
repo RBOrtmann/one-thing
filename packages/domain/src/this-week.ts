@@ -21,6 +21,8 @@ export type ThisWeek = {
   readonly days: { readonly monday: LocalDate; readonly sunday: LocalDate };
   readonly standing: AbletonStanding;
   readonly menu: readonly MenuEntry[];
+  /** Setup tasks that can still be completed in an Ableton-only week, without winning it. */
+  readonly onTheSide: readonly Objective[];
   /** Every week of the year. `null` is a week the app has no record of, because it is ahead or before the first use. */
   readonly year: { readonly year: number; readonly weeks: readonly { readonly id: WeekId; readonly status: Week["status"] | null }[] };
 };
@@ -43,6 +45,7 @@ export type RenameError =
 export const titleLimit = 200;
 
 export type State = {
+  readonly uploads: Records["uploads"];
   readonly week: Week;
   readonly standing: AbletonStanding;
   readonly weeks: readonly Week[];
@@ -85,10 +88,10 @@ function currentState(
   records: Records,
 ): Result<{ readonly state: State; readonly started: readonly Week[] }, StartError> {
   const current = weekAt(deps.clock.now(), deps.timeZone);
-  const { weeks, completions, objectives, milestones } = records;
+  const { weeks, completions, objectives, milestones, uploads } = records;
   const abletonWeeks = new Set(weeks.filter((week) => isAbletonWeek(week, completions)).map((week) => week.id));
   const standing = abletonStanding(current, abletonWeeks);
-  const rest = { standing, completions, objectives };
+  const rest = { standing, completions, objectives, uploads };
 
   const existing = weeks.find((week) => week.id === current);
   if (existing !== undefined) return ok({ state: { ...rest, week: existing, weeks }, started: [] });
@@ -150,6 +153,10 @@ export async function getThisWeek(
       const completion = completionIn(week, objective.id, completions);
       return { objective, title: completion?.title ?? objective.title, completed: completion !== undefined };
     }),
+    onTheSide:
+      standing.mode === "ableton_only"
+        ? availableObjectives(objectives).filter((each) => each.kind === "release_setup" && !week.menu.includes(each.id))
+        : [],
     year: { year, weeks: weeksInYear(year).map((id) => ({ id, status: statuses.get(id) ?? null })) },
   });
 }

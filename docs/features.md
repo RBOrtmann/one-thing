@@ -1,6 +1,6 @@
 # Features
 
-> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen is built. Attaching proof, completing an objective, history, reminders and the phone view are still planned.
+> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen is built. Uploading proof, completing an objective and reading history work in the API, but have no screen yet. Reminders and the phone view are still planned.
 
 ## The weekly loop
 
@@ -106,8 +106,13 @@ Tests: [the roadmap](../packages/adapters/test/seed.test.ts), [starting, swappin
 
 - Proof can be picked from Dropbox or uploaded from the Mac.
 - Several files can be uploaded together. They appear as one set.
-- Each uploaded file can be up to 90 MB. Larger files go through the Dropbox picker.
+- Each uploaded file can be up to 90 MB (90,000,000 bytes). Larger files go through the Dropbox picker, planned for step 3.
+- A file has to be what its name says. A text file renamed to `.mp3` is refused, and so is a ZIP that can't be opened or has nothing in it.
+- A link has to be a full web address, starting with `https://` or `http://`. A note can be up to 5,000 characters.
+- A ZIP's list leaves out folders and the hidden files macOS adds.
 - The app checks that proof exists and is an accepted type. It does not judge the work.
+
+Tests: [accepted files](../packages/domain/test/files.test.ts), [uploading, completing and history](../packages/adapters/test/proof.test.ts), [sending and playing files](../apps/api/test/proof.test.ts).
 
 ## Reminders
 

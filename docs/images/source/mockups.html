@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One Thing mockups</title>
+<!-- Source for ../this-week-mac.png and ../history-iphone.png. See ../../design.md. -->
+<style>
+:root {
+  --chassis: #16191a; --panel: #1f2324; --line: #363c3d;
+  --ink: #ece9e2; --muted: #a3a9a6; --lamp: #ff6f4f; --off: #2c3233;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--chassis); color: var(--ink); font: 400 17px/1.45 Barlow, "Helvetica Neue", Arial, sans-serif; }
+button { font: inherit; color: inherit; }
+.muted { color: var(--muted); }
+.lamp { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--off); border: 1px solid #4a5152; }
+.lamp.on { background: var(--lamp); border-color: var(--lamp); }
+
+/* Mac: this week */
+#mac { width: 1280px; height: 860px; padding: 36px 56px; display: flex; flex-direction: column; }
+nav { display: flex; gap: 32px; align-items: baseline; }
+nav b { font-weight: 600; font-size: 19px; margin-right: auto; }
+nav .here { border-bottom: 2px solid var(--lamp); padding-bottom: 4px; }
+.top { display: flex; justify-content: space-between; align-items: flex-end; margin: 52px 0 28px; }
+h1 { font-weight: 500; font-size: 58px; line-height: 1.02; letter-spacing: -.02em; }
+.count { text-align: right; }
+.count div { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 8px; }
+.menu { border-top: 1px solid var(--line); }
+.item { display: grid; grid-template-columns: 1fr 170px 110px; padding: 17px 0; border-bottom: 1px solid var(--line); font-size: 21px; align-items: baseline; }
+.item span { font-size: 17px; color: var(--muted); }
+.item.open { background: var(--panel); margin: 0 -24px; padding: 22px 24px 24px; border-radius: 6px; border-bottom: 0; }
+.item.open strong { font-weight: 600; font-size: 25px; }
+.proof { grid-column: 1 / -1; display: flex; gap: 14px; align-items: center; margin-top: 20px; font-size: 17px; }
+.proof button { border: 1px solid #596162; background: none; border-radius: 5px; padding: 11px 18px; }
+.proof p { color: var(--muted); margin-left: 8px; }
+.year { margin-top: auto; }
+.pads { display: grid; grid-template-columns: repeat(26, 1fr); gap: 7px; margin-top: 12px; }
+.pad { height: 26px; border-radius: 4px; background: var(--off); }
+.pad.won { background: var(--lamp); }
+.pad.now { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* iPhone: history */
+#phone { width: 390px; height: 844px; padding: 50px 22px 0; position: relative; overflow: hidden; }
+#phone nav { gap: 24px; margin-bottom: 18px; }
+#phone h1 { font-size: 34px; margin-bottom: 0; }
+.week { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.week header { display: flex; justify-content: space-between; font-size: 15px; color: var(--muted); }
+.week h2 { font-size: 20px; font-weight: 600; line-height: 1.25; margin: 3px 0 0; }
+.track { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.play { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #596162; display: grid; place-items: center; }
+.play svg { fill: var(--ink); }
+.wave { display: flex; align-items: center; gap: 2px; height: 38px; flex: 1; }
+.wave i { flex: 1; background: #7b8381; border-radius: 1px; }
+.wave i.done { background: var(--lamp); }
+.player { position: absolute; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); padding: 14px 22px 34px; display: flex; align-items: center; gap: 14px; }
+.player .play { background: var(--ink); border: 0; }
+.player .play svg { fill: var(--chassis); }
+.player p { line-height: 1.3; }
+.player time { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<section id="mac">
+  <nav><b>One Thing</b><span class="here">This week</span><span class="muted">History</span><span class="muted">Roadmap</span></nav>
+  <div class="top">
+    <div><p class="muted">January 11 to 17</p><h1>What’s your one thing?</h1></div>
+    <div class="count"><div><i class="lamp on"></i><i class="lamp"></i></div>1 of 2 Ableton weeks in January</div>
+  </div>
+  <div class="menu">
+    <div class="item open"><strong>Save three original sounds</strong><span>Ableton</span><span></span>
+      <div class="proof"><button>Pick from Dropbox</button><button>Upload files</button><p>Add a ZIP or audio files to complete this</p></div></div>
+    <div class="item">Start a new 8-bar idea<span>Ableton</span><span></span></div>
+    <div class="item">Open an old project and bounce it<span>Ableton</span><span>20 min</span></div>
+    <div class="item">Compare distributors and pick one<span>Release setup</span><span></span></div>
+  </div>
+  <div class="year"><p class="muted">2027, one pad per week</p><div class="pads" id="pads"></div></div>
+</section>
+
+<section id="phone">
+  <nav><span class="muted">This week</span><span class="here">History</span><span class="muted">Roadmap</span></nav>
+  <h1>History</h1>
+  <article class="week"><header><span>March 8 to 14</span><span>Ableton</span></header><h2>Turn a loop into an arrangement</h2>
+    <div class="track"><span class="play"><svg width="14" height="16"><path d="M1 1h4v14H1zM9 1h4v14H9z"/></svg></span><span class="wave" data-seed="3" data-done=".42"></span></div></article>
+  <article class="week"><header><span>March 1 to 7</span><span>Release setup</span></header><h2>Claim matching handles</h2><p class="muted">1 screenshot</p></article>
+  <article class="week"><header><span>February 22 to 28</span><span>Ableton</span></header><h2>Save three original sounds</h2>
+    <div class="track"><span class="play"><svg width="14" height="16"><path d="M2 1l11 7-11 7z"/></svg></span><span class="wave" data-seed="8" data-done="0"></span></div><p class="muted" style="margin-top:8px">1 of 3 sounds</p></article>
+  <article class="week"><header><span>February 15 to 21</span></header><h2 class="muted" style="font-weight:400">Nothing this week</h2></article>
+  <article class="week"><header><span>February 8 to 14</span><span>Ableton</span></header><h2>Finish a mix pass</h2></article>
+  <div class="player"><span class="play"><svg width="14" height="16"><path d="M1 1h4v14H1zM9 1h4v14H9z"/></svg></span><p>Night drive sketch.mp3<br><span class="muted">March 8 to 14</span></p><time>1:04</time></div>
+</section>
+<script>
+const pads = document.getElementById('pads');
+for (let i = 0; i < 52; i++) { const p = document.createElement('i'); p.className = 'pad' + (i === 0 ? ' won' : i === 1 ? ' now' : ''); pads.append(p); }
+document.querySelectorAll('.wave').forEach(w => {
+  const s = +w.dataset.seed, n = 58;
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement('i'), env = s === 8 ? Math.exp(-i / 20) : .45 + .45 * Math.sin(i / n * Math.PI);
+    b.style.height = Math.max(8, 100 * env * (.55 + .45 * Math.abs(Math.sin(i * s * 1.7) * Math.cos(i * .9)))) + '%';
+    if (i / n < +w.dataset.done) b.className = 'done';
+    w.append(b);
+  }
+});
+</script>
+</body>
+</html>

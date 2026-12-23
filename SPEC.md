@@ -1,0 +1,213 @@
+# One Thing (working title)
+
+A personal app that gets me from "producer with unfinished projects" to "artist who releases music consistently," by asking for one proven piece of progress every week.
+
+## The rule
+
+Each week offers a short menu of objectives. Completing **one**, with proof, wins the week. Extra completions are recorded but never required.
+
+**Ableton minimum:** at least two weeks in every calendar month must be won with an objective done in Ableton. A sketch, a sound design session or a rough idea all count.
+
+- A week belongs to the month that contains its Thursday.
+- The app shows progress toward the minimum, such as "1 of 2 Ableton weeks this month."
+- When the open and remaining weeks in the month equal the Ableton weeks still needed, the menu offers only Ableton objectives. Setup tasks can still be completed then, but they don't win the week.
+- If the minimum is already out of reach, keep offering Ableton objectives and let any objective win the week. Show the month plainly as short. Nothing carries over.
+- Working on this app never counts as an objective.
+
+## User
+
+Just me for now. No sign-up, billing or multi-user UI in v1. Keep the boundaries clean enough to add them later.
+
+## Surfaces
+
+| Surface | What it does |
+| --- | --- |
+| Mac (M3 Pro) | Everything: choose the week's menu, upload proof, complete objectives, edit the roadmap |
+| iPhone | Read-only: see this week, browse history, view images, play audio |
+
+One responsive web app serves both. It is installed to the Mac Dock and the iPhone Home Screen.
+
+## Core flow
+
+1. On Monday the app proposes a menu of 3 to 5 objectives. I can swap or edit any of them.
+2. The menu always has at least one **Ableton** objective, one **release setup** objective while any remain (except in Ableton-only weeks), and one **tiny** objective that takes 20 minutes or less.
+3. On the Mac, I attach proof in one of two ways, and can add a note:
+   - **Pick from Dropbox**, for renders that are already there
+   - **Upload from the Mac**, for a ZIP or several audio files at once, such as the sounds from a sound design session
+
+   Attaching proof is what allows an objective to be completed.
+4. The week is marked won. History shows the weeks and their proof.
+5. If nothing is done by Thursday, I get a reminder. If nothing is done by Sunday, I get one more that suggests a tiny objective that can win that week.
+
+A missed week is shown plainly and carries no penalty. The next week starts fresh.
+
+## Proof
+
+| Type | Use it for | Handling |
+| --- | --- | --- |
+| MP3, M4A or WAV bounce | Sketches, ideas, remixes, finished tracks | Store and play as uploaded |
+| ZIP | Saved presets, racks or samples from a sound design session | Store, list the contents, allow download on the Mac |
+| PNG, JPG, PDF | Release setup | Store and show inline |
+| Link | A published release, such as a SoundCloud or Spotify page | Store and open |
+| Text note | Only objectives that say so | Store and show |
+
+- Ableton project files are not required or parsed.
+- Prefer MP3 for bounces, because it loads faster on the phone and saves storage. Ableton can export one alongside the WAV.
+- One completion can hold several files. A group of sounds appears as a single set, with each audio file playable on its own.
+- When several files are uploaded together, show progress for each. If one fails, keep the others and let me retry it. The objective can be completed once at least one accepted file is stored.
+- Uploaded files are stored in the app's own Dropbox folder, separate from my normal folders.
+- A file picked from Dropbox is copied into the app's own folder, so moving or deleting my original doesn't break the history.
+- Limit each uploaded file to 90 MB, and explain the limit before upload. Larger files go through the Dropbox picker.
+- v1 does not judge the proof. It checks that the file exists and is an accepted type.
+- This app is a progress log, not a backup of my music.
+
+## Domain model
+
+- **Milestone**: a roadmap stage, with an order and a status
+- **Objective**: title, kind (`ableton`, `release_setup`, `publish`), size (`tiny`, `normal`), accepted proof types, whether it counts toward the Ableton minimum, repeatable or one-time, optional milestone, optional prerequisites
+- **Week**: ISO week in my time zone, its menu, and a status (`open`, `won`, `missed`)
+- **Completion**: objective, week, timestamp, note, one or more proofs
+- **Proof**: type, file reference, size, original file name
+
+## Architecture
+
+Ports and adapters, in TypeScript. The domain package imports no framework, database or filesystem code.
+
+| Port | v1 adapter | Local development and tests | Possible later adapter |
+| --- | --- | --- | --- |
+| Repository | Cloudflare D1 | Local SQLite | PostgreSQL |
+| ProofStorage | Dropbox, app folder only | Local disk | Cloudflare R2, S3 |
+| ProofPicker | Dropbox Chooser | Fixture files | iCloud, Google Drive |
+| Identity | Cloudflare Access, my email only | Fixed single user | Real authentication |
+| Notifier | Web push | In-memory | APNs, email |
+| Scheduler | Workers Cron Triggers | Called directly | Any job runner |
+| Clock | System clock | Fake clock | |
+
+Every record carries an `ownerId` from day one, so adding users is not a rewrite. Build no other multi-user features in v1.
+
+**Suggested stack:** React and TypeScript, Tailwind CSS, shadcn/ui, a small API on Cloudflare Workers, D1, Vitest, Playwright. Use Vite rather than Next.js, because a private app gains little from server rendering.
+
+**Hosting:** Cloudflare's free tier runs the web app, API, login, database and scheduled reminders. Confirm current limits, and whether Access asks for a payment card, before setup.
+
+**Files:** my existing paid Dropbox account.
+
+- Register a Dropbox app with **App folder** access, so its stored credentials can't read the rest of my Dropbox.
+- To attach an existing render, the Chooser returns a short-lived direct link, and the server saves a copy into the app folder.
+- Keep the Dropbox refresh token as a server secret. It never reaches the browser.
+- Play files through the API, with support for byte-range requests so seeking works on iPhone. Don't store Dropbox links, because they expire.
+- Before building this adapter, prove the whole path with one real file: choose, copy, then play and seek on the iPhone. If it fails, use Cloudflare R2 instead.
+
+**Security:** the whole app sits behind Cloudflare Access, and the API validates the Access token itself. No proof file gets a public link.
+
+**Why not iCloud:** a web app can't read or write my iCloud Drive directly. Using Apple's CloudKit instead would tie storage to a paid Apple developer account. The storage port leaves room for it if this becomes a native app.
+
+## Design
+
+Mockups, colors and type are in [docs/design.md](docs/design.md).
+
+**Feel:** a calm studio tool, closer to a piece of hardware than a productivity dashboard. Dark by default, one accent color, large type, few boxes.
+
+- **This week** is the home screen. It answers one question: what is my one thing? The menu is a short list, with the Ableton count beside it.
+- **Winning a week** gets one satisfying moment, then gets out of the way.
+- **History** is a timeline of weeks. Audio proof shows a waveform and plays in place, so it becomes a record of my sound improving.
+- **Roadmap** shows the current stage in full and later stages collapsed.
+- On the phone, the player stays reachable with a thumb while browsing.
+- Meet WCAG AA contrast, support the keyboard, and respect reduced motion.
+
+Use shadcn/ui for dialogs, menus, forms and other standard parts, and restyle them with the app's own tokens. Hand-build the week card, timeline and player. Don't ship the default shadcn/ui look.
+
+## Seed roadmap
+
+**Already done:** a working artist name (Merco), a SoundCloud profile, and a dedicated Gmail account. Load these as completed setup items without crediting a week.
+
+Everything here is editable in the app. Check current requirements before acting on any legal, tax or royalty item.
+
+### 1. Become releasable
+- Open each artist called Merco on Spotify, and note their genre and whether they are still releasing. The name is staying unless this turns up a close clash
+- Search the name on Apple Music, SoundCloud, YouTube, Instagram and the USPTO trademark database
+- Claim matching handles, including a YouTube channel
+- Compare distributors, including how each keeps artists with the same name apart
+- Create the distributor account
+
+**Visual identity, no design skill needed**
+- Save 15 covers, logos or posters I like, and write one line on what they share
+- Pick two colors and one typeface from that board
+- **Tiny:** set the name in five typefaces and choose one as a text-only logo
+- **Tiny:** take 20 photos of textures, lights or gear that could become cover art
+- Make a profile image, a banner and one reusable cover template
+- Optional: shortlist three designers whose existing work fits the board, then ask each for a price, the number of revisions, the source files and written usage rights
+
+### 2. Publish something small on SoundCloud
+- Refresh the existing SoundCloud profile with the new image and bio
+- Make a short original from scratch, rough edges allowed
+- Publish it, with the public link as proof
+
+### 3. Release one original on streaming services
+- Start a new original using only sounds I made or whose license I have checked
+- Keep a list of every sample used, its source and its license
+- Complete the arrangement from start to end
+- Finish a mix pass, and compare it with two reference tracks
+- Export a final master
+- Create cover art that meets the distributor's requirements
+- Write down songwriter credits and splits
+- When submitting the first release, choose the option for a new artist, not an existing Merco profile
+- Upload with a release date at least 4 weeks out
+- Claim the Spotify for Artists profile, and check that the release is not on another artist's page
+- Pitch the track in Spotify for Artists at least 7 days before release
+
+### 4. Collect what it earns
+- Join a performing rights organization as a songwriter
+- Join The MLC
+- Register with SoundExchange
+- Register the released track with each one
+
+### 5. Make it a habit
+- Starting target: something on SoundCloud each month, and an original on streaming services each quarter
+- After three months, compare the target with what I actually did and adjust it
+- Keep one finished track in reserve
+- Decide whether income or risk justifies an LLC
+
+### Repeatable Ableton objectives
+- Start a new 8-bar idea
+- Turn a loop into a full arrangement sketch
+- Save three original sounds from a sound design session
+- Make something using only one new plugin
+- Recreate a sound from a reference track
+- Work one session on a remix or bootleg (uploading it without permission risks a takedown, including on SoundCloud)
+- Finish a mix pass
+- **Tiny:** open an old project and bounce it
+- **Tiny:** make one patch and save it
+- **Tiny:** open an unfinished track, fix one thing, and bounce it
+
+## Not in v1
+
+App Store release, accounts, social features, AI feedback on tracks, phone uploads, native apps, points or badges.
+
+## Done when
+
+- [ ] Domain tests cover: one eligible completion wins a week, the two-Ableton-weeks minimum including four-week and five-week months, Ableton-only menus and the out-of-reach case, no completion without accepted proof, a missed week does not affect the next one, week boundaries across daylight saving changes and New Year
+- [ ] An automated check fails if the domain package imports an adapter or framework
+- [ ] A Playwright test uploads an MP3 on a desktop viewport, completes an objective, then plays it on an iPhone-sized viewport
+- [ ] The phone view offers no upload, edit or complete actions
+- [ ] A fixture ZIP lists its contents correctly, and an oversized file is refused with a clear message
+- [ ] The same contract tests pass against the local and production repository and storage adapters
+- [ ] A test uploads four MP3s together with one forced failure, retries it, and shows one set with four playable sounds
+- [ ] Deleting the original after picking it from Dropbox leaves the proof playable
+- [ ] Requests without a valid Access token are refused, including direct file URLs
+- [ ] Reminder timing is tested with a fake clock
+- [ ] Type check, lint and all tests pass in CI
+- [ ] `docs/` matches the app, with current screenshots and diagrams that render on GitHub
+- [ ] The README covers local setup, Cloudflare and Dropbox setup, phone installation, and export of all data and proof
+
+## Build order
+
+1. Domain, local adapters, seed data, and the weekly screen
+2. Proof upload, completion and history
+3. Dropbox proof of concept, Cloudflare and Dropbox adapters, deployment, and the phone view with audio playback
+4. Reminders and export
+
+After step 2, stop and let me use it locally on my Mac for real before going further.
+
+## Kickoff prompt
+
+> Read SPEC.md. Ask me only the questions whose answers would change the design, then build steps 1 and 2 of the build order. Use the matching "Done when" items as your finish line, and show me the test output as evidence. Open a pull request for each step. Update the docs in the same pull request, as CLAUDE.md describes. List any place you departed from the spec.

@@ -1,0 +1,142 @@
+# Architecture
+
+> **Status:** planned. Update this page in the same pull request as any change to the structure.
+
+## Overview
+
+The app uses ports and adapters. The domain holds the rules and knows nothing about React, Cloudflare or Dropbox. It describes what it needs as TypeScript interfaces, called ports. Adapters implement them.
+
+```mermaid
+flowchart LR
+    UI[React app] --> API[API on Workers]
+    API --> ID([Identity]) --> ACC[Cloudflare Access]
+    API --> UC[Use cases]
+    CRON[Cron Triggers] --> UC
+    subgraph Core[Domain package]
+        UC --> RULES[Week, menu and proof rules]
+        UC --> REPO([Repository])
+        UC --> STORE([ProofStorage])
+        UC --> NOTE([Notifier])
+        UC --> CLOCK([Clock])
+    end
+    REPO --> D1[(Cloudflare D1)]
+    STORE --> DBX[(Dropbox app folder)]
+    NOTE --> PUSH[Web push]
+    CLOCK --> SYS[System clock]
+```
+
+Rounded shapes are ports. `ProofPicker` is a port used by the React app, because Dropbox's file picker runs in the browser.
+
+## Ports and adapters
+
+| Port | Production | Local development and tests | Possible later |
+| --- | --- | --- | --- |
+| Repository | Cloudflare D1 | SQLite | PostgreSQL |
+| ProofStorage | Dropbox app folder | Local disk | Cloudflare R2, S3 |
+| ProofPicker | Dropbox Chooser | Fixture files | iCloud, Google Drive |
+| Identity | Cloudflare Access | Fixed single user | Real accounts |
+| Notifier | Web push | In-memory | APNs, email |
+| Scheduler | Cron Triggers | Called directly | Any job runner |
+| Clock | System clock | Fake clock | |
+
+The same contract tests run against the local and production versions of Repository and ProofStorage.
+
+## Data model
+
+```mermaid
+erDiagram
+    MILESTONE |o--o{ OBJECTIVE : groups
+    WEEK ||--|{ MENU_ITEM : offers
+    OBJECTIVE ||--o{ MENU_ITEM : "appears as"
+    WEEK ||--o{ COMPLETION : records
+    OBJECTIVE ||--o{ COMPLETION : "is completed by"
+    COMPLETION ||--|{ PROOF : "is backed by"
+
+    MILESTONE {
+        string title
+        int order
+        string status
+    }
+    OBJECTIVE {
+        string title
+        string kind "ableton, release_setup, publish"
+        string size "tiny, normal"
+        bool countsAsAbleton
+        bool repeatable
+    }
+    WEEK {
+        string isoWeek
+        string status "open, won, missed"
+    }
+    MENU_ITEM {
+        int position
+    }
+    COMPLETION {
+        datetime completedAt
+        string note
+    }
+    PROOF {
+        string type
+        string fileReference
+        int size
+        string originalName
+    }
+```
+
+Every record also has an `ownerId`, so support for more users would not need a redesign.
+
+## Attaching proof from Dropbox
+
+```mermaid
+sequenceDiagram
+    actor Me
+    participant App as React app
+    participant API
+    participant DBX as Dropbox
+    participant DB as D1
+    Me->>App: Pick from Dropbox
+    App->>DBX: Open Chooser
+    DBX-->>App: Short-lived direct link
+    App->>API: Attach link to objective
+    API->>DBX: Save a copy in the app folder
+    DBX-->>API: Copy finished
+    API->>DB: Save proof and completion
+    API-->>App: Week status
+```
+
+The app keeps its own copy, so moving or deleting the original does not break the history. Uploaded files go to the same app folder through the API.
+
+## Playing audio on the iPhone
+
+```mermaid
+sequenceDiagram
+    participant Phone as iPhone
+    participant API
+    participant DBX as Dropbox
+    Phone->>API: Request part of a file
+    API->>API: Check the Access token
+    API->>DBX: Fetch that part
+    DBX-->>API: Audio bytes
+    API-->>Phone: Partial content
+```
+
+Partial requests make seeking work. This path is the riskiest part of the design, so it is tested with a real file before the adapter is built. Cloudflare R2 is the fallback.
+
+## Security
+
+- Cloudflare Access allows only my email address, and the API checks the Access token itself.
+- The Dropbox app has access to its own folder only. Its refresh token is a server secret.
+- Proof files have no public links.
+- Secrets never enter the repository.
+
+## Planned layout
+
+```text
+apps/web/          React app
+apps/api/          Worker, routes and scheduled jobs
+packages/domain/   Rules, use cases and ports
+packages/adapters/ Implementations of the ports
+docs/              Documentation
+```
+
+An automated check will fail if `packages/domain` imports a framework or an adapter.

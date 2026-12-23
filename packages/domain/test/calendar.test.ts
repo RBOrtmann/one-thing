@@ -17,6 +17,8 @@ describe("week boundaries in my time zone", () => {
     ["midnight after clocks go back", "2027-11-08T05:00:00Z", "2027-W45"],
     ["New Year's Eve", "2027-01-01T04:59:59Z", "2026-W53"],
     ["New Year's Day, still in the old year's last week", "2027-01-01T05:00:00Z", "2026-W53"],
+    ["the end of December, already in the new year's first week", "2024-12-30T05:00:00Z", "2025-W01"],
+    ["the last Sunday of 2024", "2024-12-30T04:59:59Z", "2024-W52"],
     ["the first Monday of 2027", "2027-01-04T05:00:00Z", "2027-W01"],
   ])("%s", (_name, instant, expected) => {
     expect(weekAt(new Date(instant), newYork)).toBe(expected);
@@ -37,6 +39,7 @@ describe("week boundaries in my time zone", () => {
 test("a week runs from Monday to Sunday, across New Year too", () => {
   expect(weekDays(week("2027-W02"))).toEqual({ monday: "2027-01-11", sunday: "2027-01-17" });
   expect(weekDays(week("2026-W53"))).toEqual({ monday: "2026-12-28", sunday: "2027-01-03" });
+  expect(weekDays(week("2025-W01"))).toEqual({ monday: "2024-12-30", sunday: "2025-01-05" });
 });
 
 test("weeks follow each other across New Year", () => {

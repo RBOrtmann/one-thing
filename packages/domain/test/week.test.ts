@@ -50,6 +50,11 @@ describe("completing an objective", () => {
     expect(side.week).toBe(abletonWeek);
     expect(side.objective.progress).toBe("done");
     expect(must(completeObjective(request(base))).week.status).toBe("won");
+    const publish = objective("publish", { kind: "publish", acceptedProofs: ["link", "audio"] });
+    expect(completeObjective(request({ ...base, objectiveId: publish.id, objectives: [...objectives, publish] }))).toEqual({
+      ok: false,
+      error: { code: "not_on_menu" },
+    });
   });
 
   test("a one-time objective is used up, and a repeatable one isn't", () => {

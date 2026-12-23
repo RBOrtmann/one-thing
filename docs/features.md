@@ -68,7 +68,7 @@ The proposed menu has four items when it can:
 1. A repeatable Ableton objective
 2. The next one-time step in the current roadmap stage, or another Ableton objective
 3. A tiny Ableton objective
-4. A setup objective, from the earliest stage that has one
+4. A setup objective, from the earliest stage that has one. Optional ones from earlier stages take turns with it
 
 Whatever was offered longest ago comes first, so the menu rotates. An objective waits until its prerequisites are done.
 

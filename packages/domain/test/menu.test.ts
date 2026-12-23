@@ -67,6 +67,21 @@ describe("proposing a menu", () => {
     expect(propose({ objectives: [optional, ...everything] })).toContain("distributor");
   });
 
+  test("offers setup from the earliest stage first, even if a later stage's was offered longer ago", () => {
+    const lastOffered = new Map([[distributor.id, week("2027-W02")], [handles.id, week("2027-W01")]]);
+    expect(propose({ lastOffered })).toContain("handles");
+    expect(propose({ lastOffered })).not.toContain("join-pro");
+  });
+
+  test("a skipped optional task takes turns with later setup instead of blocking it", () => {
+    const optional = setup("optional", { milestoneId: first.id, optional: true, position: 12 });
+    const objectives = [optional, ...done(distributor, handles)];
+    expect(propose({ objectives })).toContain("join-pro");
+    expect(propose({ objectives, lastOffered: new Map([[joinPro.id, week("2027-W01")]]) })).toContain("optional");
+    const lastOffered = new Map([[joinPro.id, week("2027-W01")], [optional.id, week("2027-W02")]]);
+    expect(propose({ objectives, lastOffered })).toContain("join-pro");
+  });
+
   test("reports when there aren't enough objectives", () => {
     const result = proposeMenu({ mode: "mixed", objectives: [idea], milestones: [], lastOffered: new Map() });
     expect(result).toEqual({

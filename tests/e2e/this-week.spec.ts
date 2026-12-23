@@ -8,9 +8,9 @@ test("shows the week, its menu, the Ableton count and the year", async ({ page }
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("What’s your one thing?");
   await expect(page.getByText("January 4 to 10")).toBeVisible();
-  await expect(page.getByText("0 of 2 Ableton weeks in January")).toBeVisible();
+  await expect(page.getByRole("main").getByText("0 of 2 Ableton weeks in January")).toBeVisible();
   await expect(page.getByRole("list", { name: "This week’s menu" }).getByRole("listitem")).toHaveCount(4);
-  await expect(page.getByRole("region", { name: "2027, one pad per week" }).getByRole("listitem")).toHaveCount(52);
+  await expect(page.getByRole("region", { name: "2027, one square per week" }).getByRole("listitem")).toHaveCount(52);
   await expect(page.getByText("Week 1, this week, still open")).toBeAttached();
 });
 
@@ -23,12 +23,14 @@ test("swaps an objective, using only the keyboard", async ({ page }) => {
   await expect(dialog.getByRole("button", { name: /Start a new 8-bar idea/ })).toHaveCount(0);
   await dialog.getByRole("button", { name: /Claim matching handles/ }).press("Enter");
   await expect(dialog).toBeHidden();
-  const menu = page.getByRole("list", { name: "This week’s menu" });
+  const menu = page.getByLabel("This week’s menu");
   await expect(menu).toContainText("Claim matching handles");
   await expect(menu).not.toContainText("Merco");
-  const swappedIn = menu.getByRole("button", { name: /Claim matching handles/ });
+  const swappedIn = page.getByRole("dialog", { name: /Claim matching handles/ });
   await expect(swappedIn).toBeFocused();
-  await expect(swappedIn).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(swappedIn).toBeHidden();
+  await expect(menu.getByRole("button", { name: /Claim matching handles/ })).toBeFocused();
   await page.reload();
   await expect(menu).toContainText("Claim matching handles");
 });
@@ -43,8 +45,8 @@ test("edits an objective, and explains an empty title", async ({ page }) => {
   await expect(page.getByText("Write a title first.")).toBeVisible();
   await title.fill("Start a 16-bar idea");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await expect(page.getByRole("button", { name: /Start a 16-bar idea/ })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Edit objective" })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Start a 16-bar idea" })).toBeVisible();
 });
 
 test("Escape closes a dialog and returns to the button that opened it", async ({ page }) => {
@@ -52,7 +54,7 @@ test("Escape closes a dialog and returns to the button that opened it", async ({
   await page.getByRole("button", { name: /Start a new 8-bar idea/ }).click();
   await page.getByRole("button", { name: "Swap" }).click();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Swap for" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Swap" })).toBeFocused();
 });
 
@@ -122,7 +124,7 @@ test("a refresh that fails or interrupts an edit loses nothing", async ({ page, 
   });
   await comeBack();
   await expect.poll(() => failed).toBe(1);
-  await expect(page.getByRole("button", { name: /Start a new 8-bar idea/ })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Start a new 8-bar idea" })).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
@@ -138,22 +140,27 @@ test("an answer that arrives late doesn't bring back the old menu", async ({ pag
   await page.evaluate("document.dispatchEvent(new Event('visibilitychange'))");
   await expect.poll(() => slow.length).toBe(1);
   await page.getByRole("button", { name: "Swap" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: /^Finish a mix pass/ }).click();
-  await expect(page.getByRole("button", { name: /Finish a mix pass/ })).toBeFocused();
-  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("dialog", { name: "Swap for" }).getByRole("button", { name: /^Finish a mix pass/ }).click();
+  await expect(page.getByRole("dialog", { name: "Finish a mix pass" })).toBeFocused();
+  await expect(page.getByRole("dialog", { name: "Swap for" })).toBeHidden();
   const [finish] = slow;
   await finish?.();
   await page.waitForTimeout(200);
-  await expect(page.getByRole("button", { name: /Finish a mix pass/ })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Finish a mix pass" })).toBeVisible();
 });
 
 test("everything I can press is at least 44 pixels high", async ({ page }) => {
+  const check = async (atLeast: number) => {
+    const targets = await page.locator("a:visible, button:visible").all();
+    expect(targets.length).toBeGreaterThanOrEqual(atLeast);
+    for (const target of targets) expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  };
   await page.goto("/");
+  await page.getByRole("heading", { level: 1 }).waitFor();
+  await check(6);
   await page.getByRole("button", { name: /Start a new 8-bar idea/ }).click();
   await page.getByRole("button", { name: "Edit" }).waitFor();
-  for (const target of await page.locator("a:visible, button:visible").all()) {
-    expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-  }
+  await check(5);
 });
 
 test("fits a narrow window, even with a long title", async ({ page, request }) => {
@@ -161,5 +168,64 @@ test("fits a narrow window, even with a long title", async ({ page, request }) =
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(390);
+  const width = () => page.evaluate("document.documentElement.scrollWidth");
+  expect(await width()).toBe(390);
+  await page.getByRole("button", { name: /^aaa/ }).click();
+  const opened = page.getByRole("dialog", { name: /^aaa/ });
+  await expect(opened).toBeVisible();
+  expect(await opened.evaluate((node) => node.scrollWidth)).toBe(390);
+});
+
+test("an open objective covers the week, and closing it goes back to its print", async ({ page }) => {
+  await page.goto("/");
+  const card = page.getByRole("button", { name: /Start a new 8-bar idea/ });
+  await card.click();
+  const opened = page.getByRole("dialog", { name: "Start a new 8-bar idea" });
+  await expect(opened).toBeFocused();
+  await expect(opened).toContainText("Week 1, Ableton");
+  await expect(opened.getByRole("list", { name: "What it takes" }).getByRole("listitem")).toHaveText([
+    "Audio Proof", "90 MB Limit per file", "0 of 2 Ableton weeks in January",
+  ]);
+  // Nothing behind it can be reached.
+  for (let press = 0; press < 8; press += 1) {
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate("document.getElementById('root').contains(document.activeElement)")).toBe(false);
+  }
+  await opened.getByRole("button", { name: "Back to the week" }).click();
+  await expect(opened).toBeHidden();
+  await expect(card).toBeFocused();
+});
+
+test("closing an objective while it is still opening works", async ({ page }) => {
+  await page.goto("/");
+  const card = page.getByRole("button", { name: /Start a new 8-bar idea/ });
+  await card.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Start a new 8-bar idea" })).toBeHidden();
+  await expect(card).toBeFocused();
+  await card.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Start a new 8-bar idea" })).toBeFocused();
+});
+
+test("with reduced motion, objectives open and close at once", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Start a new 8-bar idea/ }).click();
+  const opened = page.getByRole("dialog", { name: "Start a new 8-bar idea" });
+  await expect(opened).toBeFocused();
+  expect(await opened.evaluate((node) => node.getAnimations({ subtree: true }).length)).toBe(0);
+  await page.keyboard.press("Escape");
+  await expect(opened).toBeHidden();
+});
+
+test("a print tilts toward the mouse, and goes back to how it hung", async ({ page }) => {
+  await page.goto("/");
+  const print = page.getByRole("button", { name: /Start a new 8-bar idea/ }).locator(".print");
+  const place = () => print.evaluate((node) => getComputedStyle(node).transform);
+  const resting = await place();
+  await print.hover({ position: { x: 20, y: 20 } });
+  await expect.poll(place).not.toBe(resting);
+  await page.mouse.move(0, 0);
+  await expect.poll(place).toBe(resting);
 });

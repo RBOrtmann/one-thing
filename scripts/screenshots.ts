@@ -24,35 +24,38 @@ try {
   await page.request.get(`${url}/api/this-week`);
   await page.request.post(`${url}/test/clock?now=2027-01-12T15:00:00Z`);
   await page.goto(url);
+  await page.getByRole("heading", { level: 1 }).waitFor();
+  await page.evaluate("document.fonts.ready");
+  /** Long enough for prints, pages and squares to come to rest. */
+  const settle = () => page.waitForTimeout(1500);
+  await settle();
+  await page.screenshot({ path: join(images, "this-week-mac.png"), fullPage: true });
+
   const menu = page.getByRole("list", { name: "This week’s menu" });
   await menu.getByRole("button").first().click();
-  await page.mouse.move(0, 0);
-  await page.evaluate("document.fonts.ready");
-  await page.screenshot({ path: join(images, "this-week-mac.png") });
+  const opened = page.locator("[data-objective=open]");
 
-  await menu.getByLabel(/^Files for/).first().setInputFiles([
+  await opened.getByLabel(/^Files for/).setInputFiles([
     { name: "Night drive sketch.wav", mimeType: "audio/wav", buffer: tone() },
     { name: "Night drive drums.wav", mimeType: "audio/wav", buffer: tone() },
   ]);
-  await menu.getByText("Uploaded", { exact: true }).nth(1).waitFor();
+  await opened.getByText("Uploaded", { exact: true }).nth(1).waitFor();
   await page.mouse.move(0, 0);
+  await settle();
   await page.screenshot({ path: join(images, "complete-mac.png") });
-  await menu.getByRole("button", { name: "Remove Night drive sketch.wav" }).click();
-  await menu.getByRole("button", { name: "Remove Night drive drums.wav" }).click();
 
-  await page.getByRole("button", { name: "Swap" }).first().click();
-  await page.getByRole("dialog").getByRole("listitem").first().waitFor();
+  await opened.getByRole("button", { name: "Swap" }).click();
+  await page.getByRole("dialog", { name: "Swap for" }).getByRole("listitem").first().waitFor();
   await page.screenshot({ path: join(images, "swap-mac.png") });
 
   await page.getByRole("button", { name: "Keep it" }).click();
-  await menu.getByLabel(/^Files for/).first().setInputFiles({ name: "sounds.wav", mimeType: "audio/wav", buffer: tone() });
-  await menu.getByText("Uploaded", { exact: true }).waitFor();
-  await menu.getByRole("button", { name: "Complete" }).first().click();
+  await opened.getByRole("button", { name: "Complete" }).click();
   await page.getByRole("heading", { name: "This week is won." }).waitFor();
   await page.mouse.move(0, 0);
-  // Long enough for the pad to finish lighting up.
-  await page.waitForTimeout(1200);
-  await page.screenshot({ path: join(images, "won-mac.png") });
+  // The orange has to land first.
+  await page.waitForTimeout(1500);
+  await settle();
+  await page.screenshot({ path: join(images, "won-mac.png"), fullPage: true });
 
   await page.request.post(`${url}/test/reset?now=2027-02-09T15:00:00Z`);
   const wave = (shape: (place: number) => number) =>
@@ -75,6 +78,8 @@ try {
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   for (const [screen, name] of [[phone, "history-iphone.png"], [page, "history-mac.png"]] as const) {
     await screen.goto(`${url}/history`);
+    await screen.getByRole("heading", { level: 1 }).waitFor();
+    await screen.waitForTimeout(1500);
     const box = await screen.getByRole("slider", { name: "Position in Night drive sketch.wav" }).boundingBox();
     if (box === null) throw new Error("The waveform isn't on the screen");
     await screen.mouse.click(box.x + box.width / 2, box.y + box.height / 2);

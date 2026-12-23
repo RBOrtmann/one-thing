@@ -50,7 +50,7 @@ export function RenameDialog({ item, onClose, reload }: Props) {
           onChange={(event) => {
             setTitle(event.target.value);
           }}
-          className="block w-full resize-none rounded-[5px] border border-edge bg-chassis px-3 py-2.5"
+          className="block w-full resize-none border-2 border-ink px-3 py-2.5"
         />
         <p id={message} role="alert" className="mt-2">
           {problem}

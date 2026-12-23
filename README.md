@@ -4,7 +4,7 @@ A personal app for making steady progress toward releasing music. Each week offe
 
 > **Status:** build steps 1 and 2 are done. The app works on one computer, from the weekly menu to playing back what I made. Hosting it, Dropbox and the iPhone come next.
 
-![The This week screen on a Mac, with four objectives and a row of pads for each week of the year](docs/images/this-week-mac.png)
+![The This week screen on a Mac, with four objectives as colored prints and a square for each week of the year](docs/images/this-week-mac.png)
 
 ## How it works
 
@@ -71,4 +71,5 @@ npm run check
 | `npm test` | Runs the tests |
 | `npm run e2e` | Builds the app and tests it in a browser |
 | `npm run docs:check` | Checks documentation links and draws every diagram |
+| `npm run prints` | Draws the pictures on the prints again |
 | `npm run screenshots` | Takes the pictures of built screens used in the documentation |

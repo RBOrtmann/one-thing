@@ -10,24 +10,23 @@ export function PlayerBar({ player }: { readonly player: Player }) {
   return (
     <section
       aria-label="Player"
-      className="fixed inset-x-0 bottom-0 border-t border-line bg-panel pb-[env(safe-area-inset-bottom)]"
+      className="on-ink fixed inset-x-0 bottom-0 z-10 bg-ink text-paper pb-[env(safe-area-inset-bottom)]"
     >
       <div className="mx-auto flex max-w-[1280px] items-center gap-3.5 px-5 py-3.5 sm:px-14">
         <PlayButton
           label={track.name}
-          look="solid"
           isPlaying={status === "playing"}
           onClick={() => {
             player.toggle(track);
           }}
         />
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="truncate">{track.name}</p>
+          <p className="truncate font-extrabold">{track.name}</p>
           <p className="text-muted" role={status === "failed" ? "alert" : undefined}>
             {status === "failed" ? "This sound can't be played here." : track.week}
           </p>
         </div>
-        <p className="flex-none text-muted tabular-nums">
+        <p className="flex-none text-muted">
           {clockText(position)}
           {length !== null && ` of ${clockText(length)}`}
         </p>

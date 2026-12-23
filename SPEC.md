@@ -114,9 +114,9 @@ An MCP server on the same Worker lets Claude, and Claude Duet if it accepts cust
 
 Mockups, colors and type are in [docs/design.md](docs/design.md).
 
-**Feel:** a calm studio tool, closer to a piece of hardware than a productivity dashboard. Dark by default, one accent color, large type, few boxes.
+**Feel:** a set of cut-paper prints pinned to warm paper, not a productivity dashboard. Each objective is a flat colored print with one drawing. Heavy, tight type, and orange for whatever is won.
 
-- **This week** is the home screen. It answers one question: what is my one thing? The menu is a short list, with the Ableton count beside it.
+- **This week** is the home screen. It answers one question: what is my one thing? The menu is a row of prints, with the Ableton count beside it. Opening one turns the whole window its color.
 - **Winning a week** gets one satisfying moment, then gets out of the way.
 - **History** is a timeline of weeks. Audio proof shows a waveform and plays in place, so it becomes a record of my sound improving.
 - **Roadmap** shows the current stage in full and later stages collapsed.

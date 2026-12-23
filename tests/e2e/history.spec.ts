@@ -16,8 +16,8 @@ test.beforeEach(async ({ request }) => {
 test("a sound uploaded on the Mac plays on an iPhone-sized screen", async ({ page, browser, baseURL }) => {
   await page.goto("/");
   const title = "Start a new 8-bar idea";
-  const item = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: title }) });
-  await item.getByRole("button", { name: title }).click();
+  await page.getByRole("button", { name: title }).click();
+  const item = page.getByRole("dialog", { name: title });
   await item.getByLabel(/^Files for/).setInputFiles({ name: "Night drive.mp3", mimeType: "audio/mpeg", buffer: silence(20) });
   await expect(item.getByText("Uploaded", { exact: true })).toBeVisible();
   await item.getByRole("button", { name: "Complete" }).click();

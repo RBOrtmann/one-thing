@@ -1,24 +1,26 @@
-import { uploadLimit, type CompleteInput, type CompletedView, type ObjectiveView } from "@one-thing/api/contract";
+import type { CompleteInput, CompletedView, ObjectiveView } from "@one-thing/api/contract";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { api } from "../api.ts";
-import { errorText, fileEndings, filesText, sizeText } from "../words.ts";
+import { centerOf, type Point } from "../motion.ts";
+import { errorText, fileEndings } from "../words.ts";
 import { Button } from "./button.tsx";
 import { UploadList } from "./upload-list.tsx";
 import { useUploads } from "./use-uploads.ts";
 
 type Props = {
   readonly objective: ObjectiveView;
-  readonly onCompleted: (result: CompletedView) => void;
-  readonly reload: () => Promise<void>;
+  /** Is told where the button is, because winning the week starts there. */
+  readonly onCompleted: (result: CompletedView, from: Point) => Promise<void>;
   /** Buttons for other things to do with the objective. */
   readonly children: ReactNode;
 };
 
-const fieldLook = "mt-1.5 block w-full rounded-[5px] border border-edge bg-chassis px-3 py-2.5 text-ink";
+const fieldLook = "mt-1.5 block w-full border-2 border-ink bg-paper px-3 py-2.5";
 
-export function ProofForm({ objective, onCompleted, reload, children }: Props) {
+export function ProofForm({ objective, onCompleted, children }: Props) {
   const ids = useId();
   const picker = useRef<HTMLInputElement>(null);
+  const submit = useRef<HTMLButtonElement>(null);
   const { uploads, add, retry, remove } = useUploads();
   const [link, setLink] = useState("");
   const [finding, setFinding] = useState("");
@@ -48,8 +50,7 @@ export function ProofForm({ objective, onCompleted, reload, children }: Props) {
     setProblem(null);
     const answer = await api.complete({ objectiveId: objective.id, note, proofs });
     if (answer.ok) {
-      onCompleted(answer.value);
-      await reload();
+      await onCompleted(answer.value, submit.current === null ? { x: 0, y: 0 } : centerOf(submit.current));
       return;
     }
     setProblem(errorText(answer.error));
@@ -67,29 +68,23 @@ export function ProofForm({ objective, onCompleted, reload, children }: Props) {
       }}
     >
       {endings.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <input
-            ref={picker}
-            type="file"
-            multiple
-            hidden
-            accept={endings.join(",")}
-            aria-label={`Files for ${objective.title}`}
-            onChange={(event) => {
-              add([...(event.target.files ?? [])]);
-              event.target.value = "";
-            }}
-          />
-          <Button onClick={() => picker.current?.click()}>Upload files</Button>
-          <p className="text-muted">
-            Add {filesText(accepted)} to complete this, up to {sizeText(uploadLimit)} each
-          </p>
-        </div>
+        <input
+          ref={picker}
+          type="file"
+          multiple
+          hidden
+          accept={endings.join(",")}
+          aria-label={`Files for ${objective.title}`}
+          onChange={(event) => {
+            add([...(event.target.files ?? [])]);
+            event.target.value = "";
+          }}
+        />
       )}
       <UploadList uploads={uploads} accepted={accepted} onRetry={retry} onRemove={remove} />
-      <div className="mt-4 grid max-w-xl gap-4 empty:hidden">
+      <div className="mt-6 grid gap-4 empty:hidden">
         {acceptsLink && (
-          <label className="text-muted">
+          <label>
             {endings.length > 0 ? "Or paste a link" : "Paste a link to complete this"}
             <input
               type="url"
@@ -103,7 +98,7 @@ export function ProofForm({ objective, onCompleted, reload, children }: Props) {
           </label>
         )}
         {acceptsNote && (
-          <label className="text-muted">
+          <label>
             Or write down what you found or decided
             <textarea
               rows={3}
@@ -116,7 +111,7 @@ export function ProofForm({ objective, onCompleted, reload, children }: Props) {
           </label>
         )}
         {proofs.length > 0 && !acceptsNote && (
-          <label className="text-muted">
+          <label>
             Note, if you like
             <textarea
               rows={2}
@@ -129,11 +124,16 @@ export function ProofForm({ objective, onCompleted, reload, children }: Props) {
           </label>
         )}
       </div>
-      <p id={`${ids}-problem`} role="alert" className="mt-4 empty:hidden">
+      <p id={`${ids}-problem`} role="alert" className="mt-4 font-semibold empty:hidden">
         {problem}
       </p>
-      <div className="mt-5 flex flex-wrap gap-3.5">
-        <Button type="submit" look="main" disabled={!isReady} aria-describedby={`${ids}-problem`}>
+      <div className="mt-6 flex flex-wrap gap-2.5">
+        {endings.length > 0 && (
+          <Button look={proofs.length > 0 ? "plain" : "main"} onClick={() => picker.current?.click()}>
+            Upload files
+          </Button>
+        )}
+        <Button ref={submit} type="submit" look={proofs.length > 0 ? "main" : "plain"} disabled={!isReady} aria-describedby={`${ids}-problem`}>
           {isSaving ? "Completing" : "Complete"}
         </Button>
         {children}

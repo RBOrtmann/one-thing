@@ -19,16 +19,17 @@ export function Dialog({ title, description, onClose, children }: Props) {
       }}
     >
       <Radix.Portal>
-        <Radix.Overlay className="fixed inset-0 bg-chassis/80" />
+        <Radix.Overlay className="fixed inset-0 z-30 bg-ink/70" />
         <Radix.Content
+          data-dialog
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             if (opener instanceof HTMLElement) opener.focus();
           }}
-          className="fixed top-1/2 left-1/2 flex max-h-[85dvh] w-[calc(100%-2.5rem)] max-w-xl -translate-1/2 flex-col rounded-md border border-line bg-panel p-6"
+          className="fixed z-30 top-1/2 left-1/2 flex max-h-[85dvh] w-[calc(100%-2.5rem)] max-w-xl -translate-1/2 flex-col bg-paper p-6 sm:p-8"
         >
-          <Radix.Title className="text-[25px] leading-tight font-semibold">{title}</Radix.Title>
-          <Radix.Description className="mt-1 mb-5 text-muted">{description}</Radix.Description>
+          <Radix.Title className="headline text-[34px]">{title}</Radix.Title>
+          <Radix.Description className="mt-2 mb-5 text-muted">{description}</Radix.Description>
           {children}
         </Radix.Content>
       </Radix.Portal>

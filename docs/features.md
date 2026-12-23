@@ -1,6 +1,6 @@
 # Features
 
-> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test). Everything you can see or click is still planned.
+> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. Everything you can see or click is still planned.
 
 ## The weekly loop
 
@@ -29,7 +29,7 @@ stateDiagram-v2
     Missed --> [*]
 ```
 
-A missed week is shown plainly. It has no penalty and does not affect the next week.
+The week starts the first time the app is opened in it. A week that passes without being opened is missed too, but weeks from before the first use are not. A missed week is shown plainly. It has no penalty and does not affect the next week.
 
 ## The Ableton minimum
 
@@ -61,7 +61,7 @@ Tests: [the minimum](../packages/domain/test/ableton-minimum.test.ts), [week bou
 | A tiny objective, 20 minutes or less | Every week |
 | A release setup objective | While any remain, except in Ableton-only weeks |
 
-One objective can fill two roles, such as a tiny Ableton objective. Any item can be swapped or edited. A swap has to keep the menu within these rules. An edit changes the objective everywhere, and objectives already completed keep the wording they had.
+One objective can fill two roles, such as a tiny Ableton objective. Any item can be swapped or edited. A swap has to keep the menu within these rules. An edit changes the objective everywhere, and objectives already completed keep the wording they had, on this week's menu too.
 
 The proposed menu has four items when it can:
 
@@ -70,9 +70,27 @@ The proposed menu has four items when it can:
 3. A tiny objective, from Ableton if possible
 4. A setup objective, from the earliest stage that has one. Optional ones take turns with it
 
-Whatever was offered longest ago comes first, so the menu rotates. Work from later stages appears early only if the menu couldn't be filled without it. An objective waits until its prerequisites are done.
+Whatever was offered longest ago comes first, so the menu rotates. Something you swapped out counts as offered. Work from later stages is held back unless there is too little else to offer. An objective to publish something is normally proposed only as part of a stage, but any available objective can be swapped in. An objective waits until its prerequisites are done.
 
 Tests: [menus](../packages/domain/test/menu.test.ts).
+
+## Starter roadmap
+
+The first start loads the five stages and the repeatable objectives from `SPEC.md`. The artist name, SoundCloud profile and Gmail account are loaded as done, without crediting a week. Loading happens once, so later edits are kept.
+
+The spec doesn't say which proof each setup task takes, so I chose:
+
+| Kind of task | Accepted proof |
+| --- | --- |
+| Research, written lists, and picking colors or a direction | An image or PDF, or a text note |
+| Public profiles and handles | An image or PDF, or a link |
+| Accounts, forms and submissions | An image or PDF |
+| A logo or cover art | An image or PDF |
+| Sets of photos or profile images | Images or PDFs, or a ZIP |
+| Ableton work | Audio, plus a ZIP for sounds and patches |
+| Publishing | A link |
+
+Tests: [the roadmap](../packages/adapters/test/seed.test.ts), [starting, swapping and editing a week](../packages/adapters/test/this-week.test.ts).
 
 ## Proof
 

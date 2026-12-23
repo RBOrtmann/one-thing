@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** planned, except the checks and the domain rules. Update this page in the same pull request as any change to the structure.
+> **Status:** planned, except the checks, the domain rules, the use cases for the current week, and the local SQLite repository. Update this page in the same pull request as any change to the structure.
 
 ## Overview
 
@@ -42,7 +42,9 @@ Rounded shapes are ports. The API, the MCP server and Cron Triggers are entry po
 | Scheduler | Cron Triggers | Called directly | Any job runner |
 | Clock | System clock | Fake clock | |
 
-The same contract tests run against the local and production versions of Repository and ProofStorage.
+The same contract tests run against the local and production versions of Repository and ProofStorage. The ones for Repository are in [`repository-contract.ts`](../packages/adapters/test/repository-contract.ts). For now, only the SQLite version runs them.
+
+A use case reads everything for one owner at once, together with a version number, and saves all its changes together. If anything else was saved in between, nothing is written, and the use case decides again from fresh records. This keeps two open windows from overwriting each other.
 
 ## Data model
 
@@ -94,7 +96,7 @@ erDiagram
     }
 ```
 
-A milestone's status (done, current or later) is worked out from its objectives instead of being stored, so the two can't disagree. Every record also has an `ownerId`, so support for more users would not need a redesign.
+A milestone's status (done, current or later) is worked out from its objectives instead of being stored, so the two can't disagree. In SQLite, a week's menu, everything it has offered and a completion's proofs are stored as JSON lists inside their own row, because they are always read and written together. Each row is checked with Zod before it becomes a domain object. Every record also has an `ownerId`, so support for more users would not need a redesign.
 
 ## Attaching proof from Dropbox
 

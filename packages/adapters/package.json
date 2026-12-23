@@ -1,0 +1,10 @@
+{
+  "name": "@one-thing/adapters",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@one-thing/domain": "*",
+    "zod": "4.6.7"
+  }
+}

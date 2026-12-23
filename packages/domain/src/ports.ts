@@ -1,0 +1,40 @@
+import type { OwnerId } from "./ids.ts";
+import type { Milestone, Objective } from "./objective.ts";
+import type { Completion, Week } from "./week.ts";
+
+export interface Clock {
+  now(): Date;
+}
+
+export type Roadmap = {
+  /** In roadmap order. */
+  readonly milestones: readonly Milestone[];
+  /** In roadmap order. */
+  readonly objectives: readonly Objective[];
+};
+
+/** Everything stored for one owner, read at one moment. */
+export type Records = Roadmap & {
+  /** Changes with every write, so a later write can tell whether anything happened in between. */
+  readonly version: number;
+  /** In time order. */
+  readonly weeks: readonly Week[];
+  /** In the order they were completed. */
+  readonly completions: readonly Completion[];
+};
+
+/** Records to add or replace. A completion can only be added. */
+export type Changes = {
+  readonly weeks?: readonly Week[];
+  readonly objectives?: readonly Objective[];
+  readonly completion?: Completion;
+};
+
+/** Stores everything except proof files. It holds no rules: the use cases decide what to save. */
+export interface Repository {
+  read(owner: OwnerId): Promise<Records>;
+  /** Adds a roadmap for an owner who has none. Returns false if there already is one. */
+  addRoadmap(owner: OwnerId, roadmap: Roadmap): Promise<boolean>;
+  /** Saves all the changes together, or none of them if anything changed since `version` was read. */
+  save(owner: OwnerId, version: number, changes: Changes): Promise<"saved" | "changed_elsewhere">;
+}

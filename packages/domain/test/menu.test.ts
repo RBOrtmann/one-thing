@@ -73,6 +73,12 @@ describe("proposing a menu", () => {
     expect(propose({ lastOffered })).not.toContain("join-pro");
   });
 
+  test("a later stage's optional setup waits for the current stage", () => {
+    const optional = setup("optional", { milestoneId: second.id, optional: true, position: 0 });
+    const lastOffered = new Map([[distributor.id, week("2027-W01")], [handles.id, week("2027-W02")]]);
+    expect(propose({ objectives: [optional, ...everything], lastOffered })).toContain("distributor");
+  });
+
   test("a skipped optional task takes turns with later setup instead of blocking it", () => {
     const optional = setup("optional", { milestoneId: first.id, optional: true, position: 12 });
     const objectives = [optional, ...done(distributor, handles)];

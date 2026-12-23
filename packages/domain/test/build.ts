@@ -49,6 +49,7 @@ export const openWeek = (id: string, menu: readonly Objective[]): OpenWeek => ({
   id: week(id),
   ownerId: owner,
   menu: menu.map((each) => each.id),
+  offered: menu.map((each) => each.id),
 });
 
 export const audio: Proof = { type: "audio", file: must(parseFileRef("f1")), originalName: "sketch.mp3", size: 10 };

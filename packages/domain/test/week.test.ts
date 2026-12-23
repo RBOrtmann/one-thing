@@ -140,7 +140,7 @@ describe("Ableton weeks", () => {
 
   test("completions from other weeks don't count", () => {
     const { completion } = complete("idea", "c1", open);
-    const other: WonWeek = { status: "won", id: week("2027-W03"), ownerId: owner, menu: [], wonBy: completionId("c9") };
+    const other: WonWeek = { status: "won", id: week("2027-W03"), ownerId: owner, menu: [], offered: [], wonBy: completionId("c9") };
     expect(isAbletonWeek(other, [completion])).toBe(false);
   });
 });
@@ -158,7 +158,7 @@ test("the compiler rejects impossible states", () => {
   // @ts-expect-error -- proves a recorded completion can't have an empty proof list either
   const recorded: Completion["proofs"] = [];
   // @ts-expect-error -- proves a won week without a winner doesn't compile
-  const noWinner: Week = { status: "won", id: open.id, ownerId: owner, menu: [] };
+  const noWinner: Week = { status: "won", id: open.id, ownerId: owner, menu: [], offered: [] };
   // @ts-expect-error -- proves an open week can't have a winner
   const openWinner: Week = { ...open, wonBy: completionId("c1") };
   expect([noProof, recorded, noWinner, openWinner]).toHaveLength(4);

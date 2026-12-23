@@ -9,6 +9,8 @@ type WeekDetails = {
   readonly id: WeekId;
   readonly ownerId: OwnerId;
   readonly menu: readonly ObjectiveId[];
+  /** Everything that has been on the menu, including what was swapped out, so the next menus can rotate. */
+  readonly offered: readonly ObjectiveId[];
 };
 
 export type OpenWeek = { readonly status: "open" } & WeekDetails;
@@ -39,7 +41,7 @@ export function isAbletonWeek(week: Week, completions: readonly Completion[]): b
 export function closeWeek(week: Week): WonWeek | MissedWeek {
   switch (week.status) {
     case "open":
-      return { status: "missed", id: week.id, ownerId: week.ownerId, menu: week.menu };
+      return { ...week, status: "missed" };
     case "won":
     case "missed":
       return week;

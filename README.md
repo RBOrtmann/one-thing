@@ -2,7 +2,7 @@
 
 A personal app for making steady progress toward releasing music. Each week offers a short menu of objectives. Finish one, attach proof, and the week is won.
 
-> **Status:** build step 1 is under way. The checks are in place, but there is no app to open yet. The images below are mockups.
+> **Status:** build step 1 is under way. The rules, local storage and starter roadmap are in place, but there is no app to open yet. The images below are mockups.
 
 ![Mockup of the This week screen on a Mac, with four objectives and a row of pads for each week of the year](docs/images/this-week-mac.png)
 

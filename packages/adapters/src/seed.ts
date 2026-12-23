@@ -19,6 +19,15 @@ const bounce: NonEmpty<ProofType> = ["audio"];
 
 const stages: readonly { id: string; title: string; note: string | null; items: readonly Item[] }[] = [
   {
+    id: "publish-on-soundcloud",
+    title: "Publish something small on SoundCloud",
+    note: null,
+    items: [
+      { id: "short-original", title: "Make a short original from scratch, rough edges allowed", proofs: bounce, kind: "ableton" },
+      { id: "publish-short-original", title: "Publish the short original on SoundCloud", proofs: ["link"], kind: "publish", after: ["short-original"] },
+    ],
+  },
+  {
     id: "become-releasable",
     title: "Become releasable",
     note: null,
@@ -37,16 +46,7 @@ const stages: readonly { id: string; title: string; note: string | null; items: 
       { id: "texture-photos", title: "Take 20 photos of textures, lights or gear that could become cover art", proofs: ["document", "archive"], tiny: true },
       { id: "make-profile-images", title: "Make a profile image, a banner and one reusable cover template", proofs: ["document", "archive"], after: ["pick-colors", "text-logo"] },
       { id: "shortlist-designers", title: "Shortlist three designers whose work fits the board, and ask each for a price, revisions, source files and usage rights", proofs: research, optional: true, after: ["save-covers"] },
-    ],
-  },
-  {
-    id: "publish-on-soundcloud",
-    title: "Publish something small on SoundCloud",
-    note: null,
-    items: [
       { id: "refresh-soundcloud", title: "Refresh the SoundCloud profile with the new image and bio", proofs: page, after: ["make-profile-images"] },
-      { id: "short-original", title: "Make a short original from scratch, rough edges allowed", proofs: bounce, kind: "ableton" },
-      { id: "publish-short-original", title: "Publish the short original on SoundCloud", proofs: ["link"], kind: "publish", after: ["short-original"] },
     ],
   },
   {

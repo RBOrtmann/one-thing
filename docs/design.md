@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** the weekly screen and history are built, and the images are screenshots with sample data. The roadmap screen is still planned, so it is not in the navigation.
+> **Status:** the weekly screen and history are built, and the images are screenshots with sample data. The roadmap screen is planned for step 3, so it is not in the navigation.
 
 The app should feel like a set of cut-paper prints pinned to warm paper: bold, handmade and a little loud. Each objective is a print with its own drawing. Orange belongs to winning.
 

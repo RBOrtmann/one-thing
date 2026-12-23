@@ -57,7 +57,7 @@ const drawings: ReadonlyMap<string, Drawing> = new Map([
   ["shortlist-designers", "lens"],
 
   ["refresh-soundcloud", "megaphone"],
-  ["short-original", "keys"],
+  ["short-original", "cassette"],
   ["publish-short-original", "megaphone"],
 
   ["start-original", "metronome"],

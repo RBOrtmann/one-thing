@@ -15,9 +15,9 @@ export function weekNumber(id: string): number {
   return Number(id.slice(-2));
 }
 
-/** "January 6". */
-export function dayName(date: string): string {
-  return format(date, { month: "long", day: "numeric" });
+/** "January 6, 2027". */
+export function fullDayName(date: string): string {
+  return format(date, { year: "numeric", month: "long", day: "numeric" });
 }
 
 export function monthName(month: string): string {

@@ -68,7 +68,7 @@ stateDiagram-v2
 
 - The steps are arrange, mix, master and publish. A track can start at any of them, so an old project can start at mix.
 - Only one track is current. The steps of tracks that were set aside aren't offered, and can't be swapped in.
-- Naming or changing a track updates this week's menu at once. Its step replaces the previous track's step or the same work from the roadmap. Otherwise it joins the menu if there is room, or replaces an objective if there isn't. If the step that leaves was the menu's only Ableton work, another Ableton objective comes in. A step completed this week stays.
+- Naming or changing a track updates this week's menu at once. Its step replaces the previous track's step or the same work from the roadmap. Otherwise it joins the menu if there is room, or replaces an objective if there isn't. If the step that leaves was the menu's only Ableton work, another Ableton objective comes in. When most of the menu is already completed and nothing left on it can be spared, the step waits for next week's menu. A step completed this week stays.
 - **The roadmap moves too.** A step of an original also finishes the matching step in the current roadmap stage, and any earlier matching ones. "Publish" finishes "Publish the short original on SoundCloud", for example. The open objective lists what else it finishes. A remix or bootleg finishes nothing on the roadmap. The streaming release still asks for "Start a new original" first, because that one is about using sounds I may release.
 - Publishing isn't Ableton work, so in an Ableton-only week the menu leaves it out, and it waits for the next week that allows it.
 - Renaming a track rewords its remaining steps, except any I have reworded myself.
@@ -80,7 +80,7 @@ Tests: [steps and the menu](../packages/domain/test/track.test.ts), [starting, f
 Beside the Ableton count, the weekly screen shows:
 
 - **This month's SoundCloud post:** whether a publish objective was completed with a `soundcloud.com` link. It counts in the month its week belongs to, like an Ableton week. The starting target is one a month.
-- **The last release:** its track's title, the day it was recorded, with the year if it isn't this one, and its link, on whatever site it is.
+- **The last release:** its track's title, the day it was recorded, and its link, on whatever site it is.
 
 Completing a publish objective is what counts. A link that proves a setup task doesn't. The target of one streaming release a quarter isn't tracked yet.
 

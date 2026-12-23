@@ -90,8 +90,8 @@ function changed(before: readonly Track[], after: readonly Track[]): readonly Tr
 
 /**
  * Puts the current track's next step on this week's menu, and takes off the steps of other tracks. If the menu
- * then has no Ableton work, another objective brings it. A step that no menu can hold, such as publishing in
- * an Ableton-only week, is left out.
+ * then has no Ableton work, another objective brings it. A step is left out if it
+ * can't have a place by replacing one objective, such as publishing in an Ableton-only week.
  */
 function menuChange(state: State, tracks: readonly Track[], objectives: readonly Objective[]): Pick<Changes, "weeks"> {
   const { week, standing, completions, milestones } = state;

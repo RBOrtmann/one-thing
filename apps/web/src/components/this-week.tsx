@@ -120,7 +120,7 @@ export function ThisWeek({ week, reload }: Props) {
         </div>
         <div className="grid gap-5">
           <AbletonCount ableton={week.ableton} />
-          <ReleaseCount releases={week.releases} month={week.ableton.month} sunday={week.sunday} />
+          <ReleaseCount releases={week.releases} month={week.ableton.month} />
         </div>
       </div>
       {isWon && year}

@@ -13,20 +13,20 @@ type Props = {
   readonly isOnMenu: boolean;
   readonly isOpen: boolean;
   readonly onToggle: () => void;
-  /** After a swap or a completion, because the button that had the focus is gone. */
-  readonly takesFocus: boolean;
+  /** A new object after a swap or a completion, because the button that had the focus is gone. */
+  readonly focusRequest: object | null;
   readonly onSwapped: (replacement: string) => void;
   readonly onCompleted: (wonWeek: boolean) => void;
   readonly reload: () => Promise<void>;
 };
 
 export function MenuItem(props: Props) {
-  const { item, isCompleted, isOnMenu, isOpen, takesFocus, onToggle, onSwapped, onCompleted, reload } = props;
+  const { item, isCompleted, isOnMenu, isOpen, focusRequest, onToggle, onSwapped, onCompleted, reload } = props;
   const panel = useId();
   const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (takesFocus) toggle.current?.focus();
-  }, [takesFocus]);
+    if (focusRequest !== null) toggle.current?.focus();
+  }, [focusRequest]);
   const [dialog, setDialog] = useState<"swap" | "rename" | null>(null);
   const close = () => {
     setDialog(null);

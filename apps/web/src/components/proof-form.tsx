@@ -45,6 +45,7 @@ export function ProofForm({ objective, onCompleted, reload, children }: Props) {
 
   const complete = async () => {
     setIsSaving(true);
+    setProblem(null);
     const answer = await api.complete({ objectiveId: objective.id, note, proofs });
     if (answer.ok) {
       onCompleted(answer.value.wonWeek);
@@ -57,6 +58,8 @@ export function ProofForm({ objective, onCompleted, reload, children }: Props) {
 
   return (
     <form
+      // The app explains a bad link itself, in the same place as other problems.
+      noValidate
       data-unsaved={uploads.length > 0 || [link, finding, note].some((text) => text !== "") || undefined}
       onSubmit={(event) => {
         event.preventDefault();

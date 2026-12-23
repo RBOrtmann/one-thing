@@ -49,7 +49,7 @@ flowchart TD
 
 **Example:** January 2027 has four weeks. If neither of the first two was won in Ableton, two weeks remain and two are needed, so the third week is Ableton-only.
 
-The kind of week is settled by the weeks before it, so it never changes partway through. In an Ableton-only week, setup tasks leave the menu but can still be completed. They are listed under the menu and recorded without winning the week.
+The kind of week is settled by the weeks before it, so it never changes partway through. In an Ableton-only week, setup tasks leave the menu but can still be completed. They are listed under the menu, and leave that list once recorded, without winning the week.
 
 Tests: [the minimum](../packages/domain/test/ableton-minimum.test.ts), [week boundaries](../packages/domain/test/calendar.test.ts), [winning and missing a week](../packages/domain/test/week.test.ts).
 

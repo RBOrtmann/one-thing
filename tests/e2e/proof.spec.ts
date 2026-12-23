@@ -103,7 +103,7 @@ test("coming back to the page keeps files that were added", async ({ page, reque
   await expect(item.getByText("idea.wav")).toBeVisible();
 });
 
-test("a setup objective can be completed with a written finding, or a link", async ({ page }) => {
+test("a setup objective can be completed with a written finding", async ({ page }) => {
   const item = page.getByRole("listitem").filter({ has: page.getByLabel(/what you found or decided/) }).first();
   await page.goto("/");
   await item.getByRole("button").first().click();
@@ -112,16 +112,56 @@ test("a setup objective can be completed with a written finding, or a link", asy
   await expect(page.getByRole("heading", { name: "This week is won." })).toBeVisible();
 });
 
+test("a link can be the proof, and a second completion keeps the keyboard focus", async ({ page, request }) => {
+  let item = await open(page, "Start a new 8-bar idea");
+  await item.getByLabel(/^Files for/).setInputFiles(wav("idea.wav"));
+  await item.getByRole("button", { name: "Complete" }).click();
+  await expect(page.getByRole("heading", { name: "This week is won." })).toBeFocused();
+
+  const setup = page.getByRole("listitem").filter({ hasText: "Release setup" });
+  await setup.getByRole("button").first().click();
+  await setup.getByRole("button", { name: "Swap" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Claim matching handles/ }).click();
+  item = page.getByRole("listitem").filter({ hasText: "Claim matching handles" });
+  await expect(item.getByRole("button").first()).toBeFocused();
+
+  await item.getByLabel("Or paste a link").fill("not a link");
+  await item.getByRole("button", { name: "Complete" }).click();
+  await expect(item.getByRole("alert")).toContainText("Paste the full link");
+  await item.getByLabel("Or paste a link").fill("https://example.com/handle");
+  await item.getByRole("button", { name: "Complete" }).click();
+  await expect(item.getByText("Completed", { exact: true })).toBeVisible();
+  await expect(item.getByRole("button").first()).toBeFocused();
+  expect(await (await request.get("/api/history")).text()).toContain("https://example.com/handle");
+});
+
 test("setup can still be finished in an Ableton-only week, without winning it", async ({ page, request }) => {
   await page.goto("/");
   await request.post("/test/clock?now=2027-01-19T15:00:00Z");
   await page.reload();
   const side = page.getByRole("list", { name: /^Setup you can still finish/ });
-  await side.getByRole("button").first().click();
-  await expect(side.getByRole("button", { name: "Swap" })).toHaveCount(0);
-  const before = await side.getByRole("listitem").count();
-  await side.getByLabel(/what you found or decided/).first().fill("Checked.");
-  await side.getByRole("button", { name: "Complete" }).first().click();
-  await expect(side.getByRole("listitem")).not.toHaveCount(before + 1);
-  await expect(page.getByText("Week 3, won")).toHaveCount(0);
+  const title = "Search the name on Apple Music";
+  const item = side.getByRole("listitem").filter({ hasText: title });
+  await item.getByRole("button").first().click();
+  await expect(item.getByRole("button", { name: "Edit" })).toBeVisible();
+  await expect(item.getByRole("button", { name: "Swap" })).toHaveCount(0);
+  await item.getByLabel(/what you found or decided/).fill("Checked.");
+  await item.getByRole("button", { name: "Complete" }).click();
+  await expect(item).toHaveCount(0);
+  await expect(page.getByRole("status")).toContainText(`Completed “${title}`);
+  await expect(page.getByRole("status")).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1, name: "What’s your one thing?" })).toBeVisible();
+  await expect(page.getByText("Week 3, this week, still open", { exact: true })).toBeAttached();
+});
+
+test("only the week that was won lights up, not the next one", async ({ page, request }) => {
+  const item = await open(page, "Start a new 8-bar idea");
+  await item.getByLabel(/^Files for/).setInputFiles(wav("idea.wav"));
+  await item.getByRole("button", { name: "Complete" }).click();
+  const lighting = page.locator(".animate-light");
+  await expect(lighting).toHaveCount(1);
+  await request.post("/test/clock?now=2027-01-11T15:00:00Z");
+  await page.evaluate("window.dispatchEvent(new Event('focus'))");
+  await expect(page.getByText("January 11 to 17")).toBeVisible();
+  await expect(lighting).toHaveCount(0);
 });

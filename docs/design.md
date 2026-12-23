@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** the weekly screen and history are built, and the images are screenshots with sample data. The roadmap screen is still planned, so it is not in the navigation.
+> **Status:** the weekly screen and history are built, and the images are screenshots with sample data. The roadmap screen is planned for step 3, so it is not in the navigation.
 
 The app should feel like a set of cut-paper prints pinned to warm paper: bold, handmade and a little loud. Each objective is a print with its own drawing. Orange belongs to winning.
 
@@ -16,7 +16,7 @@ The app should feel like a set of cut-paper prints pinned to warm paper: bold, h
 
 Clicking a print opens the objective. Its color spreads from the click until it fills the window, and shrinks back to the same spot when it closes. Proof is added there, and so are swapping and editing:
 
-![An open objective on blue: its drawing on the left, and two uploaded sounds, an optional note, and the Upload files, Complete, Swap and Edit buttons on the right](images/complete-mac.png)
+![An open objective on yellow: its drawing on the left, and two uploaded sounds, an optional note, and the Upload files, Complete, Swap and Edit buttons on the right](images/complete-mac.png)
 
 - The accepted proof and the size limit are shown before choosing any files, and Complete stays off until there is proof.
 - Each file has its own progress bar, then its waveform. When one fails, a message under it says why, with Retry if sending it again could help.

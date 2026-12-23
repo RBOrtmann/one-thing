@@ -131,7 +131,12 @@ Use shadcn/ui for dialogs, menus, forms and other standard parts, and restyle th
 
 Everything here is editable in the app. Check current requirements before acting on any legal, tax or royalty item.
 
-### 1. Become releasable
+### 1. Publish something small on SoundCloud
+This comes first, because the SoundCloud profile already exists and nothing below is needed to post there.
+- Make a short original from scratch, rough edges allowed
+- Publish it, with the public link as proof
+
+### 2. Become releasable
 - Open each artist called Merco on Spotify, and note their genre and whether they are still releasing. The name is staying unless this turns up a close clash
 - Search the name on Apple Music, SoundCloud, YouTube, Instagram and the USPTO trademark database
 - Claim matching handles, including a YouTube channel
@@ -145,11 +150,7 @@ Everything here is editable in the app. Check current requirements before acting
 - **Tiny:** take 20 photos of textures, lights or gear that could become cover art
 - Make a profile image, a banner and one reusable cover template
 - Optional: shortlist three designers whose existing work fits the board, then ask each for a price, the number of revisions, the source files and written usage rights
-
-### 2. Publish something small on SoundCloud
 - Refresh the existing SoundCloud profile with the new image and bio
-- Make a short original from scratch, rough edges allowed
-- Publish it, with the public link as proof
 
 ### 3. Release one original on streaming services
 - Start a new original using only sounds I made or whose license I have checked
@@ -214,7 +215,7 @@ App Store release, accounts, social features, AI feedback on tracks, phone uploa
 
 1. CI checks, domain, local adapters, seed data, and the weekly screen
 2. Proof upload, completion and history
-3. Branch protection, Dropbox proof of concept, Cloudflare and Dropbox adapters, deployment, and the phone view with audio playback
+3. Branch protection, Dropbox proof of concept, Cloudflare and Dropbox adapters, deployment, the Roadmap screen, and the phone view with audio playback
 4. Claude connector, starting with its one-tool test, then reminders and export. Before building web push, decide whether a Claude Duet routine already covers reminders
 
 After step 2, stop and let me use it locally on my Mac for real before going further.

@@ -48,7 +48,7 @@ describe("this week", () => {
     expect(first.week).toMatchObject({ status: "open", id: "2027-W01" });
     expect(first.days).toEqual({ monday: "2027-01-04", sunday: "2027-01-10" });
     expect(first.standing).toEqual({ month: "2027-01", required: 2, won: 0, mode: "mixed" });
-    expect(await menuIds()).toEqual(["new-idea", "arrangement-sketch", "bounce-old-project", "check-spotify-names"]);
+    expect(await menuIds()).toEqual(["new-idea", "short-original", "bounce-old-project", "check-spotify-names"]);
     clock.set("2027-01-11T04:59:59Z"); // Sunday night in New York
     expect((await look()).menu).toEqual(first.menu);
   });
@@ -114,10 +114,10 @@ describe("this week", () => {
 });
 
 describe("the menu rotates", () => {
-  test("offers other objectives the next week", async () => {
+  test("offers other objectives the next week, but keeps the next roadmap step until it is done", async () => {
     const first = await menuIds();
     clock.set("2027-01-12T15:00:00Z");
-    expect((await menuIds()).filter((each) => first.includes(each))).toEqual([]);
+    expect((await menuIds()).filter((each) => first.includes(each))).toEqual(["short-original"]);
   });
 
   test("doesn't bring back something that was swapped out or in", async () => {
@@ -132,11 +132,12 @@ describe("the menu rotates", () => {
 
   test("offers the next one-time step of the stage I have reached", async () => {
     const { version, objectives, milestones } = await deps.repository.read(owner);
+    const reached = milestones.slice(0, 2).map((each) => each.id);
     const finished = objectives
-      .filter((each) => each.milestoneId === milestones[0]?.id && !each.optional)
+      .filter((each) => each.milestoneId !== null && reached.includes(each.milestoneId) && !each.optional)
       .map((each) => ({ ...each, progress: "done" as const }));
     await deps.repository.save(owner, version, { objectives: finished });
-    expect(await menuIds()).toContain("short-original");
+    expect(await menuIds()).toContain("start-original");
   });
 });
 

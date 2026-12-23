@@ -34,7 +34,7 @@ React, TypeScript, Vite, Tailwind CSS and shadcn/ui, with a small API on Cloudfl
 
 - [x] **1.** Domain rules, local storage, starter roadmap and the weekly screen
 - [x] **2.** Proof upload, completion and history
-- [ ] **3.** Dropbox, deployment and the phone view
+- [ ] **3.** Dropbox, deployment, the Roadmap screen and the phone view
 - [ ] **4.** Claude connector, reminders and export
 
 ## Running it

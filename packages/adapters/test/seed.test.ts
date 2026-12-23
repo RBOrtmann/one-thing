@@ -1,6 +1,6 @@
-import { availableObjectives, milestoneStatuses, proposeMenu } from "@one-thing/domain";
+import { availableObjectives, milestoneStatuses, proposeMenu, type ObjectiveId, type WeekId } from "@one-thing/domain";
 import { expect, test } from "vitest";
-import { OwnerIdText, seedRoadmap } from "../src/index.ts";
+import { OwnerIdText, seedRoadmap, WeekIdText } from "../src/index.ts";
 
 const { milestones, objectives } = seedRoadmap(OwnerIdText.parse("me"));
 
@@ -35,4 +35,21 @@ test("the whole roadmap can be finished", () => {
 
 test.each(["mixed", "ableton_only", "short"] as const)("gives a valid first menu in a %s week", (mode) => {
   expect(proposeMenu({ mode, objectives, milestones, lastOffered: new Map() }).ok).toBe(true);
+});
+
+test("the first SoundCloud post can go out in the second week, before any setup, unless that week is Ableton-only", () => {
+  let current = objectives;
+  const lastOffered = new Map<ObjectiveId, WeekId>();
+  const finish = (week: string, id: string) => {
+    const menu = proposeMenu({ mode: "mixed", objectives: current, milestones, lastOffered });
+    if (!menu.ok) throw new Error("expected a menu");
+    expect(menu.value.map((each) => each.id)).toContain(id);
+    for (const each of menu.value) lastOffered.set(each.id, WeekIdText.parse(week));
+    current = current.map((each) => (each.id === id ? { ...each, progress: "done" } : each));
+  };
+  finish("2027-W01", "short-original");
+  const abletonOnly = proposeMenu({ mode: "ableton_only", objectives: current, milestones, lastOffered });
+  expect(abletonOnly.ok && abletonOnly.value.every((each) => each.id !== "publish-short-original")).toBe(true);
+  finish("2027-W02", "publish-short-original");
+  expect([...milestoneStatuses(milestones, current).values()].slice(0, 2)).toEqual(["done", "current"]);
 });

@@ -78,7 +78,9 @@ Tests: [menus](../packages/domain/test/menu.test.ts), [the weekly screen](../tes
 
 ## Starter roadmap
 
-The first start loads the five stages and the repeatable objectives from `SPEC.md`. The artist name, SoundCloud profile and Gmail account are loaded as done, without crediting a week. Loading happens once, so later edits are kept.
+The first start loads the five stages and the repeatable objectives from `SPEC.md`. The artist name, SoundCloud profile and Gmail account are loaded as done, without crediting a week. Loading happens once, so later edits are kept. A roadmap loaded before the SoundCloud stage moved to the front keeps its old order for now.
+
+Publishing something small on SoundCloud is the first stage, ahead of the setup tasks, because the profile already exists and a first post needs none of them. Finishing one objective a week, and always taking the roadmap step, gets the first post out in the second week. An Ableton-only week can delay it, because posting isn't an Ableton objective.
 
 The spec doesn't say which proof each setup task takes, so I chose:
 

@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** planned, except the checks and the first domain types. Update this page in the same pull request as any change to the structure.
+> **Status:** planned, except the checks and the domain rules. Update this page in the same pull request as any change to the structure.
 
 ## Overview
 
@@ -55,17 +55,22 @@ erDiagram
     OBJECTIVE ||--o{ COMPLETION : "is completed by"
     COMPLETION ||--|{ PROOF : "is backed by"
 
+    OBJECTIVE }o--o{ OBJECTIVE : "waits for"
+
     MILESTONE {
         string title
-        int order
-        string status
+        string note
+        int position
     }
     OBJECTIVE {
         string title
         string kind "ableton, release_setup, publish"
         string size "tiny, normal"
         bool countsAsAbleton
-        bool repeatable
+        string progress "repeatable, to_do, done"
+        bool optional
+        int position
+        string acceptedProofs
     }
     WEEK {
         string isoWeek
@@ -76,6 +81,9 @@ erDiagram
     }
     COMPLETION {
         datetime completedAt
+        string title "copied, so edits keep history"
+        string kind "copied"
+        bool countsAsAbleton "copied"
         string note
     }
     PROOF {
@@ -86,7 +94,7 @@ erDiagram
     }
 ```
 
-Every record also has an `ownerId`, so support for more users would not need a redesign.
+A milestone's status (done, current or later) is worked out from its objectives instead of being stored, so the two can't disagree. Every record also has an `ownerId`, so support for more users would not need a redesign.
 
 ## Attaching proof from Dropbox
 

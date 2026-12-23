@@ -9,6 +9,7 @@ Each week offers a short menu of objectives. Completing **one**, with proof, win
 **Ableton minimum:** at least two weeks in every calendar month must be won with an objective done in Ableton. A sketch, a sound design session or a rough idea all count.
 
 - A week belongs to the month that contains its Thursday.
+- A won week counts if any objective completed in it was done in Ableton, whichever one won it.
 - The app shows progress toward the minimum, such as "1 of 2 Ableton weeks this month."
 - When the open and remaining weeks in the month equal the Ableton weeks still needed, the menu offers only Ableton objectives. Setup tasks can still be completed then, but they don't win the week.
 - If the minimum is already out of reach, keep offering Ableton objectives and let any objective win the week. Show the month plainly as short. Nothing carries over.
@@ -29,7 +30,7 @@ One responsive web app serves both. It is installed to the Mac Dock and the iPho
 
 ## Core flow
 
-1. On Monday the app proposes a menu of 3 to 5 objectives. I can swap or edit any of them.
+1. On Monday the app proposes a menu of 3 to 5 objectives. I can swap or edit any of them. An edit changes the objective everywhere, and objectives already completed keep the wording they had.
 2. The menu always has at least one **Ableton** objective, one **release setup** objective while any remain (except in Ableton-only weeks), and one **tiny** objective that takes 20 minutes or less.
 3. On the Mac, I attach proof in one of two ways, and can add a note:
    - **Pick from Dropbox**, for renders that are already there

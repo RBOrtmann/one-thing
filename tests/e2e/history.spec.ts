@@ -6,6 +6,8 @@ import { silence, tone } from "./sounds.ts";
 
 const fixture = readFileSync(join(import.meta.dirname, "../../packages/adapters/test/fixtures/sound-design-session.zip"));
 const player = (page: Page) => page.getByRole("region", { name: "Player" });
+const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices["iPhone 15"];
+const iPhone = { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch };
 
 test.beforeEach(async ({ request }) => {
   await request.post("/test/reset?now=2027-01-05T15:00:00Z");
@@ -21,10 +23,7 @@ test("a sound uploaded on the Mac plays on an iPhone-sized screen", async ({ pag
   await item.getByRole("button", { name: "Complete" }).click();
   await expect(page.getByRole("heading", { name: "This week is won." })).toBeVisible();
 
-  const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices["iPhone 15"];
-  const context = await browser.newContext({
-    viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, ...(baseURL === undefined ? {} : { baseURL }),
-  });
+  const context = await browser.newContext({ ...iPhone, ...(baseURL === undefined ? {} : { baseURL }) });
   const phone = await context.newPage();
   await phone.goto("/");
   await phone.getByRole("link", { name: "History" }).tap();
@@ -37,9 +36,53 @@ test("a sound uploaded on the Mac plays on an iPhone-sized screen", async ({ pag
   await expect(week.getByRole("button", { name: "Play Night drive.mp3" })).toBeVisible();
 
   const box = await player(phone).boundingBox();
-  expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(viewport.height);
-  expect(await phone.evaluate("document.documentElement.scrollWidth")).toBe(viewport.width);
+  expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(iPhone.viewport.height);
+  expect(await phone.evaluate("document.documentElement.scrollWidth")).toBe(iPhone.viewport.width);
   await context.close();
+});
+
+test("scrolling with a thumb on a waveform only scrolls, and sideways it moves through the sound", async ({ browser, request, baseURL }) => {
+  await completeWith(request, "audio", ["One.wav", "Two.wav", "Three.wav", "Four.wav", "Five.wav", "Six.wav", "Seven.wav"].map((name) => ({
+    name, content: tone(100),
+  })));
+  const context = await browser.newContext({ ...iPhone, ...(baseURL === undefined ? {} : { baseURL }) });
+  const phone = await context.newPage();
+  await phone.goto("/history");
+  const touch = await context.newCDPSession(phone);
+  const slide = async (name: string, x: number, y: number) => {
+    const box = await phone.getByRole("slider", { name: `Position in ${name}` }).boundingBox();
+    if (box === null) throw new Error(`${name} isn't on the screen`);
+    const start = { x: box.x + box.width / 4, y: box.y + box.height / 2 };
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start] });
+    for (let step = 1; step <= 10; step += 1) {
+      const point = { x: start.x + (x * box.width * step) / 10, y: start.y + (y * step) / 10 };
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point] });
+    }
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  await slide("Three.wav", 0, -150);
+  await expect.poll(() => phone.evaluate("window.scrollY")).toBeGreaterThan(50);
+  await phone.waitForTimeout(300);
+  await expect(player(phone)).toHaveCount(0);
+
+  await slide("Four.wav", 0.5, 0);
+  await expect(player(phone)).toContainText("Four.wav");
+  await expect(player(phone)).toContainText(/1:1[4-9] of 1:40/);
+  await slide("Four.wav", 0, 100);
+  await phone.waitForTimeout(300);
+  await expect(player(phone)).toContainText(/1:1[4-9] of 1:40/);
+  await context.close();
+});
+
+test("a week from an earlier year says which one", async ({ page, request }) => {
+  await request.post("/test/reset?now=2026-12-22T15:00:00Z");
+  await completeWith(request, "audio", [{ name: "Old.wav", content: tone() }]);
+  await request.post("/test/clock?now=2027-01-05T15:00:00Z");
+  await completeWith(request, "audio", [{ name: "New.wav", content: tone() }]);
+  await page.goto("/history");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    "January 4 to 10", "December 28 to January 3", "December 21 to 27, 2026",
+  ]);
 });
 
 test("four sounds are one set, and each one plays", async ({ page, request }) => {
@@ -64,7 +107,7 @@ test("the waveform moves through the sound, with a pointer or the keyboard", asy
   await expect(slider).toHaveAttribute("aria-valuetext", "Not started");
   const box = await slider.boundingBox();
   if (box === null) throw new Error("The slider isn't on the screen");
-  await slider.click({ position: { x: box.width / 2, y: box.height / 2 } });
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(player(page)).toContainText(/(0:49|0:5\d) of 1:40/);
   await player(page).getByRole("button", { name: "Pause Long.wav" }).click();
   await slider.focus();

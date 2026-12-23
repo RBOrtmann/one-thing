@@ -75,7 +75,9 @@ try {
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   for (const [screen, name] of [[phone, "history-iphone.png"], [page, "history-mac.png"]] as const) {
     await screen.goto(`${url}/history`);
-    await screen.getByRole("slider", { name: "Position in Night drive sketch.wav" }).click();
+    const box = await screen.getByRole("slider", { name: "Position in Night drive sketch.wav" }).boundingBox();
+    if (box === null) throw new Error("The waveform isn't on the screen");
+    await screen.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await screen.getByRole("region", { name: "Player" }).getByText(/of 2:30/).waitFor();
     await screen.getByRole("region", { name: "Player" }).getByRole("button", { name: /^Pause/ }).click();
     await screen.mouse.move(0, 0);

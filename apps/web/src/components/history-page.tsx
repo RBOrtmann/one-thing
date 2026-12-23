@@ -28,7 +28,7 @@ export function HistoryPage() {
       ) : (
         <ol aria-label="Weeks">
           {weeks.map((week) => (
-            <Week key={week.id} week={week} player={player} />
+            <Week key={week.id} week={week} latestYear={yearOf(weeks[0] ?? week)} player={player} />
           ))}
         </ol>
       )}
@@ -37,8 +37,16 @@ export function HistoryPage() {
   );
 }
 
-function Week({ week, player }: { readonly week: HistoryView["weeks"][number]; readonly player: Player }) {
-  const range = weekRange(week.monday, week.sunday);
+type WeekView = HistoryView["weeks"][number];
+
+/** The year a week ends in, because that is the date the year is written after. */
+const yearOf = (week: WeekView): string => week.sunday.slice(0, 4);
+
+type WeekProps = { readonly week: WeekView; readonly latestYear: string; readonly player: Player };
+
+function Week({ week, latestYear, player }: WeekProps) {
+  const year = yearOf(week);
+  const range = weekRange(week.monday, week.sunday) + (year === latestYear ? "" : `, ${year}`);
   return (
     <li className="border-b border-line py-4">
       <h2 className="text-[15px] text-muted">
@@ -59,7 +67,7 @@ function Week({ week, player }: { readonly week: HistoryView["weeks"][number]; r
 }
 
 /** Added to the dates only when the completions don't speak for themselves. */
-function statusNote(status: HistoryView["weeks"][number]["status"]): string {
+function statusNote(status: WeekView["status"]): string {
   switch (status) {
     case "won":
       return "";

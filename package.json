@@ -1,0 +1,29 @@
+{
+  "name": "one-thing",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "check": "npm run typecheck && npm run lint && npm test && npm run docs:check",
+    "typecheck": "node scripts/check-compiler.ts && tsc -p tsconfig.json && tsc -p packages/domain/tsconfig.json",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "docs:check": "node scripts/check-docs.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.8",
+    "@typescript/native": "npm:typescript@~7.1",
+    "eslint": "10.17.0",
+    "mermaid": "13.0.0",
+    "typescript": "npm:@typescript/typescript6@~6.0",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
+  }
+}

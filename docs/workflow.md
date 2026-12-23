@@ -1,6 +1,6 @@
 # How changes are made
 
-> **Status:** adopted. The automated checks arrive with build step 1. Until then, run the ones that apply by hand and paste the results in the pull request. GitHub does not enforce this policy yet. See [Enforcement](#enforcement).
+> **Status:** adopted. The checks run on every pull request. GitHub does not enforce this policy yet. See [Enforcement](#enforcement).
 
 Agents write, review and merge most changes. I approve the ones that are hard to undo or that need my judgment.
 
@@ -26,6 +26,8 @@ All of these must pass on the latest commit:
 - Type check, lint and tests
 - Domain package imports nothing it shouldn't
 - Documentation links work and Mermaid diagrams render
+
+GitHub Actions runs them from [`checks.yml`](../.github/workflows/checks.yml). `npm run check` runs the same ones on your machine. Links to other websites are not checked, and diagrams are drawn with a recent Mermaid release that may differ slightly from the one GitHub uses.
 
 ## Review
 

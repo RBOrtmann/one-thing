@@ -12,6 +12,7 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 6 | [Strict TypeScript, with 7 and 6 side by side](#6-strict-typescript-with-7-and-6-side-by-side) | Accepted |
 | 7 | [A Claude connector that can't complete objectives](#7-a-claude-connector-that-cant-complete-objectives) | Accepted, pending a Claude Duet test |
 | 8 | [Agents review and merge routine changes](#8-agents-review-and-merge-routine-changes) | Accepted |
+| 9 | [npm workspaces, with TypeScript run directly by Node](#9-npm-workspaces-with-typescript-run-directly-by-node) | Accepted |
 
 ## 1. One web app for Mac and iPhone
 
@@ -76,3 +77,11 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 **Trade-off:** a reviewer built on the same model can miss the same things as the builder. That is why risky changes still come to me.
 
 **Revisit if:** bugs reach `main` that a person would have caught, or too many routine changes wait for me.
+
+## 9. npm workspaces, with TypeScript run directly by Node
+
+**Why:** npm comes with Node, and Node 22 can run TypeScript files by removing the types. The packages need no build step of their own, so there is less to configure and nothing to keep in sync.
+
+**Trade-off:** imports must include the `.ts` ending, and Node 22.18 or later is required.
+
+**Revisit if:** a package is published, or the workspace grows enough to need cached builds.

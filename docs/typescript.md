@@ -1,6 +1,6 @@
 # TypeScript guide
 
-> **Status:** adopted for all code, starting with the first build step. The settings and examples here were tested with TypeScript 7.1.2 for type checking, TypeScript 6.0.3 for linting, typescript-eslint 8.77 and Zod 4.6.
+> **Status:** adopted for all code, and enforced by `npm run check` and CI. The settings and examples here were tested with TypeScript 7.1.2 for type checking, TypeScript 6.0.3 for linting, typescript-eslint 8.77 and Zod 4.6.
 
 The goal is to make wrong states impossible to write down, so the compiler finds mistakes before a test or a user does.
 
@@ -145,7 +145,7 @@ When typescript-eslint supports TypeScript 7, delete both aliases and install `t
 
 ## Settings
 
-`tsconfig.json` compiler options:
+Compiler options, in [`tsconfig.base.json`](../tsconfig.base.json):
 
 ```json
 {
@@ -161,7 +161,9 @@ When typescript-eslint supports TypeScript 7, delete both aliases and install `t
 }
 ```
 
-ESLint uses typescript-eslint's `strictTypeChecked` and `stylisticTypeChecked` sets, plus:
+The domain package has its own `tsconfig.json` with no browser or Node types, so code such as `fetch` or `process` does not compile there. [`tests/exceptions.test.ts`](../tests/exceptions.test.ts) stops a file from adding them back with a reference comment.
+
+ESLint, in [`eslint.config.js`](../eslint.config.js), uses typescript-eslint's `strictTypeChecked` and `stylisticTypeChecked` sets, plus:
 
 ```js
 export const rules = {
@@ -179,7 +181,7 @@ export const rules = {
 };
 ```
 
-Set `reportUnusedDisableDirectives` to `"error"` as well.
+`reportUnusedDisableDirectives` is set to `"error"` as well, and numbers are allowed in template strings.
 
 ## What stops a mistake
 
@@ -192,6 +194,7 @@ Set `reportUnusedDisableDirectives` to `"error"` as well.
 | A new state that some code doesn't handle | ESLint |
 | `any`, `!`, or an unsafe `as` | ESLint |
 | A promise nobody waits for | ESLint |
+| A framework, adapter or Node import in the domain | ESLint |
 | Bad data from outside | Zod |
 | A rule that is wrong | Tests |
 
@@ -199,4 +202,4 @@ CI runs the type check, ESLint and tests on every pull request, and all must pas
 
 ## Exceptions
 
-Turning a rule off needs a comment on that line explaining why it is safe. Never turn one off for a whole file. `@ts-ignore` is not allowed. `@ts-expect-error` is only for tests that prove the compiler rejects something.
+Turning a rule off needs a comment on that line explaining why it is safe. Never turn one off for a whole file. A test checks both. `@ts-ignore` is not allowed. `@ts-expect-error` is only for tests that prove the compiler rejects something.

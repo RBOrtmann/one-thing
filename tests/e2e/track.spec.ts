@@ -54,6 +54,10 @@ test("publishing a track shows it as the last release, and finishes the roadmap'
   await expect(page.getByText("Posted on SoundCloud in January")).toBeVisible();
   await expect(page.getByRole("link", { name: "Night Drive, January 5" })).toHaveAttribute("href", "https://soundcloud.com/merco/night-drive");
   await expect(current(page)).toContainText("Which track are you finishing?");
+  await request.post("/test/clock?now=2028-03-07T15:00:00Z");
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Night Drive, January 5, 2027" })).toBeVisible();
+  await expect(page.getByText("No SoundCloud post in March yet")).toBeVisible();
 });
 
 test("history plays a track's versions in order", async ({ page, request }) => {

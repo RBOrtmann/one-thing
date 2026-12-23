@@ -1,5 +1,5 @@
 import {
-  chooseTrack, completeWithProof, getHistory, getSwapOptions, getThisWeek, renameObjective, renameTrack, startTrack, swapObjective,
+  chooseTrack, completeWithProof, getHistory, getSwapOptions, getThisWeek, menuProblems, offerableObjectives, renameObjective, renameTrack, startTrack, swapObjective,
   uploadFile, type ProofDependencies, type TrackDependencies, type TrackKind, type TrackStep,
 } from "@one-thing/domain";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -166,6 +166,37 @@ describe("choosing a track", () => {
     const options = must(await getSwapOptions(deps, owner, id("new-idea"))).map((each) => each.title);
     expect(options.length).toBeGreaterThan(0);
     expect(options.some((each) => each.includes("Bootleg"))).toBe(false);
+  });
+
+  test("brings other Ableton work when the step that leaves was the only one", async () => {
+    const swap = async (replaced: string, replacement: string) =>
+      must(await swapObjective(deps, owner, { replaced: id(replaced), replacement: id(replacement) }));
+    const isValid = async () => {
+      const { menu, standing } = await look();
+      const { objectives, tracks } = await deps.repository.read(owner);
+      return menuProblems(menu.map((each) => each.objective), standing.mode, offerableObjectives(objectives, tracks));
+    };
+    await start("X", "mix");
+    await swap("new-idea", "search-name");
+    await swap("bounce-old-project", "text-logo");
+    expect((await look()).menu.filter((each) => each.objective.countsAsAbleton)).toHaveLength(1);
+    await start("Y", "publish");
+    expect(await titles()).toContain("Publish “Y”");
+    expect((await titles()).some((each) => each.includes("“X”"))).toBe(false);
+    expect(await isValid()).toEqual([]);
+
+    must(await chooseTrack(deps, owner, null));
+    expect((await titles()).some((each) => each.includes("“Y”"))).toBe(false);
+    expect(await isValid()).toEqual([]);
+  });
+
+  test("leaves no step behind when the only Ableton work is set aside", async () => {
+    await start("X", "mix");
+    must(await swapObjective(deps, owner, { replaced: id("new-idea"), replacement: id("search-name") }));
+    must(await swapObjective(deps, owner, { replaced: id("bounce-old-project"), replacement: id("text-logo") }));
+    must(await chooseTrack(deps, owner, null));
+    expect((await titles()).some((each) => each.includes("“X”"))).toBe(false);
+    expect((await look()).menu.some((each) => each.objective.countsAsAbleton)).toBe(true);
   });
 
   test("a step completed this week stays on the menu", async () => {

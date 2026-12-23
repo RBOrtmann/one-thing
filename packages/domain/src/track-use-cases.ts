@@ -89,8 +89,9 @@ function changed(before: readonly Track[], after: readonly Track[]): readonly Tr
 }
 
 /**
- * Puts the current track's next step on this week's menu, and takes off the steps of other tracks. If that
- * would break a rule, such as publishing in an Ableton-only week, the menu stays as it is.
+ * Puts the current track's next step on this week's menu, and takes off the steps of other tracks. If the menu
+ * then has no Ableton work, another objective brings it. A step that no menu can hold, such as publishing in
+ * an Ableton-only week, is left out.
  */
 function menuChange(state: State, tracks: readonly Track[], objectives: readonly Objective[]): Pick<Changes, "weeks"> {
   const { week, standing, completions, milestones } = state;
@@ -104,11 +105,22 @@ function menuChange(state: State, tracks: readonly Track[], objectives: readonly
   const isStale = (each: Objective): boolean => each.trackId !== null && each.trackId !== track?.id && isOpen(each);
 
   const rest = before.filter((each) => !isStale(each));
-  if (step === undefined || rest.includes(step)) return choose([rest]);
+  // Only needed when the step that leaves was the only Ableton work. What was on the menu this week comes last.
+  const fillers = available
+    .filter((each) => each.countsAsAbleton && each.trackId === null && each.progress === "repeatable" && !rest.includes(each))
+    .toSorted((a, b) => Number(week.offered.includes(a.id)) - Number(week.offered.includes(b.id)));
+  const filled = (menus: readonly (readonly Objective[])[]): readonly (readonly Objective[])[] => [
+    ...menus,
+    ...menus.flatMap((menu) => fillers.map((filler) => [...menu, filler])),
+  ];
+  if (step === undefined || rest.includes(step)) return choose(filled([rest]));
   const swapped = (matches: (each: Objective) => boolean): readonly (readonly Objective[])[] =>
     rest.filter((each) => isOpen(each) && matches(each)).map((out) => [step, ...rest.filter((each) => each !== out)]);
   // First instead of the same work under another name, then beside everything else, then instead of something.
-  return choose([...swapped((each) => covered.has(each.id)), [step, ...rest], ...swapped(() => true), rest]);
+  return choose([
+    ...filled([...swapped((each) => covered.has(each.id)), [step, ...rest], ...swapped(() => true)]),
+    ...filled([rest]),
+  ]);
 
   function choose(menus: readonly (readonly Objective[])[]): Pick<Changes, "weeks"> {
     const existing = menuProblems(before, standing.mode, available);

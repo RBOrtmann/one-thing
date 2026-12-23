@@ -4,6 +4,10 @@ import { fail, ok, type Result } from "./result.ts";
 /** A web address that was checked to be http or https, so it is safe to show as a link. */
 export type WebLink = Brand<string, "WebLink">;
 
+/** The loudness of a sound from start to end, as whole numbers from 0 to 100. */
+export type Waveform = readonly number[];
+export const waveformLength = 58;
+
 type StoredFile = {
   readonly file: FileRef;
   readonly originalName: string;
@@ -11,10 +15,13 @@ type StoredFile = {
   readonly size: number;
 };
 
-export type Proof =
-  | ({ readonly type: "audio" } & StoredFile)
+export type FileProof =
+  | ({ readonly type: "audio"; readonly waveform: Waveform | null } & StoredFile)
   | ({ readonly type: "archive"; readonly entries: readonly string[] } & StoredFile)
-  | ({ readonly type: "document" } & StoredFile)
+  | ({ readonly type: "document" } & StoredFile);
+
+export type Proof =
+  | FileProof
   | { readonly type: "link"; readonly url: WebLink }
   | { readonly type: "note"; readonly text: string };
 

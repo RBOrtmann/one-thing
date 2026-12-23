@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** planned, except the checks, the domain rules, the use cases for the current week, the local SQLite repository, and the API and web app that run on one computer. Update this page in the same pull request as any change to the structure.
+> **Status:** planned, except the checks, the domain rules, the use cases for the current week, proof and history, the local SQLite repository and file storage, and the API and web app that run on one computer. Update this page in the same pull request as any change to the structure.
 
 ## Overview
 
@@ -42,7 +42,7 @@ Rounded shapes are ports. The API, the MCP server and Cron Triggers are entry po
 | Scheduler | Cron Triggers | Called directly | Any job runner |
 | Clock | System clock | Fake clock | |
 
-The same contract tests run against the local and production versions of Repository and ProofStorage. The ones for Repository are in [`repository-contract.ts`](../packages/adapters/test/repository-contract.ts). For now, only the SQLite version runs them.
+The same contract tests run against the local and production versions of Repository and ProofStorage. They are in [`repository-contract.ts`](../packages/adapters/test/repository-contract.ts) and [`proof-storage-contract.ts`](../packages/adapters/test/proof-storage-contract.ts). For now, only the SQLite and local disk versions run them.
 
 A use case reads everything for one owner at once, together with a version number, and saves all its changes together. If anything else was saved in between, nothing is written, and the use case decides again from fresh records. This keeps two open windows from overwriting each other.
 
@@ -56,6 +56,7 @@ erDiagram
     WEEK ||--o{ COMPLETION : records
     OBJECTIVE ||--o{ COMPLETION : "is completed by"
     COMPLETION ||--|{ PROOF : "is backed by"
+    UPLOAD |o--o| PROOF : "can become"
 
     OBJECTIVE }o--o{ OBJECTIVE : "waits for"
 
@@ -93,8 +94,16 @@ erDiagram
         string fileReference
         int size
         string originalName
+        string entries "ZIP only"
+        string waveform "audio only"
+    }
+    UPLOAD {
+        string file
+        string proof "what the server found"
     }
 ```
+
+An upload is a file that has been stored and checked, and is waiting to be used. Completing an objective with it turns it into proof. The server remembers what it found, so the browser only sends back the file's ID. Uploads that are never used stay on disk for now.
 
 A milestone's status (done, current or later) is worked out from its objectives instead of being stored, so the two can't disagree. In SQLite, a week's menu, everything it has offered and a completion's proofs are stored as JSON lists inside their own row, because they are always read and written together. Each row is checked with Zod before it becomes a domain object. Every record also has an `ownerId`, so support for more users would not need a redesign.
 
@@ -119,6 +128,32 @@ sequenceDiagram
 
 The app keeps its own copy, so moving or deleting the original does not break the history. Uploaded files go to the same app folder through the API.
 
+## Uploading proof
+
+```mermaid
+sequenceDiagram
+    actor Me
+    participant App as React app
+    participant API
+    participant Files as ProofStorage
+    participant DB as Repository
+    Me->>App: Choose files
+    loop Each file, on its own
+        App->>API: Send the file
+        API->>Files: Save it, checking its size and first bytes on the way
+        API->>DB: Remember the upload
+        API-->>App: File ID, type and ZIP contents
+    end
+    Me->>App: Complete
+    App->>API: Objective, file IDs and note
+    API->>DB: Save the completion and the week together
+    API-->>App: Whether it won the week
+```
+
+A file that is refused or cut off is not kept. One that fails can be sent again without sending the others.
+
+A file is accepted if its name ends in a known type and its first bytes match. The type sent to the browser later comes from this check, never from the upload request.
+
 ## Playing audio on the iPhone
 
 ```mermaid
@@ -139,8 +174,10 @@ Partial requests make seeking work. This path is the riskiest part of the design
 
 `npm start` builds the web app, then runs one Node process that serves it together with the API. It uses the system clock, SQLite and a fixed user.
 
+- Proof files are in the `proof` folder inside the data folder, named by random ID. A file appears there only once all of it has arrived.
+- Audio is sent in the parts the browser asks for, so seeking works.
 - It listens only on this computer, and refuses requests that use any other host name. There is no sign-in, so this version must not be put online.
-- The API accepts changes only as JSON, so a page on another website can't make them.
+- The API accepts changes only as JSON, and files only as `application/octet-stream`. A page on another website can't send either.
 - The web app checks every answer from the API with the same Zod schemas the API is written against, in [`contract.ts`](../apps/api/src/contract.ts).
 
 ## Security

@@ -5,6 +5,7 @@
   "exports": "./src/index.ts",
   "dependencies": {
     "@one-thing/domain": "*",
+    "fflate": "0.8.4",
     "zod": "4.6.7"
   }
 }

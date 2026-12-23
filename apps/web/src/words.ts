@@ -1,4 +1,4 @@
-import type { ErrorCode, ObjectiveView } from "@one-thing/api/contract";
+import { uploadLimit, type ErrorCode, type ObjectiveView } from "@one-thing/api/contract";
 
 const format = (date: string, options: Intl.DateTimeFormatOptions): string =>
   new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...options }).format(new Date(`${date}T00:00:00Z`));
@@ -25,14 +25,34 @@ export function kindName(kind: ObjectiveView["kind"]): string {
   }
 }
 
+/** 90_000_000 becomes "90 MB", counted the way macOS does. */
+function sizeText(bytes: number): string {
+  if (bytes < 1_000_000) return `${Math.max(1, Math.round(bytes / 1000))} KB`;
+  return `${(bytes / 1_000_000).toFixed(bytes < 10_000_000 ? 1 : 0)} MB`;
+}
+
 export function errorText(error: ErrorCode | "unreachable"): string {
   switch (error) {
     case "already_completed":
       return "That one is already completed this week, so it stays on the menu.";
+    case "archive_unreadable":
+      return "This ZIP can't be opened. Make it again, then retry.";
     case "breaks_menu_rules":
       return "That swap would leave the menu without something it needs. Pick another.";
     case "changed_elsewhere":
       return "The week changed in another window. Reload the page and try again.";
+    case "file_empty":
+      return "This file is empty.";
+    case "file_name_invalid":
+      return "This file name is too long. Shorten it, then add it again.";
+    case "file_too_large":
+      return `This file is over ${sizeText(uploadLimit)}. Export an MP3, or split the ZIP.`;
+    case "file_type_not_accepted":
+      return "This isn't an MP3, M4A, WAV, ZIP, PNG, JPG or PDF file.";
+    case "invalid_link":
+      return "Paste a full link that starts with https://.";
+    case "note_too_long":
+      return "Keep the note to 5,000 characters or fewer.";
     case "not_enough_objectives":
       return "There aren't enough objectives left to make a menu.";
     case "not_on_menu":
@@ -40,17 +60,24 @@ export function errorText(error: ErrorCode | "unreachable"): string {
     case "objective_unavailable":
     case "objective_unknown":
       return "That objective isn't available any more. Reload the page.";
+    case "proof_required":
+      return "Add proof first.";
+    case "proof_type_not_accepted":
+      return "This objective doesn't accept that kind of proof.";
     case "signed_out":
       return "You are signed out. Reload the page to sign in.";
     case "title_required":
       return "Write a title first.";
     case "title_too_long":
       return "Keep the title to 200 characters or fewer.";
+    case "upload_unknown":
+      return "One of the files is no longer waiting to be used. Remove it and add it again.";
     case "week_closed":
       return "That week is over. Reload the page to see the new one.";
     case "unreachable":
       return "The app can't be reached. Check that it is running, then try again.";
     case "invalid_request":
+    case "invalid_waveform":
     case "not_found":
     case "server_error":
       return "Something went wrong in the app. Try again, and check its log if it keeps happening.";

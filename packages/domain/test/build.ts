@@ -52,5 +52,5 @@ export const openWeek = (id: string, menu: readonly Objective[]): OpenWeek => ({
   offered: menu.map((each) => each.id),
 });
 
-export const audio: Proof = { type: "audio", file: must(parseFileRef("f1")), originalName: "sketch.mp3", size: 10 };
+export const audio: Proof = { type: "audio", waveform: null, file: must(parseFileRef("f1")), originalName: "sketch.mp3", size: 10 };
 export const screenshot: Proof = { type: "document", file: must(parseFileRef("f2")), originalName: "a.png", size: 10 };

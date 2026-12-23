@@ -1,7 +1,9 @@
 // Runs the app on my own computer. See README.md.
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { SqliteRepository, systemClock, TimeZoneText } from "@one-thing/adapters";
+import {
+  listArchive, LocalProofStorage, randomIds, SqliteRepository, systemClock, TimeZoneText,
+} from "@one-thing/adapters";
 import { z } from "zod";
 import { createLocalApp, listen } from "./local.ts";
 
@@ -16,5 +18,13 @@ const config = z
 const folder = resolve(config.ONE_THING_DATA);
 mkdirSync(folder, { recursive: true });
 const repository = new SqliteRepository(join(folder, "one-thing.sqlite"));
-listen(await createLocalApp({ repository, clock: systemClock, timeZone: config.ONE_THING_TIME_ZONE }), config.ONE_THING_PORT);
+const app = await createLocalApp({
+  repository,
+  storage: new LocalProofStorage(join(folder, "proof")),
+  listArchive,
+  ids: randomIds,
+  clock: systemClock,
+  timeZone: config.ONE_THING_TIME_ZONE,
+});
+listen(app, config.ONE_THING_PORT);
 console.log(`Data is in ${folder}. Weeks follow ${config.ONE_THING_TIME_ZONE} time.`);

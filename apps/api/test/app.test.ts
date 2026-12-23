@@ -1,4 +1,7 @@
-import { FakeClock, OwnerIdText, seedRoadmap, SqliteRepository, TimeZoneText } from "@one-thing/adapters";
+import { tmpdir } from "node:os";
+import {
+  FakeClock, listArchive, LocalProofStorage, OwnerIdText, randomIds, seedRoadmap, SqliteRepository, TimeZoneText,
+} from "@one-thing/adapters";
 import { beforeEach, describe, expect, test } from "vitest";
 import { createApi } from "../src/app.ts";
 import { ErrorView, SwapOptionsView, ThisWeekView } from "../src/contract.ts";
@@ -8,6 +11,9 @@ const owner = OwnerIdText.parse("me");
 const repository = new SqliteRepository(":memory:");
 const deps = {
   repository,
+  storage: new LocalProofStorage(tmpdir()), // these tests store no files
+  listArchive,
+  ids: randomIds,
   clock: new FakeClock("2027-01-05T15:00:00Z"),
   timeZone: TimeZoneText.parse("America/New_York"),
 };

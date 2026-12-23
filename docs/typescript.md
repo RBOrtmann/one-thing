@@ -52,7 +52,7 @@ export function describeWeek(week: Week): string {
 type StoredFile = { readonly file: FileRef; readonly originalName: string; readonly size: number };
 
 export type Proof =
-  | ({ readonly type: "audio" } & StoredFile)
+  | ({ readonly type: "audio"; readonly waveform: readonly number[] | null } & StoredFile)
   | ({ readonly type: "archive"; readonly entries: readonly string[] } & StoredFile)
   | ({ readonly type: "document" } & StoredFile)
   | { readonly type: "link"; readonly url: WebLink }

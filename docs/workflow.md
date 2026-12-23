@@ -49,7 +49,8 @@ If it's unclear whether a change belongs here, it does. Approval has to come fro
 
 An agent may merge when the checks pass, the reviewer passed that exact commit, and nothing on the list above applies.
 
-- Squash merge, then delete the branch.
+- Squash merge. GitHub deletes the merged branch through the repository setting **Automatically delete head branches**, which must stay on.
+- If a merged branch is still there, delete it. If you can't, tell Brendan that the setting may be off.
 - Give GitHub the reviewed commit's SHA, so it refuses the merge if anything changed:
 
   ```sh

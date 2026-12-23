@@ -10,7 +10,7 @@ type Props = { readonly week: ThisWeekView; readonly reload: () => Promise<void>
 export function ThisWeek({ week, reload }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [focused, setFocused] = useState<{ readonly id: string } | null>(null);
-  const [finished, setFinished] = useState<{ readonly title: string } | null>(null);
+  const [finished, setFinished] = useState<ObjectiveView | null>(null);
   const [hasJustWon, setHasJustWon] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const notice = useRef<HTMLParagraphElement>(null);
@@ -19,18 +19,19 @@ export function ThisWeek({ week, reload }: Props) {
   useEffect(() => {
     if (hasJustWon && isWon) heading.current?.focus();
   }, [hasJustWon, isWon]);
-  // A finished setup task leaves the list, so a line in its place says what happened.
+  // Something finished that isn't on the menu leaves the screen, so a line in its place says what happened.
+  const hasLeft = finished !== null && !week.menu.some((each) => each.id === finished.id);
   useEffect(() => {
-    if (finished !== null) notice.current?.focus();
-  }, [finished]);
+    if (hasLeft) notice.current?.focus();
+  }, [finished, hasLeft]);
 
-  const itemProps = ({ id, title }: ObjectiveView, isOnMenu: boolean) => ({
-    isOnMenu,
-    isOpen: openId === id,
-    focusRequest: focused?.id === id ? focused : null,
+  const itemProps = (item: ObjectiveView) => ({
+    isOpen: openId === item.id,
+    focusRequest: focused?.id === item.id ? focused : null,
     onToggle: () => {
-      setOpenId(openId === id ? null : id);
+      setOpenId(openId === item.id ? null : item.id);
       setFocused(null);
+      setFinished(null);
     },
     onSwapped: (replacement: string) => {
       setOpenId(replacement);
@@ -39,8 +40,8 @@ export function ThisWeek({ week, reload }: Props) {
     onCompleted: (wonWeek: boolean) => {
       setOpenId(null);
       setHasJustWon(wonWeek);
-      setFocused(wonWeek || !isOnMenu ? null : { id });
-      setFinished(isOnMenu ? null : { title });
+      setFocused(wonWeek ? null : { id: item.id });
+      setFinished(wonWeek ? null : item);
     },
     reload,
   });
@@ -63,7 +64,7 @@ export function ThisWeek({ week, reload }: Props) {
       )}
       <ul aria-label="This week’s menu" className="border-t border-line">
         {week.menu.map((item) => (
-          <MenuItem key={item.id} item={item} isCompleted={item.completed} {...itemProps(item, true)} />
+          <MenuItem key={item.id} item={item} isCompleted={item.completed} isOnMenu {...itemProps(item)} />
         ))}
       </ul>
       {week.onTheSide.length > 0 && (
@@ -73,17 +74,17 @@ export function ThisWeek({ week, reload }: Props) {
           </h2>
           <ul aria-labelledby="side" className="border-t border-line">
             {week.onTheSide.map((item) => (
-              <MenuItem key={item.id} item={item} isCompleted={false} {...itemProps(item, false)} />
+              <MenuItem key={item.id} item={item} isCompleted={false} isOnMenu={false} {...itemProps(item)} />
             ))}
           </ul>
         </section>
       )}
-      {finished !== null && (
+      {hasLeft && (
         <p ref={notice} role="status" tabIndex={-1} className="mt-4 outline-none">
           Completed “{finished.title}”.
         </p>
       )}
-      <YearPads year={week.year} current={week.id} hasJustWon={hasJustWon} />
+      <YearPads year={week.year} current={week.id} hasJustWon={hasJustWon && isWon} />
     </main>
   );
 }

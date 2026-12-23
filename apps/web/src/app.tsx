@@ -51,7 +51,7 @@ export function App() {
         </nav>
       </header>
       {answer === null ? null : answer.ok ? (
-        <ThisWeek key={answer.value.id} week={answer.value} reload={reloadAfterChange} />
+        <ThisWeek week={answer.value} reload={reloadAfterChange} />
       ) : (
         <main className="mt-13" role="alert">
           <p className="mb-4">{errorText(answer.error)}</p>

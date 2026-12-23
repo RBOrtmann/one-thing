@@ -165,3 +165,20 @@ test("only the week that was won lights up, not the next one", async ({ page, re
   await expect(page.getByText("January 11 to 17")).toBeVisible();
   await expect(lighting).toHaveCount(0);
 });
+
+test("completing a form kept from last week still says what happened", async ({ page, request }) => {
+  await page.goto("/");
+  await request.post("/test/clock?now=2027-01-17T15:00:00Z");
+  await page.reload();
+  const title = "Open each artist called Merco";
+  const item = page.getByRole("listitem").filter({ hasText: title });
+  await item.getByRole("button").first().click();
+  await item.getByLabel(/what you found or decided/).fill("Two of them.");
+  // The new week is Ableton-only, so this task moves off the menu.
+  await request.post("/test/clock?now=2027-01-18T15:00:00Z");
+  await page.evaluate("window.dispatchEvent(new Event('focus'))");
+  await item.getByRole("button", { name: "Complete" }).click();
+  await expect(page.getByText("January 18 to 24")).toBeVisible();
+  await expect(page.getByRole("status")).toContainText(`Completed “${title}`);
+  await expect(page.getByRole("status")).toBeFocused();
+});

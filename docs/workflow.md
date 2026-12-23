@@ -23,7 +23,7 @@ flowchart TD
 
 All of these must pass on the latest commit:
 
-- Type check, lint and tests
+- Type check, lint and tests, including browser tests
 - Domain package imports nothing it shouldn't
 - Documentation links work and Mermaid diagrams render
 

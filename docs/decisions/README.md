@@ -14,6 +14,7 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 8 | [Agents review and merge routine changes](#8-agents-review-and-merge-routine-changes) | Accepted |
 | 9 | [npm workspaces, with TypeScript run directly by Node](#9-npm-workspaces-with-typescript-run-directly-by-node) | Accepted |
 | 10 | [Node's built-in SQLite for local data](#10-nodes-built-in-sqlite-for-local-data) | Accepted |
+| 11 | [Hono for the API](#11-hono-for-the-api) | Accepted |
 
 ## 1. One web app for Mac and iPhone
 
@@ -94,3 +95,11 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 **Trade-off:** Node 22 still marks it as experimental and prints a warning.
 
 **Revisit if:** a Node update breaks it. The Repository port keeps a replacement small.
+
+## 11. Hono for the API
+
+**Why:** it is small and runs on both Node and Cloudflare Workers, so the same routes serve my Mac now and the hosted app later.
+
+**Trade-off:** one more dependency than writing the routes by hand.
+
+**Revisit if:** it stops supporting either one.

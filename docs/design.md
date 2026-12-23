@@ -1,17 +1,22 @@
 # Design
 
-> **Status:** proposed. These are mockups with sample data. Replace them with screenshots as screens are built.
+> **Status:** the weekly screen is built, and its images are screenshots with sample data. History is still a mockup.
 
 The app should feel like a piece of studio hardware: dark, calm and quick to read. Color works like an indicator lamp, so it appears only when it means something.
 
 ## This week, on the Mac
 
-![This week screen: a question, four objectives with the first one open to show proof buttons, an Ableton counter, and 52 weekly pads](images/this-week-mac.png)
+![This week screen: a question, four objectives with the first one open to show Swap and Edit buttons, an Ableton counter, and 52 weekly pads](images/this-week-mac.png)
 
 - The question comes first, and the menu answers it.
-- Opening an objective reveals its proof options in place.
+- Opening an objective reveals what I can do with it in place: swap or edit it now, and attach proof once step 2 is built.
 - The two lamps show progress toward the monthly Ableton minimum.
 - The year is a row of pads, like a step sequencer. A lit pad is a week won.
+- In an Ableton-only week, a line above the menu explains why. A month that will end short says so under the lamps.
+
+Swapping opens a dialog that lists only what fits:
+
+![Swap dialog over the dimmed weekly screen, listing objectives with their kind and a Keep it button](images/swap-mac.png)
 
 ## History, on the iPhone
 
@@ -26,7 +31,7 @@ The app should feel like a piece of studio hardware: dark, calm and quick to rea
 
 ```mermaid
 flowchart LR
-    W[This week] --- H[History]
+    W[This week, built] --- H[History]
     H --- R[Roadmap]
     W --> P[Attach proof, Mac only]
     H --> D[Week detail and player]
@@ -40,10 +45,13 @@ flowchart LR
 | `chassis` | `#16191a` | Page background |
 | `panel` | `#1f2324` | The open objective, and the player |
 | `line` | `#363c3d` | Dividers |
+| `edge` | `#596162` | Outlines of buttons, fields and unlit lamps |
 | `ink` | `#ece9e2` | Main text |
 | `muted` | `#a3a9a6` | Secondary text |
 | `lamp` | `#ff6f4f` | Weeks won, playback position, current page |
 | `off` | `#2c3233` | Unlit lamps and pads |
+
+The tokens are defined in [`styles.css`](../apps/web/src/styles.css), with Tailwind's own colors switched off so nothing else can be used.
 
 **Type:** Barlow, an open source typeface with the plain character of equipment labels. Sentence case throughout.
 
@@ -61,6 +69,6 @@ Dialogs, menus, forms and other standard parts come from shadcn/ui, restyled wit
 - Touch targets are at least 44 by 44 points.
 - Reduced motion settings are respected.
 
-## Updating the mockups
+## Updating the images
 
-Edit [`images/source/mockups.html`](images/source/mockups.html), then capture `#mac` at 1280 × 860 and `#phone` at 390 × 844, both at 2x scale. Install Barlow first, or the page falls back to another font.
+`npm run screenshots` takes the pictures of built screens. For the history mockup, edit [`images/source/mockups.html`](images/source/mockups.html), then capture `#phone` at 390 × 844 at 2x scale. Install Barlow first, or the page falls back to another font.

@@ -1,0 +1,37 @@
+import type { ThisWeekView } from "@one-thing/api/contract";
+import { useCallback, useEffect, useState } from "react";
+import { api, type Answer } from "./api.ts";
+import { Button } from "./components/button.tsx";
+import { ThisWeek } from "./components/this-week.tsx";
+import { errorText } from "./words.ts";
+
+export function App() {
+  const [answer, setAnswer] = useState<Answer<ThisWeekView> | null>(null);
+  const load = useCallback(async () => {
+    setAnswer(await api.thisWeek());
+  }, []);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <div className="mx-auto flex min-h-dvh max-w-[1280px] flex-col px-5 py-9 sm:px-14">
+      <header className="flex items-baseline gap-8">
+        <p className="mr-auto text-[19px] font-semibold">One Thing</p>
+        <nav aria-label="Main">
+          <a href="/" aria-current="page" className="border-b-2 border-lamp pb-1">
+            This week
+          </a>
+        </nav>
+      </header>
+      {answer === null ? null : answer.ok ? (
+        <ThisWeek week={answer.value} reload={load} />
+      ) : (
+        <main className="mt-13" role="alert">
+          <p className="mb-4">{errorText(answer.error)}</p>
+          <Button onClick={() => void load()}>Try again</Button>
+        </main>
+      )}
+    </div>
+  );
+}

@@ -10,10 +10,14 @@
     "apps/*"
   ],
   "scripts": {
-    "check": "npm run typecheck && npm run lint && npm test && npm run docs:check",
-    "typecheck": "node scripts/check-compiler.ts && tsc -p tsconfig.json && tsc -p packages/domain/tsconfig.json",
+    "build": "vite build apps/web --logLevel warn",
+    "start": "npm run build && node --disable-warning=ExperimentalWarning apps/api/src/server.ts",
+    "check": "npm run typecheck && npm run lint && npm test && npm run e2e && npm run docs:check",
+    "typecheck": "node scripts/check-compiler.ts && tsc -p tsconfig.json && tsc -p packages/domain/tsconfig.json && tsc -p apps/web/tsconfig.json",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
+    "e2e": "npm run build && playwright test",
+    "screenshots": "npm run build && node --disable-warning=ExperimentalWarning scripts/screenshots.ts",
     "docs:check": "node scripts/check-docs.ts"
   },
   "devDependencies": {

@@ -61,7 +61,7 @@ Tests: [the minimum](../packages/domain/test/ableton-minimum.test.ts), [week bou
 | A tiny objective, 20 minutes or less | Every week |
 | A release setup objective | While any remain, except in Ableton-only weeks |
 
-One objective can fill two roles, such as a tiny Ableton objective. Any item can be swapped or edited. A swap has to keep the menu within these rules. An edit changes the objective everywhere, and objectives already completed keep the wording they had.
+One objective can fill two roles, such as a tiny Ableton objective. Any item can be swapped or edited. A swap has to keep the menu within these rules. An edit changes the objective everywhere, and objectives already completed keep the wording they had, on this week's menu too.
 
 The proposed menu has four items when it can:
 

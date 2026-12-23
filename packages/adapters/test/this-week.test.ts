@@ -96,6 +96,21 @@ describe("this week", () => {
     await finish("check-spotify-names", page);
     expect((await look()).menu.map((each) => each.completed)).toEqual([false, false, false, true]);
   });
+
+  test("a completed objective keeps its wording on this week's menu when it is renamed", async () => {
+    await finish("new-idea", sound);
+    must(await renameObjective(deps, owner, id("new-idea"), "Start a 16-bar idea"));
+    expect((await look()).menu[0]).toMatchObject({ title: "Start a new 8-bar idea", completed: true });
+  });
+
+  test("an objective completed last week isn't marked as completed this week", async () => {
+    await finish("new-idea", sound);
+    clock.set("2027-01-12T15:00:00Z");
+    const [replaced] = await menuIds();
+    if (replaced === undefined) throw new Error("expected a menu");
+    must(await swapObjective(deps, owner, { replaced: id(replaced), replacement: id("new-idea") }));
+    expect((await look()).menu[0]).toMatchObject({ objective: { id: "new-idea" }, completed: false });
+  });
 });
 
 describe("the menu rotates", () => {
@@ -105,13 +120,23 @@ describe("the menu rotates", () => {
     expect((await menuIds()).filter((each) => first.includes(each))).toEqual([]);
   });
 
-  test("doesn't bring back something that was swapped out", async () => {
+  test("doesn't bring back something that was swapped out or in", async () => {
     await look();
-    must(await swapObjective(deps, owner, { replaced: id("check-spotify-names"), replacement: id("claim-handles") }));
+    must(await swapObjective(deps, owner, { replaced: id("check-spotify-names"), replacement: id("search-name") }));
     clock.set("2027-01-12T15:00:00Z");
     const next = await menuIds();
     expect(next).not.toContain("check-spotify-names");
-    expect(next).not.toContain("claim-handles");
+    expect(next).not.toContain("search-name");
+    expect(next).toContain("claim-handles");
+  });
+
+  test("offers the next one-time step of the stage I have reached", async () => {
+    const { version, objectives, milestones } = await deps.repository.read(owner);
+    const finished = objectives
+      .filter((each) => each.milestoneId === milestones[0]?.id && !each.optional)
+      .map((each) => ({ ...each, progress: "done" as const }));
+    await deps.repository.save(owner, version, { objectives: finished });
+    expect(await menuIds()).toContain("short-original");
   });
 });
 
@@ -175,6 +200,27 @@ describe("swapping", () => {
       expect(await swapObjective(deps, owner, { replaced: last, replacement: option.id })).toEqual({ ok: true, value: null });
       expect((await menuIds()).at(-1)).toBe(option.id);
     }
+  });
+
+  test("still works after a completion unlocks the first setup task", async () => {
+    const { version, objectives } = await deps.repository.read(owner);
+    const without = objectives.map((each) =>
+      each.kind !== "release_setup" ? each
+      : each.id === "list-samples" ? { ...each, prerequisites: [id("new-idea-once")] }
+      : { ...each, progress: "done" as const },
+    );
+    const once = objectives.find((each) => each.id === "start-original");
+    if (once === undefined) throw new Error("expected the seed roadmap");
+    await deps.repository.save(owner, version, {
+      objectives: [...without, { ...once, id: id("new-idea-once"), milestoneId: null, position: 0 }],
+    });
+    expect((await look()).menu.some((each) => each.objective.kind === "release_setup")).toBe(false);
+    await finish("new-idea-once", sound);
+    const other = (await menuIds()).find((each) => each !== "new-idea-once" && !each.startsWith("bounce"));
+    if (other === undefined) throw new Error("expected another objective");
+    const options = must(await getSwapOptions(deps, owner, id(other))).map((each) => each.id);
+    expect(options).toContain("mix-pass");
+    expect(options).toContain("list-samples");
   });
 
   test("explains why a swap isn't possible", async () => {

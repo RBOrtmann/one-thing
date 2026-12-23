@@ -9,11 +9,18 @@ import type { Changes, Clock, Records, Repository } from "./ports.ts";
 import { fail, ok, type Result } from "./result.ts";
 import { closeWeek, isAbletonWeek, type Completion, type Week } from "./week.ts";
 
+export type MenuEntry = {
+  readonly objective: Objective;
+  /** What to show. An objective completed this week keeps the title it was completed with. */
+  readonly title: string;
+  readonly completed: boolean;
+};
+
 export type ThisWeek = {
   readonly week: Week;
   readonly days: { readonly monday: LocalDate; readonly sunday: LocalDate };
   readonly standing: AbletonStanding;
-  readonly menu: readonly { readonly objective: Objective; readonly completed: boolean }[];
+  readonly menu: readonly MenuEntry[];
   /** Every week of the year. `null` is a week the app has no record of, because it is ahead or before the first use. */
   readonly year: { readonly year: number; readonly weeks: readonly { readonly id: WeekId; readonly status: Week["status"] | null }[] };
 };
@@ -139,10 +146,10 @@ export async function getThisWeek(
     week,
     days: weekDays(week.id),
     standing,
-    menu: menuObjectives(week, objectives).map((objective) => ({
-      objective,
-      completed: wasCompletedIn(week, objective.id, completions),
-    })),
+    menu: menuObjectives(week, objectives).map((objective) => {
+      const completion = completionIn(week, objective.id, completions);
+      return { objective, title: completion?.title ?? objective.title, completed: completion !== undefined };
+    }),
     year: { year, weeks: weeksInYear(year).map((id) => ({ id, status: statuses.get(id) ?? null })) },
   });
 }
@@ -205,19 +212,31 @@ function menuObjectives(week: Week, objectives: readonly Objective[]): readonly 
   return week.menu.flatMap((id) => objectives.filter((each) => each.id === id));
 }
 
-function wasCompletedIn(week: Week, objective: ObjectiveId, completions: readonly Completion[]): boolean {
-  return completions.some((each) => each.weekId === week.id && each.objectiveId === objective);
+/** The latest completion of an objective in a week. */
+function completionIn(
+  week: Week,
+  objective: ObjectiveId,
+  completions: readonly Completion[],
+): Completion | undefined {
+  return completions.findLast((each) => each.weekId === week.id && each.objectiveId === objective);
 }
 
 function swapBlocked(state: State, replaced: ObjectiveId): SwapError | null {
   if (state.week.status === "missed") return { code: "week_closed" };
   if (!state.week.menu.includes(replaced)) return { code: "not_on_menu" };
-  if (wasCompletedIn(state.week, replaced, state.completions)) return { code: "already_completed" };
+  if (completionIn(state.week, replaced, state.completions) !== undefined) return { code: "already_completed" };
   return null;
 }
 
+/**
+ * The rules a swap would break. A rule the menu already breaks doesn't count, which can happen when
+ * completing something unlocks the first setup task after the week has started.
+ */
 function swapProblems(state: State, replaced: ObjectiveId, replacement: Objective): readonly MenuProblem[] {
   const { objectives } = state;
-  const menu = menuObjectives(state.week, objectives).map((each) => (each.id === replaced ? replacement : each));
-  return menuProblems(menu, state.standing.mode, availableObjectives(objectives));
+  const available = availableObjectives(objectives);
+  const before = menuObjectives(state.week, objectives);
+  const after = before.map((each) => (each.id === replaced ? replacement : each));
+  const existing = menuProblems(before, state.standing.mode, available);
+  return menuProblems(after, state.standing.mode, available).filter((each) => !existing.includes(each));
 }

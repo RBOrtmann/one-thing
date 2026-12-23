@@ -1,5 +1,5 @@
 import {
-  CompletedView, Done, ErrorView, FileView, SwapOptionsView, ThisWeekView, type CompleteInput, type ErrorCode,
+  CompletedView, Done, ErrorView, FileView, HistoryView, SwapOptionsView, ThisWeekView, type CompleteInput, type ErrorCode,
 } from "@one-thing/api/contract";
 import type { z } from "zod";
 
@@ -59,6 +59,7 @@ function upload(file: File, onProgress: (share: number) => void, signal: AbortSi
 
 export const api = {
   upload,
+  history: () => send(HistoryView, "/history"),
   complete: (input: CompleteInput) => send(CompletedView, "/completions", "POST", input),
   thisWeek: () => send(ThisWeekView, "/this-week"),
   swapOptions: (id: string) => send(SwapOptionsView, `/menu/${encodeURIComponent(id)}/options`),

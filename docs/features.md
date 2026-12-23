@@ -81,6 +81,12 @@ One objective can fill two roles, such as a tiny Ableton objective. Any item can
 | Thursday | Week still open | A nudge with this week's menu |
 | Sunday | Week still open | Suggests a tiny objective that can win the week |
 
+If a Claude Duet routine covers this reliably, it may replace these notifications.
+
+## Asking Claude
+
+Through the [Claude connector](claude-connector.md), Claude can describe the week, suggest what fits the time I have, swap a menu item or save a new objective. It can't complete an objective.
+
 ## What each device can do
 
 | | Mac | iPhone |

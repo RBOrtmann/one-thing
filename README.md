@@ -20,6 +20,8 @@ A personal app for making steady progress toward releasing music. Each week offe
 | [Features](docs/features.md) | What the app does, and the rules behind it |
 | [Design](docs/design.md) | Screens, visual language and accessibility |
 | [Architecture](docs/architecture.md) | Structure, data model, hosting and security |
+| [Claude connector](docs/claude-connector.md) | How Claude and Claude Duet could work with the app |
+| [TypeScript guide](docs/typescript.md) | Coding rules, and what enforces them |
 | [Decisions](docs/decisions/README.md) | Why the main choices were made |
 | [Specification](SPEC.md) | Full v1 scope, build order and definition of done |
 
@@ -32,7 +34,7 @@ React, TypeScript, Vite, Tailwind CSS and shadcn/ui, with a small API on Cloudfl
 - [ ] **1.** Domain rules, local storage, starter roadmap and the weekly screen
 - [ ] **2.** Proof upload, completion and history
 - [ ] **3.** Dropbox, deployment and the phone view
-- [ ] **4.** Reminders and export
+- [ ] **4.** Claude connector, reminders and export
 
 ## Running it
 

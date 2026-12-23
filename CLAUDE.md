@@ -5,6 +5,8 @@
 ## Rules
 
 - Keep `packages/domain` free of framework, database, network and filesystem imports.
+- Follow `docs/typescript.md`. No `any`, `!`, `@ts-ignore` or unexplained `as`. Handle every case of a union without `default`.
+- Parse all outside data with Zod before it reaches the domain.
 - Write tests for domain rules before the code that implements them.
 - Work on a branch and open a pull request. Include the test output.
 - Build only what the current step in `SPEC.md` calls for.
@@ -19,6 +21,8 @@ Update the docs in the same pull request as the code:
 | Behavior or rules | `docs/features.md` |
 | A screen, token or component | `docs/design.md`, with a new screenshot |
 | Structure, data, ports or hosting | `docs/architecture.md` and its diagrams |
+| Claude connector tools or access | `docs/claude-connector.md` |
+| Compiler, lint or coding rules | `docs/typescript.md` |
 | A significant technical choice | A new entry in `docs/decisions/README.md` |
 | Setup, commands or progress | `README.md` |
 

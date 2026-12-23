@@ -83,6 +83,10 @@ Ports and adapters, in TypeScript. The domain package imports no framework, data
 | Scheduler | Workers Cron Triggers | Called directly | Any job runner |
 | Clock | System clock | Fake clock | |
 
+The API and the Claude connector are two entry points to the same use cases. Neither contains rules of its own.
+
+**TypeScript:** follow [docs/typescript.md](docs/typescript.md). Model states as discriminated unions, validate outside data, and return expected failures as values. Pin TypeScript to 6.0 until typescript-eslint supports 7.
+
 Every record carries an `ownerId` from day one, so adding users is not a rewrite. Build no other multi-user features in v1.
 
 **Suggested stack:** React and TypeScript, Tailwind CSS, shadcn/ui, a small API on Cloudflare Workers, D1, Vitest, Playwright. Use Vite rather than Next.js, because a private app gains little from server rendering.
@@ -100,6 +104,10 @@ Every record carries an `ownerId` from day one, so adding users is not a rewrite
 **Security:** the whole app sits behind Cloudflare Access, and the API validates the Access token itself. No proof file gets a public link.
 
 **Why not iCloud:** a web app can't read or write my iCloud Drive directly. Using Apple's CloudKit instead would tie storage to a paid Apple developer account. The storage port leaves room for it if this becomes a native app.
+
+## Claude connector
+
+An MCP server on the same Worker lets Claude, and Claude Duet if it accepts custom connectors, read the week and make small changes. The tools, limits and first test are in [docs/claude-connector.md](docs/claude-connector.md). Completing an objective is never a tool.
 
 ## Design
 
@@ -195,7 +203,9 @@ App Store release, accounts, social features, AI feedback on tracks, phone uploa
 - [ ] Deleting the original after picking it from Dropbox leaves the proof playable
 - [ ] Requests without a valid Access token are refused, including direct file URLs
 - [ ] Reminder timing is tested with a fake clock
-- [ ] Type check, lint and all tests pass in CI
+- [ ] Type check, lint and all tests pass in CI, using the settings in docs/typescript.md with no file-wide exceptions
+- [ ] Type tests prove that a completion without proof and a won week without a winner do not compile
+- [ ] Connector tests cover sign-in, invalid arguments and menu rules, and confirm there is no way to complete an objective or fetch a file
 - [ ] `docs/` matches the app, with current screenshots and diagrams that render on GitHub
 - [ ] The README covers local setup, Cloudflare and Dropbox setup, phone installation, and export of all data and proof
 
@@ -204,7 +214,7 @@ App Store release, accounts, social features, AI feedback on tracks, phone uploa
 1. Domain, local adapters, seed data, and the weekly screen
 2. Proof upload, completion and history
 3. Dropbox proof of concept, Cloudflare and Dropbox adapters, deployment, and the phone view with audio playback
-4. Reminders and export
+4. Claude connector, starting with its one-tool test, then reminders and export. Before building web push, decide whether a Claude Duet routine already covers reminders
 
 After step 2, stop and let me use it locally on my Mac for real before going further.
 

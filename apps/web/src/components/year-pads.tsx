@@ -1,9 +1,9 @@
 import type { ThisWeekView } from "@one-thing/api/contract";
 
-type Props = { readonly year: ThisWeekView["year"]; readonly current: string };
+type Props = { readonly year: ThisWeekView["year"]; readonly current: string; readonly hasJustWon: boolean };
 type Pad = ThisWeekView["year"]["weeks"][number];
 
-export function YearPads({ year, current }: Props) {
+export function YearPads({ year, current, hasJustWon }: Props) {
   return (
     <section aria-labelledby="year" className="mt-auto pt-13">
       <h2 id="year" className="text-muted">
@@ -20,7 +20,7 @@ export function YearPads({ year, current }: Props) {
               aria-current={isCurrent ? "date" : undefined}
               className={`h-[26px] rounded ${pad.status === "won" ? "bg-lamp" : "bg-off"} ${
                 isCurrent ? "outline-2 outline-offset-2 outline-ink" : ""
-              }`}
+              } ${isCurrent && hasJustWon ? "animate-light" : ""}`}
             >
               <span className="sr-only">{text}</span>
             </li>

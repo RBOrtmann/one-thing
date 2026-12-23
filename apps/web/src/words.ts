@@ -26,9 +26,46 @@ export function kindName(kind: ObjectiveView["kind"]): string {
 }
 
 /** 90_000_000 becomes "90 MB", counted the way macOS does. */
-function sizeText(bytes: number): string {
+export function sizeText(bytes: number): string {
   if (bytes < 1_000_000) return `${Math.max(1, Math.round(bytes / 1000))} KB`;
   return `${(bytes / 1_000_000).toFixed(bytes < 10_000_000 ? 1 : 0)} MB`;
+}
+
+type ProofType = ObjectiveView["acceptedProofs"][number];
+
+/** "audio files or a ZIP", for the kinds of file an objective accepts. */
+export function filesText(accepted: readonly ProofType[]): string {
+  const names = accepted.flatMap((type) => {
+    switch (type) {
+      case "audio":
+        return ["audio files"];
+      case "archive":
+        return ["a ZIP"];
+      case "document":
+        return ["images or PDFs"];
+      case "link":
+      case "note":
+        return [];
+    }
+  });
+  return names.join(" or ");
+}
+
+/** The file endings to offer in the file picker. */
+export function fileEndings(accepted: readonly ProofType[]): readonly string[] {
+  return accepted.flatMap((type) => {
+    switch (type) {
+      case "audio":
+        return [".mp3", ".m4a", ".wav"];
+      case "archive":
+        return [".zip"];
+      case "document":
+        return [".png", ".jpg", ".jpeg", ".pdf"];
+      case "link":
+      case "note":
+        return [];
+    }
+  });
 }
 
 export function errorText(error: ErrorCode | "unreachable"): string {

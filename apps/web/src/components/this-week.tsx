@@ -1,5 +1,5 @@
 import type { ThisWeekView } from "@one-thing/api/contract";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { monthName, weekRange } from "../words.ts";
 import { AbletonCount } from "./ableton-count.tsx";
 import { MenuItem } from "./menu-item.tsx";
@@ -9,14 +9,41 @@ type Props = { readonly week: ThisWeekView; readonly reload: () => Promise<void>
 
 export function ThisWeek({ week, reload }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
-  const [swappedIn, setSwappedIn] = useState<string | null>(null);
+  const [focused, setFocused] = useState<string | null>(null);
+  const [hasJustWon, setHasJustWon] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const isWon = week.status === "won";
+  // The button that was pressed is gone after completing, so the good news takes the focus.
+  useEffect(() => {
+    if (hasJustWon && isWon) heading.current?.focus();
+  }, [hasJustWon, isWon]);
+
+  const itemProps = (id: string) => ({
+    isOpen: openId === id,
+    takesFocus: focused === id,
+    onToggle: () => {
+      setOpenId(openId === id ? null : id);
+      setFocused(null);
+    },
+    onSwapped: (replacement: string) => {
+      setOpenId(replacement);
+      setFocused(replacement);
+    },
+    onCompleted: (wonWeek: boolean) => {
+      setOpenId(null);
+      setHasJustWon(wonWeek);
+      setFocused(wonWeek ? null : id);
+    },
+    reload,
+  });
+
   return (
     <main className="flex flex-1 flex-col">
       <div className="mt-13 mb-7 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
         <div>
           <p className="text-muted">{weekRange(week.monday, week.sunday)}</p>
-          <h1 className="text-[40px] leading-[1.02] font-medium tracking-[-0.02em] sm:text-[58px]">
-            {week.status === "won" ? "This week is won." : "What’s your one thing?"}
+          <h1 ref={heading} tabIndex={-1} className="outline-none text-[40px] leading-[1.02] font-medium tracking-[-0.02em] sm:text-[58px]">
+            {isWon ? "This week is won." : "What’s your one thing?"}
           </h1>
         </div>
         <AbletonCount ableton={week.ableton} />
@@ -31,20 +58,25 @@ export function ThisWeek({ week, reload }: Props) {
           <MenuItem
             key={item.id}
             item={item}
-            isOpen={openId === item.id}
-            onToggle={() => {
-              setOpenId(openId === item.id ? null : item.id);
-            }}
-            isSwappedIn={swappedIn === item.id}
-            onSwapped={(id) => {
-              setOpenId(id);
-              setSwappedIn(id);
-            }}
-            reload={reload}
+            isCompleted={item.completed}
+            isOnMenu
+            {...itemProps(item.id)}
           />
         ))}
       </ul>
-      <YearPads year={week.year} current={week.id} />
+      {week.onTheSide.length > 0 && (
+        <section aria-labelledby="side" className="mt-10">
+          <h2 id="side" className="mb-3 text-muted">
+            Setup you can still finish, though it can’t win this week
+          </h2>
+          <ul aria-labelledby="side" className="border-t border-line">
+            {week.onTheSide.map((item) => (
+              <MenuItem key={item.id} item={item} isCompleted={false} isOnMenu={false} {...itemProps(item.id)} />
+            ))}
+          </ul>
+        </section>
+      )}
+      <YearPads year={week.year} current={week.id} hasJustWon={hasJustWon} />
     </main>
   );
 }

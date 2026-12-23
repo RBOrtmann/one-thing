@@ -14,6 +14,22 @@
   --color-muted: #a3a9a6;
   --color-lamp: #ff6f4f;
   --color-off: #2c3233;
+  /* The one satisfying moment: the week's pad lights up once. */
+  --animate-light: light 900ms ease-out;
+  @keyframes light {
+    0% {
+      background-color: var(--color-off);
+      box-shadow: none;
+    }
+    35% {
+      background-color: var(--color-lamp);
+      box-shadow: 0 0 28px 6px var(--color-lamp);
+    }
+    100% {
+      background-color: var(--color-lamp);
+      box-shadow: none;
+    }
+  }
   --font-sans: Barlow, "Helvetica Neue", Arial, sans-serif;
 }
 

@@ -2,7 +2,7 @@
 
 A personal app for making steady progress toward releasing music. Each week offers a short menu of objectives. Finish one, attach proof, and the week is won.
 
-> **Status:** build step 1 is done. The weekly screen works on one computer. Attaching proof comes next.
+> **Status:** build step 1 is done. The weekly screen works on one computer, and an objective can be completed with uploaded proof. History comes next.
 
 ![The This week screen on a Mac, with four objectives and a row of pads for each week of the year](docs/images/this-week-mac.png)
 

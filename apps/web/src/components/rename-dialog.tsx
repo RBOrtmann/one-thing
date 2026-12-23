@@ -1,11 +1,11 @@
-import type { MenuItemView } from "@one-thing/api/contract";
+import type { ObjectiveView } from "@one-thing/api/contract";
 import { useId, useState } from "react";
 import { api } from "../api.ts";
 import { errorText } from "../words.ts";
 import { Button } from "./button.tsx";
 import { Dialog } from "./dialog.tsx";
 
-type Props = { readonly item: MenuItemView; readonly onClose: () => void; readonly reload: () => Promise<void> };
+type Props = { readonly item: ObjectiveView; readonly onClose: () => void; readonly reload: () => Promise<void> };
 
 export function RenameDialog({ item, onClose, reload }: Props) {
   const field = useId();

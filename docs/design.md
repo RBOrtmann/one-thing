@@ -9,10 +9,21 @@ The app should feel like a piece of studio hardware: dark, calm and quick to rea
 ![This week screen: a question, four objectives with the first one open to show Swap and Edit buttons, an Ableton counter, and 52 weekly pads](images/this-week-mac.png)
 
 - The question comes first, and the menu answers it.
-- Opening an objective reveals what I can do with it in place: swap or edit it now, and attach proof once step 2 is built.
+- Opening an objective reveals what I can do with it in place: attach proof and complete it, swap it, or edit it.
 - The two lamps show progress toward the monthly Ableton minimum.
 - The year is a row of pads, like a step sequencer. A lit pad is a week won.
 - In an Ableton-only week, a line above the menu explains why. A month that will end short says so under the lamps.
+
+Proof is added in place. The accepted files and the size limit are shown before choosing any, and Complete stays off until there is proof:
+
+![An open objective with two uploaded sounds, an optional note, and the Complete, Swap and Edit buttons](images/complete-mac.png)
+
+- Each file has its own progress bar. When one fails, a message under it says why, with Retry if sending it again could help.
+- Objectives that accept a link or a written note show a field for it instead of, or next to, the upload button.
+
+Completing an objective that wins the week lights its pad once, and the heading says so:
+
+![This week screen after winning: the heading says This week is won, one Ableton lamp is lit, and so is this week's pad](images/won-mac.png)
 
 Swapping opens a dialog that lists only what fits:
 
@@ -33,7 +44,7 @@ Swapping opens a dialog that lists only what fits:
 flowchart LR
     W[This week, built] --- H[History]
     H --- R[Roadmap]
-    W --> P[Attach proof, Mac only]
+    W --> P[Attach proof, Mac only, built]
     H --> D[Week detail and player]
     R --> E[Edit objectives, Mac only]
 ```

@@ -1,4 +1,6 @@
-import { Done, ErrorView, SwapOptionsView, ThisWeekView, type ErrorCode } from "@one-thing/api/contract";
+import {
+  CompletedView, Done, ErrorView, FileView, SwapOptionsView, ThisWeekView, type CompleteInput, type ErrorCode,
+} from "@one-thing/api/contract";
 import type { z } from "zod";
 
 export type Answer<T> =
@@ -21,7 +23,43 @@ async function send<T>(schema: z.ZodType<T>, path: string, method = "GET", body?
   }
 }
 
+/** Sends one file. XMLHttpRequest is used because fetch can't report how much has been sent. */
+function upload(file: File, onProgress: (share: number) => void, signal: AbortSignal): Promise<Answer<FileView>> {
+  return new Promise((resolve) => {
+    const request = new XMLHttpRequest();
+    const fail = () => {
+      resolve({ ok: false, error: "unreachable" });
+    };
+    request.upload.addEventListener("progress", (event) => {
+      if (event.lengthComputable) onProgress(event.loaded / event.total);
+    });
+    request.addEventListener("error", fail);
+    request.addEventListener("abort", fail);
+    request.addEventListener("load", () => {
+      try {
+        const answer: unknown = JSON.parse(request.responseText);
+        resolve(
+          request.status === 200
+            ? { ok: true, value: FileView.parse(answer) }
+            : { ok: false, error: ErrorView.parse(answer).error },
+        );
+      } catch (error) {
+        console.error(error);
+        fail();
+      }
+    });
+    signal.addEventListener("abort", () => {
+      request.abort();
+    });
+    request.open("POST", `/api/uploads?name=${encodeURIComponent(file.name)}`);
+    request.setRequestHeader("Content-Type", "application/octet-stream");
+    request.send(file);
+  });
+}
+
 export const api = {
+  upload,
+  complete: (input: CompleteInput) => send(CompletedView, "/completions", "POST", input),
   thisWeek: () => send(ThisWeekView, "/this-week"),
   swapOptions: (id: string) => send(SwapOptionsView, `/menu/${encodeURIComponent(id)}/options`),
   swap: (replaced: string, replacement: string) => send(Done, "/menu/swap", "POST", { replaced, replacement }),

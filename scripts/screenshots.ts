@@ -2,6 +2,7 @@
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
+import { tone } from "../tests/e2e/sounds.ts";
 
 const root = join(import.meta.dirname, "..");
 const images = join(root, "docs/images");
@@ -28,9 +29,29 @@ try {
   await page.evaluate("document.fonts.ready");
   await page.screenshot({ path: join(images, "this-week-mac.png") });
 
-  await page.getByRole("button", { name: "Swap" }).click();
+  await menu.getByLabel(/^Files for/).first().setInputFiles([
+    { name: "Night drive sketch.wav", mimeType: "audio/wav", buffer: tone() },
+    { name: "Night drive drums.wav", mimeType: "audio/wav", buffer: tone() },
+  ]);
+  await menu.getByText("Uploaded", { exact: true }).nth(1).waitFor();
+  await page.mouse.move(0, 0);
+  await page.screenshot({ path: join(images, "complete-mac.png") });
+  await menu.getByRole("button", { name: "Remove Night drive sketch.wav" }).click();
+  await menu.getByRole("button", { name: "Remove Night drive drums.wav" }).click();
+
+  await page.getByRole("button", { name: "Swap" }).first().click();
   await page.getByRole("dialog").getByRole("listitem").first().waitFor();
   await page.screenshot({ path: join(images, "swap-mac.png") });
+
+  await page.getByRole("button", { name: "Keep it" }).click();
+  await menu.getByLabel(/^Files for/).first().setInputFiles({ name: "sounds.wav", mimeType: "audio/wav", buffer: tone() });
+  await menu.getByText("Uploaded", { exact: true }).waitFor();
+  await menu.getByRole("button", { name: "Complete" }).first().click();
+  await page.getByRole("heading", { name: "This week is won." }).waitFor();
+  await page.mouse.move(0, 0);
+  // Long enough for the pad to finish lighting up.
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: join(images, "won-mac.png") });
 } finally {
   await browser.close();
   server.kill();

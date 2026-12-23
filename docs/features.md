@@ -65,7 +65,7 @@ One objective can fill two roles, such as a tiny Ableton objective. Any item can
 
 The proposed menu has four items when it can:
 
-1. A repeatable Ableton objective
+1. An Ableton objective that isn't tied to a stage, usually a repeatable one
 2. The next one-time step in the current roadmap stage, or another Ableton objective
 3. A tiny objective, from Ableton if possible
 4. A setup objective, from the earliest stage that has one. Optional ones take turns with it

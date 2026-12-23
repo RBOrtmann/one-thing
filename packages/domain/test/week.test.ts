@@ -25,9 +25,12 @@ const request = (changes: Partial<CompleteRequest> = {}): CompleteRequest => ({
 
 describe("completing an objective", () => {
   test("one eligible completion wins the week", () => {
-    const { week: after, completion } = must(completeObjective(request()));
+    const { week: after, completion } = must(completeObjective(request({ note: "Felt good" })));
     expect(after).toEqual({ ...open, status: "won", wonBy: "c1" });
-    expect(completion).toMatchObject({ weekId: "2027-W02", objectiveId: "idea", title: "Title of idea", proofs: [audio] });
+    expect(completion).toMatchObject({
+      note: "Felt good",
+      completedAt: new Date("2027-01-13T20:00:00Z"),
+      weekId: "2027-W02", objectiveId: "idea", title: "Title of idea", proofs: [audio] });
   });
 
   test("a setup objective can win a mixed week, and any objective can win when the month is short", () => {
@@ -79,6 +82,9 @@ describe("completing an objective", () => {
       return result.ok ? null : result.error;
     };
     expect(code({ week: openWeek("2027-W02", [bounce]) })).toEqual({ code: "not_on_menu" });
+    const offMenuSetup = { week: openWeek("2027-W02", [idea]), objectiveId: distributor.id, proofs: [screenshot] } as const;
+    expect(code(offMenuSetup)).toEqual({ code: "not_on_menu" });
+    expect(code({ ...offMenuSetup, mode: "short" })).toEqual({ code: "not_on_menu" });
     const blocked = objective("idea", { prerequisites: [distributor.id] });
     expect(code({ objectives: [blocked, distributor] })).toEqual({ code: "objective_unavailable", reason: "blocked" });
     expect(code({ objectiveId: objectiveId("nope") })).toEqual({ code: "objective_unavailable", reason: "unknown" });

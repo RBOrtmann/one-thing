@@ -95,6 +95,26 @@ describe("proposing a menu", () => {
     expect(propose({ objectives: [extra, ...everything] })).toContain("extra");
   });
 
+  test("a later stage's tiny setup doesn't replace the current stage's setup", () => {
+    const laterTiny = setup("later-tiny", { size: "tiny", milestoneId: second.id, position: 0 });
+    expect(propose({ objectives: [idea, sounds, remix, laterTiny, distributor] })).toEqual([
+      "idea", "sounds", "distributor", "later-tiny",
+    ]);
+  });
+
+  test("prefers the current stage's Ableton work to a later stage's when nothing else counts", () => {
+    const now = objective("now", { progress: "to_do", milestoneId: first.id, position: 9 });
+    const later = objective("later", { progress: "to_do", milestoneId: second.id, position: 0 });
+    const tiny = setup("tiny", { size: "tiny", milestoneId: first.id });
+    const menu = propose({ objectives: [later, now, tiny, distributor] });
+    expect(menu).toContain("now");
+    expect(menu).not.toContain("later");
+  });
+
+  test("follows the roadmap's order when nothing has been offered yet", () => {
+    expect(propose({ objectives: everything.toReversed() })).toEqual(propose());
+  });
+
   test("offers only one tiny objective when there are enough others", () => {
     const earlyTiny = objective("early-tiny", { size: "tiny", position: 0 });
     expect(propose({ objectives: [earlyTiny, ...everything] })).toEqual(["idea", "sounds", "early-tiny", "distributor"]);

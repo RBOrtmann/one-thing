@@ -107,15 +107,20 @@ export function proposeMenu(
     each.kind === "release_setup" &&
     (each.optional ? stageOf(each) <= setupStage : stageOf(each) === setupStage);
 
-  pick((each) => isAnytimeAbleton(each) && !isTiny(each), isAnytimeAbleton, isAbleton);
+  pick((each) => isAnytimeAbleton(each) && !isTiny(each), isAnytimeAbleton);
   pick(isNextStep);
   if (!chosen.some((each) => isTiny(each) && each.countsAsAbleton)) {
-    pick((each) => isAnytimeAbleton(each) && isTiny(each), ...(chosen.some(isTiny) ? [] : [isTiny]));
+    pick((each) => isAnytimeAbleton(each) && isTiny(each));
   }
-  if (!chosen.some((each) => each.kind === "release_setup")) pick(isDueSetup);
+  pick(isDueSetup);
+  // The usual choices weren't there, so fill the required roles from what is due, then from any stage.
+  if (!chosen.some(isAbleton)) pick((each) => isAbleton(each) && isNextStep(each), isAbleton);
+  if (!chosen.some(isTiny)) {
+    pick((each) => isTiny(each) && (isDueSetup(each) || isNextStep(each)), isTiny);
+  }
   while (chosen.length < proposedSize) {
     const before = chosen.length;
-    pick(isAnytimeAbleton, ...(chosen.length < menuLimits.min ? [isDueSetup, () => true] : []));
+    pick(isAnytimeAbleton, ...(chosen.length < menuLimits.min ? [isDueSetup, isNextStep, () => true] : []));
     if (chosen.length === before) break;
   }
 

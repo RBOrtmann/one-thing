@@ -1,4 +1,4 @@
-import type { ObjectiveView } from "@one-thing/api/contract";
+import type { CompletedView, ObjectiveView } from "@one-thing/api/contract";
 import { useEffect, useId, useRef, useState } from "react";
 import { kindName } from "../words.ts";
 import { Button } from "./button.tsx";
@@ -16,7 +16,7 @@ type Props = {
   /** A new object after a swap or a completion, because the button that had the focus is gone. */
   readonly focusRequest: object | null;
   readonly onSwapped: (replacement: string) => void;
-  readonly onCompleted: (wonWeek: boolean) => void;
+  readonly onCompleted: (result: CompletedView) => void;
   readonly reload: () => Promise<void>;
 };
 

@@ -92,7 +92,9 @@ export const CompleteInput = z.object({
   ),
 });
 export type CompleteInput = z.infer<typeof CompleteInput>;
-export const CompletedView = z.object({ wonWeek: z.boolean() });
+/** The week it counts for, which can be newer than the one on the screen, and whether it won that week. */
+export const CompletedView = z.object({ week: z.string(), wonWeek: z.boolean() });
+export type CompletedView = z.infer<typeof CompletedView>;
 
 export const SwapInput = z.object({ replaced: z.string(), replacement: z.string() });
 export const RenameInput = z.object({ title: z.string() });

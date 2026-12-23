@@ -182,3 +182,20 @@ test("completing a form kept from last week still says what happened", async ({ 
   await expect(page.getByRole("status")).toContainText(`Completed “${title}`);
   await expect(page.getByRole("status")).toBeFocused();
 });
+
+test("what I completed last week isn't announced again in the new week", async ({ page, request }) => {
+  const won = await open(page, "Start a new 8-bar idea");
+  await won.getByLabel(/^Files for/).setInputFiles(wav("idea.wav"));
+  await won.getByRole("button", { name: "Complete" }).click();
+  await expect(page.getByRole("heading", { name: "This week is won." })).toBeFocused();
+  const extra = page.getByRole("listitem").filter({ hasText: "Release setup" });
+  await extra.getByRole("button").first().click();
+  await extra.getByLabel(/what you found or decided/).fill("Two of them.");
+  await extra.getByRole("button", { name: "Complete" }).click();
+  await expect(extra.getByText("Completed", { exact: true })).toBeVisible();
+
+  await request.post("/test/clock?now=2027-01-11T15:00:00Z");
+  await page.evaluate("window.dispatchEvent(new Event('focus'))");
+  await expect(page.getByText("January 11 to 17")).toBeVisible();
+  await expect(page.getByRole("status")).toHaveCount(0);
+});

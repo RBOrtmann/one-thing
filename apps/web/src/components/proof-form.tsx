@@ -1,4 +1,4 @@
-import { uploadLimit, type CompleteInput, type ObjectiveView } from "@one-thing/api/contract";
+import { uploadLimit, type CompleteInput, type CompletedView, type ObjectiveView } from "@one-thing/api/contract";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { api } from "../api.ts";
 import { errorText, fileEndings, filesText, sizeText } from "../words.ts";
@@ -8,7 +8,7 @@ import { useUploads } from "./use-uploads.ts";
 
 type Props = {
   readonly objective: ObjectiveView;
-  readonly onCompleted: (wonWeek: boolean) => void;
+  readonly onCompleted: (result: CompletedView) => void;
   readonly reload: () => Promise<void>;
   /** Buttons for other things to do with the objective. */
   readonly children: ReactNode;
@@ -48,7 +48,7 @@ export function ProofForm({ objective, onCompleted, reload, children }: Props) {
     setProblem(null);
     const answer = await api.complete({ objectiveId: objective.id, note, proofs });
     if (answer.ok) {
-      onCompleted(answer.value.wonWeek);
+      onCompleted(answer.value);
       await reload();
       return;
     }

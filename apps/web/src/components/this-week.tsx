@@ -1,4 +1,4 @@
-import type { ObjectiveView, ThisWeekView } from "@one-thing/api/contract";
+import type { CompletedView, ObjectiveView, ThisWeekView } from "@one-thing/api/contract";
 import { useEffect, useRef, useState } from "react";
 import { monthName, weekRange } from "../words.ts";
 import { AbletonCount } from "./ableton-count.tsx";
@@ -7,41 +7,49 @@ import { YearPads } from "./year-pads.tsx";
 
 type Props = { readonly week: ThisWeekView; readonly reload: () => Promise<void> };
 
+/** What was last swapped in or completed here, so the focus and the message can follow it. */
+type LastAction = {
+  readonly week: string;
+  readonly objective: string;
+  /** The title, if it was completed. */
+  readonly completed: string | null;
+};
+
 export function ThisWeek({ week, reload }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
-  const [focused, setFocused] = useState<{ readonly id: string } | null>(null);
-  const [finished, setFinished] = useState<ObjectiveView | null>(null);
-  const [hasJustWon, setHasJustWon] = useState(false);
+  const [wonNow, setWonNow] = useState<string | null>(null);
+  const [latest, setLatest] = useState<LastAction | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const notice = useRef<HTMLParagraphElement>(null);
   const isWon = week.status === "won";
+  const isWonNow = isWon && wonNow === week.id;
   // The button that was pressed is gone after completing, so the good news takes the focus.
   useEffect(() => {
-    if (hasJustWon && isWon) heading.current?.focus();
-  }, [hasJustWon, isWon]);
-  // Something finished that isn't on the menu leaves the screen, so a line in its place says what happened.
-  const hasLeft = finished !== null && !week.menu.some((each) => each.id === finished.id);
+    if (isWonNow) heading.current?.focus();
+  }, [isWonNow]);
+  // Whatever happened in an earlier week is old news.
+  const last = latest?.week === week.id ? latest : null;
+  // Something completed that isn't on the menu leaves the screen, so a line in its place says what happened.
+  const departed = week.menu.some((each) => each.id === last?.objective) ? null : (last?.completed ?? null);
   useEffect(() => {
-    if (hasLeft) notice.current?.focus();
-  }, [finished, hasLeft]);
+    if (departed !== null) notice.current?.focus();
+  }, [last, departed]);
 
   const itemProps = (item: ObjectiveView) => ({
     isOpen: openId === item.id,
-    focusRequest: focused?.id === item.id ? focused : null,
+    focusRequest: last?.objective === item.id ? last : null,
     onToggle: () => {
       setOpenId(openId === item.id ? null : item.id);
-      setFocused(null);
-      setFinished(null);
+      setLatest(null);
     },
     onSwapped: (replacement: string) => {
       setOpenId(replacement);
-      setFocused({ id: replacement });
+      setLatest({ week: week.id, objective: replacement, completed: null });
     },
-    onCompleted: (wonWeek: boolean) => {
+    onCompleted: (result: CompletedView) => {
       setOpenId(null);
-      setHasJustWon(wonWeek);
-      setFocused(wonWeek ? null : { id: item.id });
-      setFinished(wonWeek ? null : item);
+      setWonNow(result.wonWeek ? result.week : null);
+      setLatest(result.wonWeek ? null : { week: result.week, objective: item.id, completed: item.title });
     },
     reload,
   });
@@ -79,12 +87,12 @@ export function ThisWeek({ week, reload }: Props) {
           </ul>
         </section>
       )}
-      {hasLeft && (
+      {departed !== null && (
         <p ref={notice} role="status" tabIndex={-1} className="mt-4 outline-none">
-          Completed “{finished.title}”.
+          Completed “{departed}”.
         </p>
       )}
-      <YearPads year={week.year} current={week.id} hasJustWon={hasJustWon && isWon} />
+      <YearPads year={week.year} current={week.id} hasJustWon={isWonNow} />
     </main>
   );
 }

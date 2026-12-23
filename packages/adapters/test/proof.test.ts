@@ -224,7 +224,7 @@ describe("history", () => {
     await complete("new-idea", [asProof(must(await upload()))]);
     clock.set("2027-01-19T15:00:00Z");
     const weeks = await history();
-    expect(weeks.map((each) => [each.week.id, each.week.status, each.completions.map((one) => one.objectiveId)])).toEqual([
+    expect(weeks.map((each) => [each.week.id, each.week.status, each.completions.map((one) => one.completion.objectiveId)])).toEqual([
       ["2027-W02", "missed", []],
       ["2027-W01", "won", ["check-spotify-names", "new-idea"]],
     ]);
@@ -240,6 +240,6 @@ describe("history", () => {
     await complete(onMenu.objective.id, [asProof(must(await upload()))]);
     const [current] = await history();
     expect(current?.week.id).toBe("2027-W03");
-    expect(current?.completions.map((each) => each.objectiveId)).toEqual([onMenu.objective.id, "check-spotify-names"]);
+    expect(current?.completions.map((each) => each.completion.objectiveId)).toEqual([onMenu.objective.id, "check-spotify-names"]);
   });
 });

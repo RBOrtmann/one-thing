@@ -4,7 +4,9 @@ import type { Point } from "../motion.ts";
 import { printFor, printsFor } from "../prints.ts";
 import { monthName, weekRange } from "../words.ts";
 import { AbletonCount } from "./ableton-count.tsx";
+import { CurrentTrack } from "./current-track.tsx";
 import { MenuItem } from "./menu-item.tsx";
+import { ReleaseCount } from "./release-count.tsx";
 import { useFlood } from "./use-flood.tsx";
 import { YearSquares } from "./year-squares.tsx";
 
@@ -116,9 +118,13 @@ export function ThisWeek({ week, reload }: Props) {
             )}
           </h1>
         </div>
-        <AbletonCount ableton={week.ableton} />
+        <div className="grid gap-5">
+          <AbletonCount ableton={week.ableton} />
+          <ReleaseCount releases={week.releases} month={week.ableton.month} />
+        </div>
       </div>
       {isWon && year}
+      <CurrentTrack tracks={week.tracks} reload={reload} />
       {week.ableton.mode === "ableton_only" && week.status === "open" && (
         <p className="max-w-xl text-[19px] leading-snug font-extrabold tracking-[-0.02em]">
           Only Ableton objectives can win this week, because {monthName(week.ableton.month)} needs every week it has left.
@@ -129,7 +135,7 @@ export function ThisWeek({ week, reload }: Props) {
         className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none"
       >
         {week.menu.map((item, index) => (
-          <MenuItem key={item.id} isCompleted={item.completed} isOnMenu {...itemProps(item, index)} />
+          <MenuItem key={item.id} isCompleted={item.completed} alsoFinishes={item.alsoFinishes} isOnMenu {...itemProps(item, index)} />
         ))}
       </ul>
       {week.onTheSide.length > 0 && (
@@ -139,7 +145,7 @@ export function ThisWeek({ week, reload }: Props) {
           </h2>
           <ul aria-labelledby="side" className="grid gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-5">
             {week.onTheSide.map((item, index) => (
-              <MenuItem key={item.id} isCompleted={false} isOnMenu={false} {...itemProps(item, week.menu.length + index)} />
+              <MenuItem key={item.id} isCompleted={false} alsoFinishes={[]} isOnMenu={false} {...itemProps(item, week.menu.length + index)} />
             ))}
           </ul>
         </section>

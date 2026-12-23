@@ -6,6 +6,7 @@ export type Brand<T, Name extends string> = T & { readonly [brand]: Name };
 export type OwnerId = Brand<string, "OwnerId">;
 export type MilestoneId = Brand<string, "MilestoneId">;
 export type ObjectiveId = Brand<string, "ObjectiveId">;
+export type TrackId = Brand<string, "TrackId">;
 export type CompletionId = Brand<string, "CompletionId">;
 export type FileRef = Brand<string, "FileRef">;
 
@@ -24,5 +25,6 @@ function idParser<Id extends Brand<string, string>>(): (input: string) => Result
 export const parseOwnerId = idParser<OwnerId>();
 export const parseMilestoneId = idParser<MilestoneId>();
 export const parseObjectiveId = idParser<ObjectiveId>();
+export const parseTrackId = idParser<TrackId>();
 export const parseCompletionId = idParser<CompletionId>();
 export const parseFileRef = idParser<FileRef>();

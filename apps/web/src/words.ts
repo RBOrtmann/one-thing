@@ -1,4 +1,4 @@
-import { uploadLimit, type ErrorCode, type ObjectiveView } from "@one-thing/api/contract";
+import { uploadLimit, type ErrorCode, type ObjectiveView, type TrackStep } from "@one-thing/api/contract";
 
 const format = (date: string, options: Intl.DateTimeFormatOptions): string =>
   new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...options }).format(new Date(`${date}T00:00:00Z`));
@@ -15,6 +15,11 @@ export function weekNumber(id: string): number {
   return Number(id.slice(-2));
 }
 
+/** "January 6". */
+export function dayName(date: string): string {
+  return format(date, { month: "long", day: "numeric" });
+}
+
 export function monthName(month: string): string {
   return format(`${month}-01`, { month: "long" });
 }
@@ -25,6 +30,19 @@ export function kindName(kind: ObjectiveView["kind"]): string {
       return "Ableton";
     case "release_setup":
       return "Release setup";
+    case "publish":
+      return "Publish";
+  }
+}
+
+export function stepName(step: TrackStep): string {
+  switch (step) {
+    case "arrange":
+      return "Arrange";
+    case "mix":
+      return "Mix";
+    case "master":
+      return "Master";
     case "publish":
       return "Publish";
   }
@@ -113,7 +131,9 @@ export function errorText(error: ErrorCode | "unreachable"): string {
     case "title_required":
       return "Write a title first.";
     case "title_too_long":
-      return "Keep the title to 200 characters or fewer.";
+      return "That title is too long. Shorten it.";
+    case "track_unknown":
+      return "That track is no longer waiting to be finished. Reload the page.";
     case "upload_unknown":
       return "One of the files is no longer waiting to be used. Remove it and add it again.";
     case "week_closed":

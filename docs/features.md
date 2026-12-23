@@ -1,6 +1,6 @@
 # Features
 
-> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen, uploading proof, completing an objective, and history with playback are built, and work on one computer. The roadmap screen, reminders, Dropbox and opening the app on the iPhone are still planned.
+> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen, following a track, the release status, uploading proof, completing an objective, and history with playback are built, and work on one computer. The roadmap screen, reminders, Dropbox and opening the app on the iPhone are still planned.
 
 ## The weekly loop
 
@@ -53,6 +53,39 @@ The kind of week is settled by the weeks before it, so it never changes partway 
 
 Tests: [the minimum](../packages/domain/test/ableton-minimum.test.ts), [week boundaries](../packages/domain/test/calendar.test.ts), [winning and missing a week](../packages/domain/test/week.test.ts).
 
+## The current track
+
+Winning weeks isn't the same as releasing music, so I name the track I'm finishing. Its next step is then on every menu that allows it until the track is out.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Current: Named, from the step it has reached
+    Current --> SetAside: Another becomes current, or set aside
+    SetAside --> Current: Picked up where it was
+    Current --> Released: Published, with a public link
+    Released --> [*]
+```
+
+- The steps are arrange, mix, master and publish. A track can start at any of them, so an old project can start at mix.
+- Only one track is current. The steps of tracks that were set aside aren't offered, and can't be swapped in.
+- Naming or changing a track updates this week's menu at once. Its step replaces the previous track's step or the same work from the roadmap. Otherwise it joins the menu if there is room, or replaces an objective if there isn't. A step completed this week stays.
+- **The roadmap moves too.** A step of an original also finishes the matching step in the current roadmap stage, and any earlier matching ones. "Publish" finishes "Publish the short original on SoundCloud", for example. The open objective lists what else it finishes. A remix or bootleg finishes nothing on the roadmap. The streaming release still asks for "Start a new original" first, because that one is about using sounds I may release.
+- Publishing isn't Ableton work, so in an Ableton-only week the menu leaves it out, and it waits for the next week that allows it.
+- Renaming a track rewords its remaining steps, except any I have reworded myself.
+
+Tests: [steps and the menu](../packages/domain/test/track.test.ts), [starting, finishing and choosing](../packages/adapters/test/track.test.ts), [on the screen](../tests/e2e/track.spec.ts).
+
+## Releases
+
+Beside the Ableton count, the weekly screen shows:
+
+- **This month's SoundCloud post:** whether a publish objective was completed with a `soundcloud.com` link. It counts in the month its week belongs to, like an Ableton week. The starting target is one a month.
+- **The last release:** its track's title, the day it was recorded, and its link, on whatever site it is.
+
+Completing a publish objective is what counts. A link that proves a setup task doesn't. The target of one streaming release a quarter isn't tracked yet.
+
+Tests: [releases](../packages/domain/test/track.test.ts).
+
 ## Menu
 
 | Always included | When |
@@ -65,8 +98,8 @@ One objective can fill two roles, such as a tiny Ableton objective. Any item can
 
 The proposed menu has four items when it can:
 
-1. An Ableton objective that isn't tied to a stage, usually a repeatable one
-2. The next one-time step in the current roadmap stage, or another Ableton objective
+1. The current track's next step. Without one, an Ableton objective that isn't tied to a stage, usually a repeatable one
+2. The next one-time step in the current roadmap stage that the current track won't finish, or another Ableton objective
 3. A tiny objective, from Ableton if possible
 4. A setup objective, from the earliest stage that has one. Optional ones take turns with it
 
@@ -78,7 +111,7 @@ Tests: [menus](../packages/domain/test/menu.test.ts), [the weekly screen](../tes
 
 ## Starter roadmap
 
-The first start loads the five stages and the repeatable objectives from `SPEC.md`. The artist name, SoundCloud profile and Gmail account are loaded as done, without crediting a week. Loading happens once, so later edits are kept. A roadmap loaded before the SoundCloud stage moved to the front keeps its old order for now.
+The first start loads the five stages and the repeatable objectives from `SPEC.md`. The artist name, SoundCloud profile and Gmail account are loaded as done, without crediting a week. Loading happens once, so later edits are kept. When the app starts, a roadmap loaded before the SoundCloud stage moved to the front is put in the new order. Its titles, progress and history stay as they are.
 
 Publishing something small on SoundCloud is the first stage, ahead of the setup tasks, because the profile already exists and a first post needs none of them. Finishing one objective a week, and always taking the roadmap step, gets the first post out in the second week. An Ableton-only week can delay it, because posting isn't an Ableton objective.
 
@@ -125,6 +158,7 @@ History lists every week, newest first, with what was completed and its proof. T
 - A week with nothing in it says "Nothing this week". A week with only setup tasks that couldn't win it says "not won" next to its dates.
 - Sounds play in place, one at a time. Tapping or dragging along the waveform, or pressing the arrow keys, moves through the sound. An arrow key moves 5 seconds. Scrolling the page with a thumb that starts on a waveform doesn't.
 - Several sounds from one session are listed together, and each one plays.
+- Once a track has a completed step, its name appears above the weeks. Choosing it shows only that track, from its first step to its last, and can play every version in order. Starting any other sound stops the sequence.
 - The player at the bottom keeps the current sound within reach while scrolling. It stops when I leave the page.
 - A ZIP lists its contents and can be downloaded. Images are shown, and PDFs and links open.
 - The waveform is measured in the browser when the file is uploaded. A sound it can't measure still plays, over a flat line.
@@ -151,4 +185,5 @@ Through the [Claude connector](claude-connector.md), Claude can describe the wee
 | See this week, history and roadmap | Yes | Yes |
 | Play audio and view proof | Yes | Yes |
 | Attach proof and complete objectives | Yes | No |
+| Name, change or rename a track | Yes | No |
 | Edit the menu and roadmap | Yes | No |

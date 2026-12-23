@@ -1,14 +1,14 @@
-import { FileRefText, ObjectiveIdText } from "@one-thing/adapters";
+import { FileRefText, ObjectiveIdText, TrackIdText } from "@one-thing/adapters";
 import {
-  completeWithProof, contentTypeOf, findFile, getHistory, getSwapOptions, getThisWeek, isFileProof, renameObjective,
-  swapObjective, uploadFile, uploadLimit, type Bytes, type FileProof, type HistoryWeek, type Objective, type ObjectiveId,
-  type OwnerId, type Proof, type ProofDependencies, type ThisWeek,
+  chooseTrack, completeWithProof, contentTypeOf, findFile, getHistory, getSwapOptions, getThisWeek, isFileProof, renameObjective,
+  renameTrack, startTrack, swapObjective, uploadFile, uploadLimit, type Bytes, type FileProof, type HistoryWeek, type Objective, type ObjectiveId,
+  type OwnerId, type Proof, type ProofDependencies, type ThisWeek, type TrackDependencies, type TrackProgress,
 } from "@one-thing/domain";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import {
-  CompleteInput, RenameInput, SwapInput, type ErrorCode, type FileView, type HistoryView, type ObjectiveView, type ProofView,
-  type ThisWeekView,
+  ChooseTrackInput, CompleteInput, RenameInput, StartTrackInput, SwapInput, type ErrorCode, type FileView, type HistoryView, type ObjectiveView, type ProofView,
+  type ThisWeekView, type TrackView,
 } from "./contract.ts";
 import { parseRange } from "./range.ts";
 
@@ -18,7 +18,7 @@ export type Identity = (request: Request) => Promise<OwnerId | null>;
 type Env = { Variables: { owner: OwnerId } };
 
 /** The API. It turns requests into use cases and results into answers, and holds no rules of its own. */
-export function createApi(deps: ProofDependencies, identity: Identity): Hono<Env> {
+export function createApi(deps: ProofDependencies & TrackDependencies, identity: Identity): Hono<Env> {
   const api = new Hono<Env>();
 
   api.use(async (context, next) => {
@@ -55,6 +55,28 @@ export function createApi(deps: ProofDependencies, identity: Identity): Hono<Env
     const input = RenameInput.safeParse(await body(context));
     if (id === null || !input.success) return refuse(context, "invalid_request");
     const result = await renameObjective(deps, context.get("owner"), id, input.data.title);
+    return result.ok ? context.json({ done: true }) : refuse(context, result.error.code);
+  });
+
+  api.post("/tracks", async (context) => {
+    const input = StartTrackInput.safeParse(await body(context));
+    if (!input.success) return refuse(context, "invalid_request");
+    const result = await startTrack(deps, context.get("owner"), input.data);
+    return result.ok ? context.json({ done: true }) : refuse(context, result.error.code);
+  });
+
+  api.put("/tracks/current", async (context) => {
+    const input = ChooseTrackInput.pipe(z.object({ id: TrackIdText.nullable() })).safeParse(await body(context));
+    if (!input.success) return refuse(context, "invalid_request");
+    const result = await chooseTrack(deps, context.get("owner"), input.data.id);
+    return result.ok ? context.json({ done: true }) : refuse(context, result.error.code);
+  });
+
+  api.patch("/tracks/:id", async (context) => {
+    const id = TrackIdText.safeParse(context.req.param("id"));
+    const input = RenameInput.safeParse(await body(context));
+    if (!id.success || !input.success) return refuse(context, "invalid_request");
+    const result = await renameTrack(deps, context.get("owner"), id.data, input.data.title);
     return result.ok ? context.json({ done: true }) : refuse(context, result.error.code);
   });
 
@@ -180,6 +202,7 @@ function statusFor(error: ErrorCode): 400 | 401 | 404 | 409 | 413 | 500 {
       return 401;
     case "not_found":
     case "objective_unknown":
+    case "track_unknown":
       return 404;
     case "file_too_large":
       return 413;
@@ -212,8 +235,13 @@ function objectiveId(text: string): ObjectiveId | null {
   return result.success ? result.data : null;
 }
 
-function objectiveView({ id, title, kind, size, acceptedProofs }: Objective): ObjectiveView {
-  return { id, title, kind, size, acceptedProofs: [...acceptedProofs] };
+function objectiveView({ id, title, kind, size, acceptedProofs, trackStep }: Objective): ObjectiveView {
+  return { id, title, kind, size, acceptedProofs: [...acceptedProofs], step: trackStep };
+}
+
+function trackView({ track, steps }: TrackProgress): TrackView {
+  const { id, title, kind, status } = track;
+  return { id, title, kind, isCurrent: status === "current", steps: steps.map(({ step, done }) => ({ step, done })) };
 }
 
 function fileView(proof: FileProof): FileView {
@@ -240,22 +268,30 @@ function historyView(weeks: readonly HistoryWeek[]): HistoryView {
       status: week.status,
       monday: days.monday,
       sunday: days.sunday,
-      completions: completions.map(({ id, objectiveId, title, kind, note, proofs }) => ({
+      completions: completions.map(({ completion: { id, objectiveId, title, kind, note, proofs }, step }) => ({
         id, objectiveId, title, kind, note, proofs: proofs.map(proofView),
+        track: step === null ? null : { id: step.track.id, title: step.track.title, step: step.step },
       })),
     })),
   };
 }
 
-function thisWeekView({ week, days, standing, menu, onTheSide, year }: ThisWeek): ThisWeekView {
+function thisWeekView({ week, days, standing, menu, onTheSide, tracks, releases, year }: ThisWeek): ThisWeekView {
   return {
     id: week.id,
     status: week.status,
     monday: days.monday,
     sunday: days.sunday,
     ableton: standing,
-    menu: menu.map((item) => ({ ...objectiveView(item.objective), title: item.title, completed: item.completed })),
+    menu: menu.map((item) => ({
+      ...objectiveView(item.objective),
+      title: item.title,
+      completed: item.completed,
+      alsoFinishes: item.alsoFinishes.map((each) => each.title),
+    })),
     onTheSide: onTheSide.map(objectiveView),
+    tracks: tracks.map(trackView),
+    releases,
     year: { year: year.year, weeks: year.weeks.map(({ id, status }) => ({ id, status })) },
   };
 }

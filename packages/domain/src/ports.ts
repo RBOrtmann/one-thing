@@ -1,6 +1,7 @@
 import type { OwnerId } from "./ids.ts";
 import type { Milestone, Objective } from "./objective.ts";
 import type { FileProof } from "./proof.ts";
+import type { Track } from "./track.ts";
 import type { Completion, Week } from "./week.ts";
 
 export interface Clock {
@@ -22,6 +23,8 @@ export type Records = Roadmap & {
   readonly weeks: readonly Week[];
   /** In the order they were completed. */
   readonly completions: readonly Completion[];
+  /** In the order they were started. */
+  readonly tracks: readonly Track[];
   /** Uploaded files that aren't part of a completion yet. */
   readonly uploads: readonly FileProof[];
 };
@@ -30,6 +33,8 @@ export type Records = Roadmap & {
 export type Changes = {
   readonly weeks?: readonly Week[];
   readonly objectives?: readonly Objective[];
+  /** Saved in this order, so set one track aside before making another current. */
+  readonly tracks?: readonly Track[];
   readonly completion?: Completion;
   readonly upload?: FileProof;
 };

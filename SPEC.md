@@ -15,6 +15,14 @@ Each week offers a short menu of objectives. Completing **one**, with proof, win
 - If the minimum is already out of reach, keep offering Ableton objectives and let any objective win the week. Show the month plainly as short. Nothing carries over.
 - Working on this app never counts as an objective.
 
+**One track at a time:** I name the track I'm finishing, and the menu offers its next step until it is out: arrange, mix, master, publish. Winning weeks with new ideas is fine, but finishing is what gets music released.
+
+- A track starts at the step it has reached, so an unfinished project can start at mix.
+- Only one track is current. Others can be set aside and picked up again where they were.
+- Publishing needs a public link, and marks the track as released.
+- A step of an original also finishes the matching roadmap step in the current stage, such as "Make a short original". The objective says so before I complete it. A remix or bootleg never does.
+- Publishing isn't done in Ableton, so it waits while a week is Ableton-only.
+
 ## User
 
 Just me for now. No sign-up, billing or multi-user UI in v1. Keep the boundaries clean enough to add them later.
@@ -31,7 +39,7 @@ One responsive web app serves both. It is installed to the Mac Dock and the iPho
 ## Core flow
 
 1. On Monday the app proposes a menu of 3 to 5 objectives. I can swap or edit any of them. An edit changes the objective everywhere, and objectives already completed keep the wording they had.
-2. The menu always has at least one **Ableton** objective, one **release setup** objective while any remain (except in Ableton-only weeks), and one **tiny** objective that takes 20 minutes or less.
+2. The menu always has at least one **Ableton** objective, one **release setup** objective while any remain (except in Ableton-only weeks), and one **tiny** objective that takes 20 minutes or less. With a current track, its next step takes the place of an anytime Ableton objective.
 3. On the Mac, I attach proof in one of two ways, and can add a note:
    - **Pick from Dropbox**, for renders that are already there
    - **Upload from the Mac**, for a ZIP or several audio files at once, such as the sounds from a sound design session
@@ -66,6 +74,7 @@ A missed week is shown plainly and carries no penalty. The next week starts fres
 
 - **Milestone**: a roadmap stage, with an order and a status
 - **Objective**: title, kind (`ableton`, `release_setup`, `publish`), size (`tiny`, `normal`), accepted proof types, whether it counts toward the Ableton minimum, repeatable or one-time, optional milestone, optional prerequisites
+- **Track**: title, kind (`original`, `remix`) and status (`current`, `set_aside`, `released`). Its remaining steps are one-time objectives
 - **Week**: ISO week in my time zone, its menu, and a status (`open`, `won`, `missed`)
 - **Completion**: objective, week, timestamp, note, one or more proofs
 - **Proof**: type, file reference, size, original file name
@@ -116,9 +125,9 @@ Mockups, colors and type are in [docs/design.md](docs/design.md).
 
 **Feel:** a set of cut-paper prints pinned to warm paper, not a productivity dashboard. Each objective is a flat colored print with one drawing. Heavy, tight type, and orange for whatever is won.
 
-- **This week** is the home screen. It answers one question: what is my one thing? The menu is a row of prints, with the Ableton count beside it. Opening one turns the whole window its color.
+- **This week** is the home screen. It answers one question: what is my one thing? The menu is a row of prints, with the Ableton count beside it. Opening one turns the whole window its color. The current track and its steps sit above the menu, and the last release and this month's SoundCloud post sit with the Ableton count.
 - **Winning a week** gets one satisfying moment, then gets out of the way.
-- **History** is a timeline of weeks. Audio proof shows a waveform and plays in place, so it becomes a record of my sound improving.
+- **History** is a timeline of weeks. Audio proof shows a waveform and plays in place, so it becomes a record of my sound improving. Choosing a track shows only its versions, and plays them in order.
 - **Roadmap** shows the current stage in full and later stages collapsed.
 - On the phone, the player stays reachable with a thumb while browsing.
 - Meet WCAG AA contrast, support the keyboard, and respect reduced motion.
@@ -196,6 +205,7 @@ App Store release, accounts, social features, AI feedback on tracks, phone uploa
 ## Done when
 
 - [ ] Domain tests cover: one eligible completion wins a week, the two-Ableton-weeks minimum including four-week and five-week months, Ableton-only menus and the out-of-reach case, no completion without accepted proof, a missed week does not affect the next one, week boundaries across daylight saving changes and New Year
+- [ ] Domain tests cover: a track's steps in order, only the current track on the menu, which roadmap steps it finishes, and which links count as a SoundCloud post this month
 - [ ] An automated check fails if the domain package imports an adapter or framework
 - [ ] A Playwright test uploads an MP3 on a desktop viewport, completes an objective, then plays it on an iPhone-sized viewport
 - [ ] The phone view offers no upload, edit or complete actions

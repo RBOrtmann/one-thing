@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** planned, except the checks, the domain rules, the use cases for the current week, proof and history, the local SQLite repository and file storage, and the API and web app that run on one computer. Update this page in the same pull request as any change to the structure.
+> **Status:** planned, except the checks, the domain rules, the use cases for the current week, tracks, proof and history, the local SQLite repository and file storage, and the API and web app that run on one computer. Update this page in the same pull request as any change to the structure.
 
 ## Overview
 
@@ -51,6 +51,7 @@ A use case reads everything for one owner at once, together with a version numbe
 ```mermaid
 erDiagram
     MILESTONE |o--o{ OBJECTIVE : groups
+    TRACK |o--o{ OBJECTIVE : "is finished by"
     WEEK ||--|{ MENU_ITEM : offers
     OBJECTIVE ||--o{ MENU_ITEM : "appears as"
     WEEK ||--o{ COMPLETION : records
@@ -74,6 +75,12 @@ erDiagram
         bool optional
         int position
         string acceptedProofs
+        string trackStep "arrange, mix, master, publish"
+    }
+    TRACK {
+        string title
+        string kind "original, remix"
+        string status "current, set_aside, released"
     }
     WEEK {
         string isoWeek
@@ -104,6 +111,8 @@ erDiagram
 ```
 
 An upload is a file that has been stored and checked, and is waiting to be used. Completing an objective with it turns it into proof. The server remembers what it found, so the browser only sends back the file's ID. Uploads that are never used stay on disk for now.
+
+A track's remaining steps are ordinary one-time objectives, so the menu, swaps, proof and history treat them like any other. A roadmap objective has a `trackStep` but no track when a track's step can finish it. The database allows one current track for each owner. Which steps are done, the last release and this month's SoundCloud post are worked out from objectives and completions, not stored.
 
 A milestone's status (done, current or later) is worked out from its objectives instead of being stored, so the two can't disagree. In SQLite, a week's menu, everything it has offered and a completion's proofs are stored as JSON lists inside their own row, because they are always read and written together. Each row is checked with Zod before it becomes a domain object. Every record also has an `ownerId`, so support for more users would not need a redesign.
 

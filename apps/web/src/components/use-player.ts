@@ -15,12 +15,15 @@ export type Player = {
   readonly toggle: (track: Track) => void;
   /** Moves to a share of the track, from 0 to 1, and starts it if it wasn't the current one. */
   readonly seek: (track: Track, share: number) => void;
+  /** Plays several, one after another. Starting any other sound ends it. */
+  readonly playAll: (tracks: readonly Track[]) => void;
 };
 
 /** One audio element for the whole page, so only one sound plays at a time. */
 export function usePlayer(): Player {
   const [current, setCurrent] = useState<Playing | null>(null);
   const element = useRef<HTMLAudioElement | null>(null);
+  const upNext = useRef<readonly Track[]>([]);
   /** Where to start once the browser knows how long the track is. */
   const startAt = useRef<number | null>(null);
 
@@ -65,10 +68,29 @@ export function usePlayer(): Player {
     const audio = element.current;
     if (audio === null) return;
     startAt.current = share;
+    upNext.current = [];
     setCurrent({ track, status: "paused", position: 0, length: null });
     audio.src = `/api/files/${encodeURIComponent(track.file)}`;
     play(audio);
   }, []);
+
+  const playAll = useCallback((tracks: readonly Track[]) => {
+    const [first, ...others] = tracks;
+    if (first === undefined) return;
+    start(first, null);
+    upNext.current = others;
+  }, [start]);
+  useEffect(() => {
+    const audio = element.current;
+    if (audio === null) return;
+    const playNext = () => {
+      playAll(upNext.current);
+    };
+    audio.addEventListener("ended", playNext);
+    return () => {
+      audio.removeEventListener("ended", playNext);
+    };
+  }, [playAll]);
 
   const toggle = (track: Track) => {
     const audio = element.current;
@@ -86,7 +108,7 @@ export function usePlayer(): Player {
     else audio.currentTime = share * current.length;
   };
 
-  return { current, toggle, seek };
+  return { current, toggle, seek, playAll };
 }
 
 /** Browsers reject this when a sound is stopped before it starts, or can't be played. The events above cover both. */

@@ -1,16 +1,18 @@
-import type { CompletionView, HistoryView } from "@one-thing/api/contract";
+import { trackSteps, type CompletionView, type HistoryView } from "@one-thing/api/contract";
 import { useCallback, useEffect, useState } from "react";
 import { api, type Answer } from "../api.ts";
 import { printFor } from "../prints.ts";
 import { kindName, weekRange } from "../words.ts";
+import { Button } from "./button.tsx";
 import { LoadFailed } from "./load-failed.tsx";
 import { PlayerBar } from "./player-bar.tsx";
 import { ProofList } from "./proof.tsx";
 import { Sleeve } from "./sleeve.tsx";
-import { usePlayer, type Player } from "./use-player.ts";
+import { usePlayer, type Player, type Track } from "./use-player.ts";
 
 export function HistoryPage() {
   const [answer, setAnswer] = useState<Answer<HistoryView> | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
   const player = usePlayer();
   const load = useCallback(async () => {
     setAnswer(await api.history());
@@ -22,17 +24,43 @@ export function HistoryPage() {
   if (answer === null) return null;
   if (!answer.ok) return <LoadFailed error={answer.error} retry={load} />;
   const { weeks } = answer.value;
+  const tracks = new Map(
+    weeks.flatMap((week) => week.completions.flatMap(({ track }) => (track === null ? [] : [[track.id, track.title] as const]))),
+  );
+  const latestYear = yearOf(weeks[0]);
   return (
     <main className={`mt-5 ${player.current === null ? "" : "pb-24"}`}>
       <h1 className="headline mb-9 text-[clamp(50px,7.4vw,96px)]">History</h1>
       {weeks.length === 0 ? (
         <p className="text-muted">Complete an objective, and it shows up here with its proof.</p>
       ) : (
-        <ol aria-label="Weeks" className="grid gap-14">
-          {weeks.map((week) => (
-            <Week key={week.id} week={week} latestYear={yearOf(weeks[0] ?? week)} player={player} />
-          ))}
-        </ol>
+        <>
+          {tracks.size > 0 && (
+            <div role="group" aria-label="Show" className="mb-9 flex flex-wrap gap-3">
+              {[[null, "Every week"] as const, ...tracks].map(([id, name]) => (
+                <Button
+                  key={id}
+                  aria-pressed={id === chosen}
+                  look={id === chosen ? "main" : "plain"}
+                  onClick={() => {
+                    setChosen(id);
+                  }}
+                >
+                  {name}
+                </Button>
+              ))}
+            </div>
+          )}
+          {chosen === null ? (
+            <ol aria-label="Weeks" className="grid gap-14">
+              {weeks.map((week) => (
+                <Week key={week.id} week={week} latestYear={latestYear} player={player} />
+              ))}
+            </ol>
+          ) : (
+            <TrackVersions weeks={weeks} id={chosen} latestYear={latestYear} player={player} />
+          )}
+        </>
       )}
       <PlayerBar player={player} />
     </main>
@@ -42,13 +70,61 @@ export function HistoryPage() {
 type WeekView = HistoryView["weeks"][number];
 
 /** The year a week ends in, because that is the date the year is written after. */
-const yearOf = (week: WeekView): string => week.sunday.slice(0, 4);
+const yearOf = (week: WeekView | undefined): string => week?.sunday.slice(0, 4) ?? "";
+
+/** The dates of a week, with the year when it isn't the latest one. */
+function datesOf(week: WeekView, latestYear: string): string {
+  const year = yearOf(week);
+  return weekRange(week.monday, week.sunday) + (year === latestYear ? "" : `, ${year}`);
+}
+
+type VersionsProps = {
+  readonly weeks: readonly WeekView[];
+  readonly id: string;
+  readonly latestYear: string;
+  readonly player: Player;
+};
+
+/** What was made for one track, from its first step to its last, so I can hear it improve. */
+function TrackVersions({ weeks, id, latestYear, player }: VersionsProps) {
+  const versions = weeks
+    .flatMap((week) =>
+      week.completions.flatMap((completion) =>
+        completion.track?.id === id ? [{ completion, step: completion.track.step, week: datesOf(week, latestYear) }] : [],
+      ),
+    )
+    .toSorted((a, b) => trackSteps.indexOf(a.step) - trackSteps.indexOf(b.step));
+  const sounds = versions.flatMap(({ completion, week }) =>
+    completion.proofs.flatMap((proof): Track[] => (proof.type === "audio" ? [{ file: proof.file, name: proof.name, week }] : [])),
+  );
+  return (
+    <>
+      {sounds.length > 1 && (
+        <Button
+          className="mb-9"
+          onClick={() => {
+            player.playAll(sounds);
+          }}
+        >
+          Play every version in order
+        </Button>
+      )}
+      <ol aria-label="Versions" className="grid gap-14">
+        {versions.map(({ completion, week }) => (
+          <li key={completion.id}>
+            <h2 className="mb-4 text-muted">{week}</h2>
+            <Completion completion={completion} week={week} player={player} />
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
 
 type WeekProps = { readonly week: WeekView; readonly latestYear: string; readonly player: Player };
 
 function Week({ week, latestYear, player }: WeekProps) {
-  const year = yearOf(week);
-  const range = weekRange(week.monday, week.sunday) + (year === latestYear ? "" : `, ${year}`);
+  const range = datesOf(week, latestYear);
   return (
     <li>
       <h2 className="mb-4 text-muted">
@@ -93,7 +169,7 @@ function Completion({ completion, week, player }: CompletionProps) {
   return (
     <section aria-label={completion.title} className={row}>
       <Sleeve
-        print={printFor({ id: completion.objectiveId, kind: completion.kind })}
+        print={printFor({ id: completion.objectiveId, kind: completion.kind, step: completion.track?.step ?? null })}
         hasRecord={sounds.length > 0}
         isPlaying={current?.status === "playing" && sounds.includes(current.track.file)}
       />

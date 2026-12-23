@@ -54,6 +54,19 @@ test("renames an objective", async () => {
   expect(JSON.stringify(await (await api.request("/this-week")).json())).toContain("Start a 16-bar idea");
 });
 
+test("starts, renames and sets aside a track", async () => {
+  const tracks = async () => ThisWeekView.parse(await (await api.request("/this-week")).json()).tracks;
+  const started = await api.request("/tracks", send("POST", { title: "Loop 3", kind: "original", from: "mix" }));
+  expect(started.status).toBe(200);
+  const [track] = await tracks();
+  expect(track).toMatchObject({ title: "Loop 3", isCurrent: true, steps: [{ step: "arrange", done: true }, { step: "mix", done: false }, {}, {}] });
+  expect((await api.request(`/tracks/${track?.id ?? ""}`, send("PATCH", { title: "Night Drive" }))).status).toBe(200);
+  expect((await api.request("/tracks/current", send("PUT", { id: null }))).status).toBe(200);
+  expect(await tracks()).toMatchObject([{ title: "Night Drive", isCurrent: false }]);
+  expect((await api.request("/tracks/current", send("PUT", { id: track?.id }))).status).toBe(200);
+  expect(await tracks()).toMatchObject([{ isCurrent: true }]);
+});
+
 describe("refuses", () => {
   test("anyone it doesn't know, on every route", async () => {
     const closed = createApi(deps, () => Promise.resolve(null));
@@ -71,6 +84,16 @@ describe("refuses", () => {
     ["a body another website could send", send("POST", { replaced: "new-idea", replacement: "mix-pass" }, "text/plain")],
   ])("%s", async (_name, request) => {
     expect(await refusal(await api.request("/menu/swap", request))).toEqual([400, "invalid_request"]);
+  });
+
+  test("a track it can't use", async () => {
+    const begin = (body: unknown) => api.request("/tracks", send("POST", body));
+    expect(await refusal(await begin({ title: " ", kind: "original", from: "mix" }))).toEqual([400, "title_required"]);
+    expect(await refusal(await begin({ title: "A", kind: "cover", from: "mix" }))).toEqual([400, "invalid_request"]);
+    expect(await refusal(await begin({ title: "A", kind: "remix", from: "sleep" }))).toEqual([400, "invalid_request"]);
+    expect(await refusal(await api.request("/tracks/current", send("PUT", { id: "nope" })))).toEqual([404, "track_unknown"]);
+    expect(await refusal(await api.request("/tracks/current", send("PUT", {})))).toEqual([400, "invalid_request"]);
+    expect(await refusal(await api.request("/tracks/nope", send("PATCH", { title: "A" })))).toEqual([404, "track_unknown"]);
   });
 
   test("a swap that breaks the menu rules", async () => {

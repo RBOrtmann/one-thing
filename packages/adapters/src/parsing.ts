@@ -1,5 +1,5 @@
 import {
-  parseCompletionId, parseFileRef, parseMilestoneId, parseObjectiveId, parseOwnerId, parseTimeZone, parseWebLink,
+  parseCompletionId, parseFileRef, parseMilestoneId, parseObjectiveId, parseOwnerId, parseTimeZone, parseTrackId, parseWebLink,
   parseWeekId, type Result,
 } from "@one-thing/domain";
 import { z } from "zod";
@@ -17,6 +17,7 @@ function checked<T>(parse: (input: string) => Result<T, { readonly code: string 
 export const OwnerIdText = checked(parseOwnerId);
 export const MilestoneIdText = checked(parseMilestoneId);
 export const ObjectiveIdText = checked(parseObjectiveId);
+export const TrackIdText = checked(parseTrackId);
 export const CompletionIdText = checked(parseCompletionId);
 export const FileRefText = checked(parseFileRef);
 export const WeekIdText = checked(parseWeekId);

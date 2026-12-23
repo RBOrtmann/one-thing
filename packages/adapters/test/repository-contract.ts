@@ -1,6 +1,6 @@
 import {
-  parseCompletionId, parseFileRef, parseOwnerId, parseWebLink, parseWeekId, type Completion, type FileProof, type Objective, type Repository,
-  type Result, type Week,
+  parseCompletionId, parseFileRef, parseObjectiveId, parseOwnerId, parseTrackId, parseWebLink, parseWeekId, type Completion, type FileProof, type Objective, type Repository,
+  type Result, type Track, type Week,
 } from "@one-thing/domain";
 import { beforeEach, describe, expect, test } from "vitest";
 import { seedRoadmap } from "../src/index.ts";
@@ -51,6 +51,9 @@ const completion = (id: string, completedAt = "2027-01-06T20:00:00.123Z"): Compl
     { type: "note", text: "Went with the second one" },
   ],
 });
+const track = (id: string, status: Track["status"]): Track => ({
+  id: must(parseTrackId(id)), ownerId: owner, title: `Track ${id}`, kind: "original", status,
+});
 const done: Objective = { ...distributor, progress: "done" };
 
 /** Every Repository adapter must pass these. */
@@ -70,7 +73,7 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
         milestones: roadmap.milestones.toReversed(),
         objectives: roadmap.objectives.toReversed(),
       });
-      expect(await other.read(owner)).toEqual({ ...roadmap, version, weeks: [], completions: [], uploads: [] });
+      expect(await other.read(owner)).toEqual({ ...roadmap, version, weeks: [], completions: [], tracks: [], uploads: [] });
     });
 
     test("adds a roadmap once, so a restart doesn't undo edits", async () => {
@@ -82,7 +85,7 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
 
     test("keeps owners apart", async () => {
       await repository.save(owner, version, { weeks: [week] });
-      expect(await repository.read(stranger)).toMatchObject({ milestones: [], objectives: [], weeks: [], completions: [], uploads: [] });
+      expect(await repository.read(stranger)).toMatchObject({ milestones: [], objectives: [], weeks: [], completions: [], tracks: [], uploads: [] });
       const theirs = { ...idea, ownerId: stranger, title: "Theirs" };
       await repository.addRoadmap(stranger, { milestones: [], objectives: [theirs] });
       expect((await repository.read(stranger)).objectives).toEqual([theirs]);
@@ -105,6 +108,22 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
       expect((await repository.read(owner)).uploads).toEqual([used, other]);
       await repository.save(owner, version + 2, { weeks: [won], completion: completion("c1") });
       expect((await repository.read(owner)).uploads).toEqual([other]);
+    });
+
+    test("saves tracks and their steps, in the order they were started", async () => {
+      const step: Objective = { ...bounce, id: must(parseObjectiveId("step")), position: 99, trackId: track("b", "current").id, trackStep: "mix" };
+      await repository.save(owner, version, { tracks: [track("b", "current")], objectives: [step] });
+      await repository.save(owner, version + 1, { tracks: [track("b", "set_aside"), track("a", "current")] });
+      const saved = await repository.read(owner);
+      expect(saved.tracks).toEqual([track("b", "set_aside"), track("a", "current")]);
+      expect(saved.objectives.at(-1)).toEqual(step);
+      expect((await repository.read(stranger)).tracks).toEqual([]);
+    });
+
+    test("refuses a second current track", async () => {
+      await repository.save(owner, version, { tracks: [track("a", "current")] });
+      await expect(repository.save(owner, version + 1, { tracks: [track("b", "current")] })).rejects.toThrow();
+      expect((await repository.read(owner)).tracks).toEqual([track("a", "current")]);
     });
 
     test("replaces a week's status, menu and what it offered", async () => {

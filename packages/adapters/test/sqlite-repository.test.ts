@@ -25,6 +25,44 @@ test("keeps the data after closing and opening the file again", async () => {
   second.close();
 });
 
+/** Takes a database back to version 2, with the roadmap in the order it had then. */
+function makeOld(path: string): void {
+  const db = new DatabaseSync(path);
+  const setup = `'artist-name', 'soundcloud-profile', 'artist-email', 'check-spotify-names', 'search-name', 'claim-handles',
+    'compare-distributors', 'create-distributor-account', 'save-covers', 'pick-colors', 'text-logo', 'texture-photos',
+    'make-profile-images', 'shortlist-designers'`;
+  db.exec(`
+    DROP TABLE tracks;
+    ALTER TABLE objectives DROP COLUMN track_id;
+    ALTER TABLE objectives DROP COLUMN track_step;
+    UPDATE milestones SET position = 1 WHERE id = 'become-releasable';
+    UPDATE milestones SET position = 2 WHERE id = 'publish-on-soundcloud';
+    UPDATE objectives SET position = position - 2 WHERE id IN (${setup});
+    UPDATE objectives SET position = 15, milestone_id = 'publish-on-soundcloud' WHERE id = 'refresh-soundcloud';
+    UPDATE objectives SET position = 16 WHERE id = 'short-original';
+    UPDATE objectives SET position = 17 WHERE id = 'publish-short-original';
+    UPDATE objectives SET title = 'Mine', progress = 'done' WHERE id = 'check-spotify-names';
+    PRAGMA user_version = 2;
+  `);
+  db.close();
+}
+
+test("moves the SoundCloud release to the front of a roadmap from before, and keeps what I changed", async () => {
+  const path = join(folder, "old.sqlite");
+  const fresh = new SqliteRepository(path);
+  await fresh.addRoadmap(owner, seedRoadmap(owner));
+  fresh.close();
+  makeOld(path);
+  const upgraded = new SqliteRepository(path);
+  const { milestones, objectives } = await upgraded.read(owner);
+  upgraded.close();
+  const seed = seedRoadmap(owner);
+  expect(milestones).toEqual(seed.milestones);
+  expect(objectives).toEqual(
+    seed.objectives.map((each) => (each.id === "check-spotify-names" ? { ...each, title: "Mine", progress: "done" } : each)),
+  );
+});
+
 test("refuses a row that breaks the rules instead of passing it on", async () => {
   const path = join(folder, "damaged.sqlite");
   const repository = new SqliteRepository(path);

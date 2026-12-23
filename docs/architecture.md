@@ -142,4 +142,4 @@ packages/adapters/ Implementations of the ports
 docs/              Documentation
 ```
 
-`npm run lint` fails if `packages/domain` imports anything but its own files, and [`tests/boundary.test.ts`](../tests/boundary.test.ts) proves that it does.
+`npm run lint` fails if `packages/domain` imports anything from outside its own folder, which is kept flat, and [`tests/boundary.test.ts`](../tests/boundary.test.ts) proves that it does.

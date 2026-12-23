@@ -20,27 +20,31 @@ export default defineConfig(
       "@typescript-eslint/no-unsafe-type-assertion": "error",
       "@typescript-eslint/strict-boolean-expressions": "error",
       "@typescript-eslint/consistent-type-definitions": "off",
-      "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
+      "@typescript-eslint/restrict-template-expressions": [
+        "error",
+        { allowNumber: true, allowAny: false, allowBoolean: false, allowNever: false, allowNullish: false, allowRegExp: false },
+      ],
     },
   },
   {
     // The domain holds the rules and knows nothing about the outside. Its source may import only its
-    // own files, so any package, Node module or adapter is an error. tests/boundary.test.ts proves it.
+    // own files, kept in one flat folder. Any package, Node module or adapter is an error.
+    // tests/boundary.test.ts proves it.
     files: ["packages/domain/src/**"],
     rules: {
       "no-restricted-imports": [
         "error",
         {
           patterns: [
-            { regex: "^(?!\\./)", message: "The domain may import only its own files." },
-            { regex: "/\\.\\./", message: "The domain may import only its own files." },
+            { regex: "^(?!\\./)", message: "The domain may import only files in its own folder." },
+            { regex: "/\\.\\./", message: "The domain may import only files in its own folder." },
           ],
         },
       ],
       "no-restricted-syntax": [
         "error",
         { selector: "ImportExpression", message: "The domain may not import at run time." },
-        { selector: "TSImportType", message: "The domain may import only its own files." },
+        { selector: "TSImportType", message: "The domain may import only files in its own folder." },
       ],
     },
   },

@@ -21,6 +21,10 @@ describe("the domain package boundary", { timeout: 30_000 }, () => {
     expect(await brokenRules(code)).toContain("no-restricted-imports");
   });
 
+  test("rejects an inline type import", async () => {
+    expect(await brokenRules(`export type Node = import("react").ReactNode;`)).toContain("no-restricted-syntax");
+  });
+
   test("rejects a dynamic import", async () => {
     expect(await brokenRules(`export const load = () => import("./ids.ts");`)).toContain("no-restricted-syntax");
   });

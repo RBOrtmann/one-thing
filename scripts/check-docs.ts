@@ -15,7 +15,7 @@ const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclud
 const problems: string[] = [];
 
 const read = (file: string): string => readFileSync(join(root, file), "utf8");
-const withoutCode = (text: string): string => text.replace(/^```[\s\S]*?^```/gm, "");
+const withoutCode = (text: string): string => text.replace(/^ *```[\s\S]*?^ *```/gm, "");
 
 /** The anchors GitHub makes from headings. */
 function anchors(text: string): Set<string> {
@@ -37,7 +37,8 @@ let links = 0;
 for (const file of files) {
   const text = withoutCode(read(file)).replace(/`[^`\n]*`/g, (code) => (code.includes("](") ? "" : code));
   const targets = [
-    ...[...text.matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1] ?? ""),
+    ...[...text.matchAll(/\]\(([^)\s]+)(?:\s+["'][^)]*)?\)/g)].map((match) => match[1] ?? ""),
+    ...[...text.matchAll(/^ *\[[^\]]+\]: *(\S+)/gm)].map((match) => match[1] ?? ""),
     ...[...text.matchAll(/\b(?:src|href)="([^"]+)"/g)].map((match) => match[1] ?? ""),
   ];
   for (const target of targets) {
@@ -54,7 +55,7 @@ for (const file of files) {
 }
 
 const diagrams = files.flatMap((file) =>
-  [...read(file).matchAll(/^```mermaid\n([\s\S]*?)^```/gm)].map((match, index) => ({
+  [...read(file).matchAll(/^ *```mermaid *\n([\s\S]*?)^ *```/gm)].map((match, index) => ({
     name: `${file}, diagram ${index + 1}`,
     source: match[1] ?? "",
   })),

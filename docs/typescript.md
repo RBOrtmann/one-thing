@@ -161,7 +161,7 @@ Compiler options, in [`tsconfig.base.json`](../tsconfig.base.json):
 }
 ```
 
-The domain package has its own `tsconfig.json` with no browser or Node types, so code such as `fetch` or `process` does not compile there.
+The domain package has its own `tsconfig.json` with no browser or Node types, so code such as `fetch` or `process` does not compile there. [`tests/exceptions.test.ts`](../tests/exceptions.test.ts) stops a file from adding them back with a reference comment.
 
 ESLint, in [`eslint.config.js`](../eslint.config.js), uses typescript-eslint's `strictTypeChecked` and `stylisticTypeChecked` sets, plus:
 
@@ -202,4 +202,4 @@ CI runs the type check, ESLint and tests on every pull request, and all must pas
 
 ## Exceptions
 
-Turning a rule off needs a comment on that line explaining why it is safe. Never turn one off for a whole file. `@ts-ignore` is not allowed. `@ts-expect-error` is only for tests that prove the compiler rejects something.
+Turning a rule off needs a comment on that line explaining why it is safe. Never turn one off for a whole file. A test checks both. `@ts-ignore` is not allowed. `@ts-expect-error` is only for tests that prove the compiler rejects something.

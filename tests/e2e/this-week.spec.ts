@@ -77,24 +77,43 @@ test("says so when the app can't be reached", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
-test("a page left open shows the new week when I come back to it", async ({ page, request }) => {
+for (const [target, event] of [["document", "visibilitychange"], ["window", "focus"]] as const) {
+  test(`a page left open shows the new week after a ${event} event`, async ({ page, request }) => {
+    await page.goto("/");
+    await expect(page.getByText("January 4 to 10")).toBeVisible();
+    await request.post("/test/clock?now=2027-01-11T15:00:00Z");
+    await page.evaluate(`${target}.dispatchEvent(new Event("${event}"))`);
+    await expect(page.getByText("January 11 to 17")).toBeVisible();
+  });
+}
+
+test("says so when a change was saved but the menu can't be loaded again", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("January 4 to 10")).toBeVisible();
-  await request.post("/test/clock?now=2027-01-11T15:00:00Z");
-  await page.evaluate("document.dispatchEvent(new Event('visibilitychange'))");
-  await expect(page.getByText("January 11 to 17")).toBeVisible();
+  await page.getByRole("button", { name: /Start a new 8-bar idea/ }).click();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("textbox", { name: "Title" }).fill("Sketch a bassline");
+  await page.route("**/api/this-week", (route) => route.abort());
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("alert")).toContainText("The app can't be reached.");
+  await page.unroute("**/api/this-week");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("button", { name: /Sketch a bassline/ })).toBeVisible();
 });
 
-test("a refresh that fails or interrupts an edit loses nothing", async ({ page }) => {
+test("a refresh that fails or interrupts an edit loses nothing", async ({ page, request }) => {
   const comeBack = () => page.evaluate("document.dispatchEvent(new Event('visibilitychange'))");
   await page.goto("/");
   await page.getByRole("button", { name: /Start a new 8-bar idea/ }).click();
   await page.getByRole("button", { name: "Edit" }).click();
   const title = page.getByRole("textbox", { name: "Title" });
   await title.fill("Half a thought");
+  // The new week has a different menu, so refreshing now would close the dialog.
+  await request.post("/test/clock?now=2027-01-11T15:00:00Z");
   await comeBack();
+  await page.waitForTimeout(300);
   await expect(title).toHaveValue("Half a thought");
   await page.keyboard.press("Escape");
+  await expect(title).toBeHidden();
 
   let failed = 0;
   await page.route("**/api/this-week", async (route) => {
@@ -121,6 +140,7 @@ test("an answer that arrives late doesn't bring back the old menu", async ({ pag
   await page.getByRole("button", { name: "Swap" }).click();
   await page.getByRole("dialog").getByRole("button", { name: /^Finish a mix pass/ }).click();
   await expect(page.getByRole("button", { name: /Finish a mix pass/ })).toBeFocused();
+  await expect(page.getByRole("dialog")).toBeHidden();
   const [finish] = slow;
   await finish?.();
   await page.waitForTimeout(200);

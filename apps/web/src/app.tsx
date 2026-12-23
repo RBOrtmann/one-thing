@@ -8,13 +8,22 @@ import { errorText } from "./words.ts";
 export function App() {
   const [answer, setAnswer] = useState<Answer<ThisWeekView> | null>(null);
   const latest = useRef(0);
+  const isOutOfDate = useRef(false);
   const load = useCallback(async () => {
     latest.current += 1;
     const request = latest.current;
     const next = await api.thisWeek();
-    // Answers can arrive out of order, and a failed refresh must not take away what is on the screen.
-    if (request === latest.current) setAnswer((shown) => (shown?.ok === true && !next.ok ? shown : next));
+    // Answers can arrive out of order.
+    if (request !== latest.current) return;
+    if (next.ok) isOutOfDate.current = false;
+    // A failed refresh must not take away what is on the screen, unless a saved change is missing from it.
+    const keepsShown = !next.ok && !isOutOfDate.current;
+    setAnswer((shown) => (keepsShown && shown?.ok === true ? shown : next));
   }, []);
+  const reloadAfterChange = useCallback(() => {
+    isOutOfDate.current = true;
+    return load();
+  }, [load]);
   useEffect(() => {
     void load();
     // A page left open over Sunday night would otherwise keep showing last week. An open dialog is left
@@ -41,7 +50,7 @@ export function App() {
         </nav>
       </header>
       {answer === null ? null : answer.ok ? (
-        <ThisWeek week={answer.value} reload={load} />
+        <ThisWeek week={answer.value} reload={reloadAfterChange} />
       ) : (
         <main className="mt-13" role="alert">
           <p className="mb-4">{errorText(answer.error)}</p>

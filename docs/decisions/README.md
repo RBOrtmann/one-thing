@@ -15,6 +15,8 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 9 | [npm workspaces, with TypeScript run directly by Node](#9-npm-workspaces-with-typescript-run-directly-by-node) | Accepted |
 | 10 | [Node's built-in SQLite for local data](#10-nodes-built-in-sqlite-for-local-data) | Accepted |
 | 11 | [Hono for the API](#11-hono-for-the-api) | Accepted |
+| 12 | [Cut-paper prints instead of dark studio hardware](#12-cut-paper-prints-instead-of-dark-studio-hardware) | Accepted |
+| 13 | [A track's steps are ordinary objectives](#13-a-tracks-steps-are-ordinary-objectives) | Accepted |
 
 ## 1. One web app for Mac and iPhone
 
@@ -111,3 +113,11 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 **Trade-off:** more color and motion than before, and an objective added later shares a drawing until one is made for it. The drawings add about 45 KB to the first visit.
 
 **Revisit if:** the motion gets tiring in weekly use, or the roadmap grows past what 14 drawings can cover.
+
+## 13. A track's steps are ordinary objectives
+
+**Why:** every rule for menus, swaps, proof and history already works on objectives, so a track adds only its own title, kind and status. A step also finishes the matching roadmap step, because asking for the same work twice would make the roadmap feel like paperwork.
+
+**Trade-off:** the four steps are the same for every track. A roadmap step finished this way has no completion of its own, so the history shows the track's step instead.
+
+**Revisit if:** tracks need steps of their own, or a roadmap step gets finished by a track I didn't mean to count.

@@ -1,22 +1,28 @@
-import type { ObjectiveView } from "@one-thing/api/contract";
 import { useId, useState } from "react";
-import { api } from "../api.ts";
+import type { Answer } from "../api.ts";
 import { errorText } from "../words.ts";
 import { Button } from "./button.tsx";
 import { Dialog } from "./dialog.tsx";
 
-type Props = { readonly item: ObjectiveView; readonly onClose: () => void; readonly reload: () => Promise<void> };
+type Props = {
+  readonly heading: string;
+  readonly description: string;
+  readonly title: string;
+  readonly rename: (title: string) => Promise<Answer<unknown>>;
+  readonly onClose: () => void;
+  readonly reload: () => Promise<void>;
+};
 
-export function RenameDialog({ item, onClose, reload }: Props) {
+export function RenameDialog({ heading, description, title: current, rename, onClose, reload }: Props) {
   const field = useId();
   const message = useId();
-  const [title, setTitle] = useState(item.title);
+  const [title, setTitle] = useState(current);
   const [problem, setProblem] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const save = async () => {
     setIsSaving(true);
-    const answer = await api.rename(item.id, title);
+    const answer = await rename(title);
     if (answer.ok) {
       await reload();
       onClose();
@@ -27,11 +33,7 @@ export function RenameDialog({ item, onClose, reload }: Props) {
   };
 
   return (
-    <Dialog
-      title="Edit objective"
-      description="Changes it for future weeks too. Anything already completed keeps its old wording."
-      onClose={onClose}
-    >
+    <Dialog title={heading} description={description} onClose={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault();

@@ -1,4 +1,4 @@
-import type { Milestone, NonEmpty, Objective, OwnerId, ProofType, Roadmap } from "@one-thing/domain";
+import type { Milestone, NonEmpty, Objective, OwnerId, ProofType, Roadmap, TrackStep } from "@one-thing/domain";
 import { MilestoneIdText, ObjectiveIdText } from "./parsing.ts";
 
 type Item = {
@@ -10,6 +10,8 @@ type Item = {
   readonly optional?: true;
   readonly done?: true;
   readonly after?: readonly string[];
+  /** The step of a track that finishes this too. */
+  readonly step?: TrackStep;
 };
 
 const screenshot: NonEmpty<ProofType> = ["document"];
@@ -23,8 +25,8 @@ const stages: readonly { id: string; title: string; note: string | null; items: 
     title: "Publish something small on SoundCloud",
     note: null,
     items: [
-      { id: "short-original", title: "Make a short original from scratch, rough edges allowed", proofs: bounce, kind: "ableton" },
-      { id: "publish-short-original", title: "Publish the short original on SoundCloud", proofs: ["link"], kind: "publish", after: ["short-original"] },
+      { id: "short-original", title: "Make a short original from scratch, rough edges allowed", proofs: bounce, kind: "ableton", step: "arrange" },
+      { id: "publish-short-original", title: "Publish the short original on SoundCloud", proofs: ["link"], kind: "publish", step: "publish", after: ["short-original"] },
     ],
   },
   {
@@ -56,9 +58,9 @@ const stages: readonly { id: string; title: string; note: string | null; items: 
     items: [
       { id: "start-original", title: "Start a new original using only sounds I made or whose license I have checked", proofs: bounce, kind: "ableton" },
       { id: "list-samples", title: "List every sample used, its source and its license", proofs: research, after: ["start-original"] },
-      { id: "complete-arrangement", title: "Complete the arrangement from start to end", proofs: bounce, kind: "ableton", after: ["start-original"] },
-      { id: "mix-original", title: "Finish a mix pass, and compare it with two reference tracks", proofs: bounce, kind: "ableton", after: ["complete-arrangement"] },
-      { id: "export-master", title: "Export a final master", proofs: bounce, kind: "ableton", after: ["mix-original"] },
+      { id: "complete-arrangement", title: "Complete the arrangement from start to end", proofs: bounce, kind: "ableton", step: "arrange", after: ["start-original"] },
+      { id: "mix-original", title: "Finish a mix pass, and compare it with two reference tracks", proofs: bounce, kind: "ableton", step: "mix", after: ["complete-arrangement"] },
+      { id: "export-master", title: "Export a final master", proofs: bounce, kind: "ableton", step: "master", after: ["mix-original"] },
       { id: "cover-art", title: "Create cover art that meets the distributor's requirements", proofs: screenshot, after: ["make-profile-images"] },
       { id: "write-credits", title: "Write down songwriter credits and splits", proofs: research, after: ["complete-arrangement"] },
       { id: "choose-new-artist", title: "When submitting the first release, choose the option for a new artist, not an existing Merco profile", proofs: screenshot, after: ["create-distributor-account", "export-master", "cover-art", "write-credits", "list-samples"] },
@@ -122,6 +124,8 @@ export function seedRoadmap(owner: OwnerId): Roadmap {
       milestoneId,
       prerequisites: (item.after ?? []).map((id) => ObjectiveIdText.parse(id)),
       position,
+      trackId: null,
+      trackStep: item.step ?? null,
     };
   };
   const milestones = stages.map(

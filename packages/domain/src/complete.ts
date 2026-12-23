@@ -1,11 +1,13 @@
 import type { WeekId } from "./calendar.ts";
+import type { Objective } from "./objective.ts";
+import type { Track } from "./track.ts";
 import {
   fileNameLimit, headLength, identifyFile, uploadLimit, type Bytes, type ListArchive, type ProofStorage,
 } from "./files.ts";
 import type { CompletionId, FileRef, ObjectiveId, OwnerId } from "./ids.ts";
 import { parseWebLink, waveformLength, type FileProof, type Proof, type Waveform } from "./proof.ts";
 import { fail, isNonEmpty, ok, type NonEmpty, type Result } from "./result.ts";
-import { updateWeek, type Dependencies, type StartError } from "./this-week.ts";
+import { finishedWith, updateWeek, type Dependencies, type StartError } from "./this-week.ts";
 import { completeObjective, type CompleteError } from "./week.ts";
 
 export type ProofDependencies = Dependencies & {
@@ -181,9 +183,20 @@ export async function completeWithProof(
     const { week, objective, completion } = done.value;
     return ok({
       value: { weekId: week.id, wonWeek: week.status === "won" && week.wonBy === completionId },
-      changes: { weeks: [week], objectives: [objective], completion },
+      changes: {
+        weeks: [week],
+        objectives: [objective, ...finishedWith(objective, state)],
+        tracks: releasedBy(objective, state.tracks),
+        completion,
+      },
     });
   });
+}
+
+/** Publishing a track is what finishes it. */
+function releasedBy(objective: Objective, tracks: readonly Track[]): readonly Track[] {
+  if (objective.trackStep !== "publish") return [];
+  return tracks.filter((each) => each.id === objective.trackId).map((each): Track => ({ ...each, status: "released" }));
 }
 
 function resolveProofs(

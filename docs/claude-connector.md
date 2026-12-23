@@ -22,7 +22,7 @@ The MCP server calls the same use cases as the web app. It cannot skip a rule, b
 
 | Tool | Does | Changes data |
 | --- | --- | :---: |
-| `get_this_week` | Returns the menu, status, days left and Ableton count | No |
+| `get_this_week` | Returns the menu, status, days left, Ableton count, current track and release status | No |
 | `get_history` | Returns past weeks, with proof names but no files | No |
 | `get_roadmap` | Returns stages, progress and what comes next | No |
 | `swap_objective` | Replaces a menu item, within the menu rules | Yes |

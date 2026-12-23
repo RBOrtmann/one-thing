@@ -1,6 +1,7 @@
-import type { MilestoneId, ObjectiveId, OwnerId } from "./ids.ts";
+import type { MilestoneId, ObjectiveId, OwnerId, TrackId } from "./ids.ts";
 import type { NonEmpty } from "./result.ts";
 import type { ProofType } from "./proof.ts";
+import type { TrackStep } from "./track.ts";
 
 export type ObjectiveKind = "ableton" | "release_setup" | "publish";
 export type ObjectiveSize = "tiny" | "normal";
@@ -23,6 +24,10 @@ export type Objective = {
   readonly prerequisites: readonly ObjectiveId[];
   /** Order within the roadmap. */
   readonly position: number;
+  /** The track this is a step of, or null if it belongs to no track. */
+  readonly trackId: TrackId | null;
+  /** The step it is. A roadmap objective has one too if finishing a track can finish it. */
+  readonly trackStep: TrackStep | null;
 };
 
 export type Milestone = {

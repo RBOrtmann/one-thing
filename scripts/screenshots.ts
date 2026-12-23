@@ -23,6 +23,10 @@ try {
   await page.request.post(`${url}/test/reset?now=2027-01-05T15:00:00Z`);
   await page.request.get(`${url}/api/this-week`);
   await page.request.post(`${url}/test/clock?now=2027-01-12T15:00:00Z`);
+  const track = (title: string, kind: string, from: string) =>
+    page.request.post(`${url}/api/tracks`, { data: { title, kind, from } });
+  await track("Late bootleg", "remix", "mix");
+  await track("Night Drive", "original", "arrange");
   await page.goto(url);
   await page.getByRole("heading", { level: 1 }).waitFor();
   await page.evaluate("document.fonts.ready");
@@ -30,6 +34,11 @@ try {
   const settle = () => page.waitForTimeout(1500);
   await settle();
   await page.screenshot({ path: join(images, "this-week-mac.png"), fullPage: true });
+
+  await page.getByRole("button", { name: "Change track" }).click();
+  await page.getByRole("dialog", { name: "Change track" }).waitFor();
+  await page.screenshot({ path: join(images, "track-mac.png") });
+  await page.keyboard.press("Escape");
 
   const menu = page.getByRole("list", { name: "This week’s menu" });
   await menu.getByRole("button").first().click();
@@ -90,6 +99,16 @@ try {
     await screen.evaluate("document.fonts.ready");
     await screen.screenshot({ path: join(images, name) });
   }
+
+  await page.request.post(`${url}/test/reset?now=2027-01-05T15:00:00Z`);
+  await track("Night Drive", "original", "arrange");
+  await completeWith(page.request, "audio", [sound("Night drive arranged.wav", fade)]);
+  await page.request.post(`${url}/test/clock?now=2027-01-12T15:00:00Z`);
+  await completeWith(page.request, "audio", [sound("Night drive mix 1.wav", swell)]);
+  await page.goto(`${url}/history`);
+  await page.getByRole("button", { name: "Night Drive", exact: true }).click();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: join(images, "track-history-mac.png") });
 } finally {
   await browser.close();
   server.kill();

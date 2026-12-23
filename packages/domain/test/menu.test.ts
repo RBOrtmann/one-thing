@@ -19,7 +19,7 @@ const everything = [idea, sounds, remix, bounce, patch, distributor, handles, jo
 
 const propose = (changes: Partial<MenuRequest> = {}): string[] =>
   must(
-    proposeMenu({ mode: "mixed", objectives: everything, milestones: [first, second], lastOffered: new Map(), ...changes }),
+    proposeMenu({ mode: "mixed", objectives: everything, milestones: [first, second], tracks: [], lastOffered: new Map(), ...changes }),
   ).map((each) => each.id);
 const done = (...finished: Objective[]) =>
   everything.map((each): Objective => (finished.includes(each) ? { ...each, progress: "done" } : each));
@@ -142,7 +142,7 @@ describe("proposing a menu", () => {
         const exists = subsets.some(
           (menu) => menu.every((each) => objectives.includes(each)) && menuProblems(menu, mode, available).length === 0,
         );
-        const result = proposeMenu({ mode, objectives, milestones: [first, second], lastOffered: new Map() });
+        const result = proposeMenu({ mode, objectives, milestones: [first, second], tracks: [], lastOffered: new Map() });
         expect(result.ok, `${mode}: ${objectives.map((each) => each.id).join(", ")}`).toBe(exists);
         if (result.ok) found += 1;
       }
@@ -151,7 +151,7 @@ describe("proposing a menu", () => {
   });
 
   test("reports when there aren't enough objectives", () => {
-    const result = proposeMenu({ mode: "mixed", objectives: [idea], milestones: [], lastOffered: new Map() });
+    const result = proposeMenu({ mode: "mixed", objectives: [idea], milestones: [], tracks: [], lastOffered: new Map() });
     expect(result).toEqual({
       ok: false,
       error: { code: "not_enough_objectives", problems: ["too_few", "needs_tiny"] },

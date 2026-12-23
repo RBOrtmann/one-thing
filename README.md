@@ -4,14 +4,15 @@ A personal app for making steady progress toward releasing music. Each week offe
 
 > **Status:** build steps 1 and 2 are done. The app works on one computer, from the weekly menu to playing back what I made. Hosting it, Dropbox and the iPhone come next.
 
-![The This week screen on a Mac, with four objectives as colored prints and a square for each week of the year](docs/images/this-week-mac.png)
+![The This week screen on a Mac, with the track being finished, four objectives as colored prints and a square for each week of the year](docs/images/this-week-mac.png)
 
 ## How it works
 
 1. On Monday, the app proposes 3 to 5 objectives: time in Ableton, release setup, or something that takes 20 minutes.
 2. On the Mac, I attach proof by picking a render from Dropbox or uploading files.
 3. One completed objective wins the week. At least two weeks a month must be won in Ableton.
-4. On the iPhone, I can review objectives and play back what I made.
+4. I name one track to finish, and its next step stays on the menu until it is released.
+5. On the iPhone, I can review objectives and play back what I made.
 
 ## Documentation
 

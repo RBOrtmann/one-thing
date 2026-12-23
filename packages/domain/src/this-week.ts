@@ -4,9 +4,11 @@ import {
 } from "./calendar.ts";
 import type { ObjectiveId, OwnerId } from "./ids.ts";
 import { menuProblems, proposeMenu, type MenuProblem } from "./menu.ts";
-import { availableObjectives, type Objective } from "./objective.ts";
+import { availableObjectives, type Milestone, type Objective } from "./objective.ts";
 import type { Changes, Clock, Records, Repository } from "./ports.ts";
+import { releases, type Releases } from "./releases.ts";
 import { fail, ok, type Result } from "./result.ts";
+import { offerableObjectives, roadmapStepsFinishedBy, trackSteps, type Track, type TrackStep } from "./track.ts";
 import { closeWeek, isAbletonWeek, type Completion, type Week } from "./week.ts";
 
 export type MenuEntry = {
@@ -14,6 +16,14 @@ export type MenuEntry = {
   /** What to show. An objective completed this week keeps the title it was completed with. */
   readonly title: string;
   readonly completed: boolean;
+  /** Roadmap steps that completing this finishes too. */
+  readonly alsoFinishes: readonly Objective[];
+};
+
+export type TrackProgress = {
+  readonly track: Track;
+  /** Every step, and whether it is behind me. */
+  readonly steps: readonly { readonly step: TrackStep; readonly done: boolean }[];
 };
 
 export type ThisWeek = {
@@ -23,6 +33,9 @@ export type ThisWeek = {
   readonly menu: readonly MenuEntry[];
   /** Setup tasks that can still be completed in an Ableton-only week, without winning it. */
   readonly onTheSide: readonly Objective[];
+  /** Tracks that aren't released yet, in the order they were started. */
+  readonly tracks: readonly TrackProgress[];
+  readonly releases: Releases;
   /** Every week of the year. `null` is a week the app has no record of, because it is ahead or before the first use. */
   readonly year: { readonly year: number; readonly weeks: readonly { readonly id: WeekId; readonly status: Week["status"] | null }[] };
 };
@@ -46,6 +59,8 @@ export const titleLimit = 200;
 
 export type State = {
   readonly uploads: Records["uploads"];
+  readonly tracks: readonly Track[];
+  readonly milestones: readonly Milestone[];
   readonly week: Week;
   readonly standing: AbletonStanding;
   readonly weeks: readonly Week[];
@@ -88,10 +103,10 @@ function currentState(
   records: Records,
 ): Result<{ readonly state: State; readonly started: readonly Week[] }, StartError> {
   const current = weekAt(deps.clock.now(), deps.timeZone);
-  const { weeks, completions, objectives, milestones, uploads } = records;
+  const { weeks, completions, objectives, milestones, uploads, tracks } = records;
   const abletonWeeks = new Set(weeks.filter((week) => isAbletonWeek(week, completions)).map((week) => week.id));
   const standing = abletonStanding(current, abletonWeeks);
-  const rest = { standing, completions, objectives, uploads };
+  const rest = { standing, completions, objectives, uploads, tracks, milestones };
 
   const existing = weeks.find((week) => week.id === current);
   if (existing !== undefined) return ok({ state: { ...rest, week: existing, weeks }, started: [] });
@@ -101,6 +116,7 @@ function currentState(
     mode: standing.mode,
     objectives,
     milestones,
+    tracks,
     lastOffered: new Map(earlier.flatMap((week) => week.offered.map((id) => [id, week.id] as const))),
   });
   if (!menu.ok) return menu;
@@ -142,7 +158,7 @@ export async function getThisWeek(
 ): Promise<Result<ThisWeek, StartError | { readonly code: "changed_elsewhere" }>> {
   const state = await updateWeek<State, never>(deps, owner, (value) => ok({ value, changes: null }));
   if (!state.ok) return state;
-  const { week, standing, weeks, completions, objectives } = state.value;
+  const { week, standing, weeks, completions, objectives, tracks } = state.value;
   const statuses = new Map(weeks.map((each) => [each.id, each.status]));
   const year = yearOf(week.id);
   return ok({
@@ -151,12 +167,20 @@ export async function getThisWeek(
     standing,
     menu: menuObjectives(week, objectives).map((objective) => {
       const completion = completionIn(week, objective.id, completions);
-      return { objective, title: completion?.title ?? objective.title, completed: completion !== undefined };
+      return {
+        objective,
+        title: completion?.title ?? objective.title,
+        // Finishing a track's step can finish a roadmap step that is on the menu too.
+        completed: completion !== undefined || objective.progress === "done",
+        alsoFinishes: completion === undefined ? finishedWith(objective, state.value) : [],
+      };
     }),
     onTheSide:
       standing.mode === "ableton_only"
         ? availableObjectives(objectives).filter((each) => each.kind === "release_setup" && !week.menu.includes(each.id))
         : [],
+    tracks: tracks.filter((each) => each.status !== "released").map((track) => ({ track, steps: stepsOf(track, objectives) })),
+    releases: releases(state.value, standing.month, deps.timeZone),
     year: { year, weeks: weeksInYear(year).map((id) => ({ id, status: statuses.get(id) ?? null })) },
   });
 }
@@ -170,7 +194,7 @@ export function getSwapOptions(
   return updateWeek<readonly Objective[], SwapError>(deps, owner, (state) => {
     const blocked = swapBlocked(state, replaced);
     if (blocked !== null) return fail(blocked);
-    const value = availableObjectives(state.objectives).filter(
+    const value = offerableObjectives(state.objectives, state.tracks).filter(
       (each) => !state.week.menu.includes(each.id) && swapProblems(state, replaced, each).length === 0,
     );
     return ok({ value, changes: null });
@@ -187,7 +211,7 @@ export function swapObjective(
     const blocked = swapBlocked(state, swap.replaced);
     if (blocked !== null) return fail(blocked);
 
-    const replacement = availableObjectives(state.objectives).find((each) => each.id === swap.replacement);
+    const replacement = offerableObjectives(state.objectives, state.tracks).find((each) => each.id === swap.replacement);
     if (replacement === undefined) return fail({ code: "objective_unavailable" });
     const problems = swapProblems(state, swap.replaced, replacement);
     if (problems.length > 0) return fail({ code: "breaks_menu_rules", problems });
@@ -205,22 +229,44 @@ export async function renameObjective(
   objective: ObjectiveId,
   input: string,
 ): Promise<Result<null, RenameError>> {
-  const title = input.trim().replaceAll(/\s+/g, " ");
-  if (title === "") return fail({ code: "title_required" });
-  if (title.length > titleLimit) return fail({ code: "title_too_long", limit: titleLimit });
+  const title = cleanTitle(input, titleLimit);
+  if (!title.ok) return title;
   return update<null, RenameError>(deps, owner, ({ objectives }) => {
     const found = objectives.find((each) => each.id === objective);
     if (found === undefined) return fail({ code: "objective_unknown" });
-    return ok({ value: null, changes: { objectives: [{ ...found, title }] } });
+    return ok({ value: null, changes: { objectives: [{ ...found, title: title.value }] } });
   });
 }
 
-function menuObjectives(week: Week, objectives: readonly Objective[]): readonly Objective[] {
+/** Tidies a title, and refuses one that is empty or too long. */
+export function cleanTitle(
+  input: string,
+  limit: number,
+): Result<string, { readonly code: "title_required" } | { readonly code: "title_too_long"; readonly limit: number }> {
+  const title = input.trim().replaceAll(/\s+/g, " ");
+  if (title === "") return fail({ code: "title_required" });
+  return title.length > limit ? fail({ code: "title_too_long", limit }) : ok(title);
+}
+
+/** The roadmap steps that completing an objective finishes along with it. */
+export function finishedWith(objective: Objective, state: Pick<State, "tracks" | "objectives" | "milestones">): readonly Objective[] {
+  const track = state.tracks.find((each) => each.id === objective.trackId);
+  if (track === undefined || objective.trackStep === null) return [];
+  return roadmapStepsFinishedBy(objective.trackStep, track, state);
+}
+
+/** A track can start partway, and then the steps before that have no objective. */
+function stepsOf(track: Track, objectives: readonly Objective[]): TrackProgress["steps"] {
+  const left = objectives.filter((each) => each.trackId === track.id && each.progress === "to_do").map((each) => each.trackStep);
+  return trackSteps.map((step) => ({ step, done: !left.includes(step) }));
+}
+
+export function menuObjectives(week: Week, objectives: readonly Objective[]): readonly Objective[] {
   return week.menu.flatMap((id) => objectives.filter((each) => each.id === id));
 }
 
 /** The latest completion of an objective in a week. */
-function completionIn(
+export function completionIn(
   week: Week,
   objective: ObjectiveId,
   completions: readonly Completion[],
@@ -240,8 +286,8 @@ function swapBlocked(state: State, replaced: ObjectiveId): SwapError | null {
  * completing something unlocks the first setup task after the week has started.
  */
 function swapProblems(state: State, replaced: ObjectiveId, replacement: Objective): readonly MenuProblem[] {
-  const { objectives } = state;
-  const available = availableObjectives(objectives);
+  const { objectives, tracks } = state;
+  const available = offerableObjectives(objectives, tracks);
   const before = menuObjectives(state.week, objectives);
   const after = before.map((each) => (each.id === replaced ? replacement : each));
   const existing = menuProblems(before, state.standing.mode, available);

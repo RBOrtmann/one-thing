@@ -29,6 +29,8 @@ export function objective(id: string, changes: Partial<Objective> = {}): Objecti
     milestoneId: null,
     prerequisites: [],
     position: 0,
+    trackId: null,
+    trackStep: null,
     ...changes,
   };
 }

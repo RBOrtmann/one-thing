@@ -1,11 +1,17 @@
 // What the API sends and accepts. The web app parses every answer with these schemas too.
+import { trackSteps } from "@one-thing/domain";
 import { z } from "zod";
 
-export { noteLimit, uploadLimit, waveformLength } from "@one-thing/domain";
+export { noteLimit, trackSteps, uploadLimit, waveformLength } from "@one-thing/domain";
 
 const Kind = z.enum(["ableton", "release_setup", "publish"]);
 const Size = z.enum(["tiny", "normal"]);
 const WeekStatus = z.enum(["open", "won", "missed"]);
+
+const TrackStep = z.enum(trackSteps);
+export type TrackStep = z.infer<typeof TrackStep>;
+const TrackKind = z.enum(["original", "remix"]);
+export type TrackKind = z.infer<typeof TrackKind>;
 
 const ProofType = z.enum(["audio", "archive", "document", "link", "note"]);
 export type ProofType = z.infer<typeof ProofType>;
@@ -16,11 +22,26 @@ export const ObjectiveView = z.object({
   kind: Kind,
   size: Size,
   acceptedProofs: z.array(ProofType),
+  /** The step of a track it is, if it is one. */
+  step: TrackStep.nullable(),
 });
 export type ObjectiveView = z.infer<typeof ObjectiveView>;
 
-export const MenuItemView = ObjectiveView.extend({ completed: z.boolean() });
+export const MenuItemView = ObjectiveView.extend({
+  completed: z.boolean(),
+  /** Titles of the roadmap steps that completing it finishes too. */
+  alsoFinishes: z.array(z.string()),
+});
 export type MenuItemView = z.infer<typeof MenuItemView>;
+
+export const TrackView = z.object({
+  id: z.string(),
+  title: z.string(),
+  kind: TrackKind,
+  isCurrent: z.boolean(),
+  steps: z.array(z.object({ step: TrackStep, done: z.boolean() })),
+});
+export type TrackView = z.infer<typeof TrackView>;
 
 export const ThisWeekView = z.object({
   id: z.string(),
@@ -36,6 +57,12 @@ export const ThisWeekView = z.object({
   menu: z.array(MenuItemView),
   /** Setup tasks that can still be completed in an Ableton-only week, without winning it. */
   onTheSide: z.array(ObjectiveView),
+  /** Tracks that aren't released yet. */
+  tracks: z.array(TrackView),
+  releases: z.object({
+    last: z.object({ title: z.string().nullable(), on: z.iso.date(), url: z.url({ protocol: /^https?$/ }) }).nullable(),
+    onSoundCloudThisMonth: z.boolean(),
+  }),
   year: z.object({ year: z.int(), weeks: z.array(z.object({ id: z.string(), status: WeekStatus.nullable() })) }),
 });
 export type ThisWeekView = z.infer<typeof ThisWeekView>;
@@ -64,6 +91,8 @@ export const CompletionView = z.object({
   title: z.string(),
   kind: Kind,
   note: z.string().nullable(),
+  /** The track this was a step of. */
+  track: z.object({ id: z.string(), title: z.string(), step: TrackStep }).nullable(),
   proofs: z.array(ProofView),
 });
 export type CompletionView = z.infer<typeof CompletionView>;
@@ -99,6 +128,9 @@ export type CompletedView = z.infer<typeof CompletedView>;
 
 export const SwapInput = z.object({ replaced: z.string(), replacement: z.string() });
 export const RenameInput = z.object({ title: z.string() });
+export const StartTrackInput = z.object({ title: z.string(), kind: TrackKind, from: TrackStep });
+export type StartTrackInput = z.infer<typeof StartTrackInput>;
+export const ChooseTrackInput = z.object({ id: z.string().nullable() });
 
 export const ErrorCode = z.enum([
   "already_completed",
@@ -124,6 +156,7 @@ export const ErrorCode = z.enum([
   "signed_out",
   "title_required",
   "title_too_long",
+  "track_unknown",
   "upload_unknown",
   "week_closed",
 ]);

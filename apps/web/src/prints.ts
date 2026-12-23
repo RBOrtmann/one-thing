@@ -1,4 +1,4 @@
-import type { ObjectiveView } from "@one-thing/api/contract";
+import type { ObjectiveView, TrackStep } from "@one-thing/api/contract";
 
 /** Each is a drawing in prints.svg, made by scripts/draw-prints.ts. */
 export type Drawing =
@@ -82,10 +82,23 @@ const drawings: ReadonlyMap<string, Drawing> = new Map([
   ["decide-llc", "pen"],
 ]);
 
-type Pictured = Pick<ObjectiveView, "id" | "kind">;
+type Pictured = Pick<ObjectiveView, "id" | "kind" | "step">;
 
-function drawingFor({ id, kind }: Pictured): Drawing {
-  return drawings.get(id) ?? drawingForKind(kind);
+function drawingFor({ id, kind, step }: Pictured): Drawing {
+  return drawings.get(id) ?? (step === null ? drawingForKind(kind) : drawingForStep(step));
+}
+
+function drawingForStep(step: TrackStep): Drawing {
+  switch (step) {
+    case "arrange":
+      return "scissors";
+    case "mix":
+      return "faders";
+    case "master":
+      return "record";
+    case "publish":
+      return "megaphone";
+  }
 }
 
 function drawingForKind(kind: ObjectiveView["kind"]): Drawing {

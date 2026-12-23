@@ -6,10 +6,12 @@ The app should feel like a set of cut-paper prints pinned to warm paper: bold, h
 
 ## This week, on the Mac
 
-![This week screen: a large question, four colored prints with a drawing on each, an Ableton counter, and 52 weekly squares](images/this-week-mac.png)
+![This week screen: a large question, an Ableton counter and release status, a strip with the track Night Drive and its four steps, four colored prints with a drawing on each, and 52 weekly squares](images/this-week-mac.png)
 
 - The question comes first, and the prints answer it.
 - The two shapes beside the question show progress toward the monthly Ableton minimum.
+- Under them, one more shape shows whether this month has its SoundCloud post, and a line links to the last release.
+- The strip above the prints names the track being finished. A shape for each step turns orange once it is behind me. Without a track, it asks which one I'm finishing.
 - The year is a sheet of paper squares, one per week. An orange square is a week won, and this week has an outline.
 - In an Ableton-only week, a line above the menu explains why. A month that will end short says so under the counter.
 - In a narrow window the prints form one column.
@@ -26,6 +28,10 @@ Clicking a print opens the objective. Its color spreads from the click until it 
 Completing an objective that wins the week floods the window with orange, starting from the button. The orange then shrinks into this week's square:
 
 ![This week screen after winning: the heading says This week is won, one Ableton shape is orange, and the year is above the prints with this week's square filled in](images/won-mac.png)
+
+Changing the track opens a dialog. It lists the ones set aside, then asks for a name, the next step and whether it is an original:
+
+![Change track dialog with one track to go back to, a name field, the four steps, original or remix, and three buttons](images/track-mac.png)
 
 Swapping opens a dialog that lists only what fits:
 
@@ -45,12 +51,17 @@ The iPhone can't reach the app until it is hosted in step 3. Until then, this is
 
 ![History on the Mac: prints and records on the left, titles and waveforms on the right, with the player across the bottom](images/history-mac.png)
 
+Choosing a track above the weeks shows its versions, oldest step first, with a button that plays them in order:
+
+![History filtered to Night Drive: its arrangement, then its mix, each with a waveform, under a Play every version in order button](images/track-history-mac.png)
+
 ## Navigation
 
 ```mermaid
 flowchart LR
     W[This week, built] --- H[History, built]
     H --- R[Roadmap, planned]
+    W --> T[Current track, Mac only, built]
     W --> P[Attach proof, Mac only, built]
     H --> D[Proof and player, built]
     R --> E[Edit objectives, Mac only, planned]
@@ -72,7 +83,7 @@ The tokens are defined in [`styles.css`](../apps/web/src/styles.css), with Tailw
 
 **Type:** Schibsted Grotesk, an open source typeface. Headings use its heaviest weight, set tight. Sentence case throughout.
 
-**Drawings:** 14 cut-paper drawings and a record, with ink speckles for shading. Every objective in the starter roadmap has one chosen for it in [`prints.ts`](../apps/web/src/prints.ts). An objective added later gets the one for its kind. Prints shown together get different colors, until all four are used.
+**Drawings:** 14 cut-paper drawings and a record, with ink speckles for shading. Every objective in the starter roadmap has one chosen for it in [`prints.ts`](../apps/web/src/prints.ts). Each step of a track has one too. Any other objective added later gets the one for its kind. Prints shown together get different colors, until all four are used.
 
 The drawings are made by [`draw-prints.ts`](../scripts/draw-prints.ts). Change them there and run `npm run prints`, instead of editing `prints.svg`.
 

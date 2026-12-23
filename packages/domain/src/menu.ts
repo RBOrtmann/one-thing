@@ -1,8 +1,9 @@
 import type { MenuMode } from "./ableton-minimum.ts";
 import type { WeekId } from "./calendar.ts";
 import type { ObjectiveId } from "./ids.ts";
-import { availableObjectives, milestoneStatuses, type Milestone, type Objective } from "./objective.ts";
+import { milestoneStatuses, type Milestone, type Objective } from "./objective.ts";
 import { fail, ok, type Result } from "./result.ts";
+import { offerableObjectives, roadmapStepsCovered, type Track } from "./track.ts";
 
 export const menuLimits = { min: 3, max: 5 } as const;
 const proposedSize = 4;
@@ -20,7 +21,7 @@ export type MenuProblem =
  * Checks a menu against the rules. `available` decides whether a setup objective is still owed.
  *
  * It doesn't check that each item can still be done, because an objective completed this week stays on
- * the menu. Whoever adds an item must take it from `availableObjectives`.
+ * the menu. Whoever adds an item must take it from `offerableObjectives`.
  */
 export function menuProblems(
   menu: readonly Objective[],
@@ -46,6 +47,7 @@ export type MenuRequest = {
   readonly mode: MenuMode;
   readonly objectives: readonly Objective[];
   readonly milestones: readonly Milestone[];
+  readonly tracks: readonly Track[];
   /** The last week each objective was offered, so the menu rotates. */
   readonly lastOffered: ReadonlyMap<ObjectiveId, WeekId>;
 };
@@ -54,20 +56,22 @@ export type MenuRequest = {
  * Proposes a week's menu. The same input always gives the same menu, and it finds a valid one whenever
  * the available objectives allow it.
  *
- * It offers an Ableton objective, the next one-time step in the current stage (or another Ableton
- * objective), a tiny objective, and a setup objective from the earliest stage that has one. Optional
- * setup takes its turn alongside. Work from later stages is used only if nothing else fills the menu.
+ * It offers the current track's next step (or an Ableton objective without one), the next one-time step
+ * in the current stage (or another Ableton objective), a tiny objective, and a setup objective from the
+ * earliest stage that has one. Optional setup takes its turn alongside. Work from later stages is used only
+ * if nothing else fills the menu.
  */
 export function proposeMenu(
   request: MenuRequest,
 ): Result<readonly Objective[], { readonly code: "not_enough_objectives"; readonly problems: readonly MenuProblem[] }> {
-  const { mode, objectives, milestones, lastOffered } = request;
+  const { mode, objectives, milestones, tracks, lastOffered } = request;
   const statuses = milestoneStatuses(milestones, objectives);
   const stage = new Map(milestones.map((each) => [each.id, each.position]));
   const stageOf = (each: Objective): number =>
     (each.milestoneId === null ? undefined : stage.get(each.milestoneId)) ?? Number.MAX_SAFE_INTEGER;
 
-  const available = availableObjectives(objectives);
+  const available = offerableObjectives(objectives, tracks);
+  const covered = roadmapStepsCovered(tracks, request);
   const pool = available
     .filter((each) => mode !== "ableton_only" || each.countsAsAbleton)
     .toSorted(
@@ -90,11 +94,14 @@ export function proposeMenu(
 
   const isTiny = (each: Objective): boolean => each.size === "tiny";
   const isAbleton = (each: Objective): boolean => each.countsAsAbleton;
-  // Not tied to a stage, so it can be offered in any week.
+  const isTrackStep = (each: Objective): boolean => each.trackId !== null;
+  // Not tied to a stage or a track, so it can be offered in any week.
   const isAnytimeAbleton = (each: Objective): boolean =>
-    each.countsAsAbleton && (each.progress === "repeatable" || each.milestoneId === null);
+    each.countsAsAbleton &&
+    !isTrackStep(each) && (each.progress === "repeatable" || each.milestoneId === null);
   const isNextStep = (each: Objective): boolean =>
     each.kind !== "release_setup" &&
+    !covered.has(each.id) &&
     each.progress === "to_do" &&
     each.milestoneId !== null &&
     statuses.get(each.milestoneId) === "current";
@@ -107,7 +114,8 @@ export function proposeMenu(
     each.kind === "release_setup" &&
     (each.optional ? stageOf(each) <= setupStage : stageOf(each) === setupStage);
 
-  pick((each) => isAnytimeAbleton(each) && !isTiny(each), isAnytimeAbleton);
+  // Finishing something comes before starting something new.
+  pick(isTrackStep, (each) => isAnytimeAbleton(each) && !isTiny(each), isAnytimeAbleton);
   pick(isNextStep);
   if (!chosen.some((each) => isTiny(each) && each.countsAsAbleton)) {
     pick((each) => isAnytimeAbleton(each) && isTiny(each));
@@ -124,7 +132,7 @@ export function proposeMenu(
     if (chosen.length === before) break;
   }
 
-  const order = (each: Objective): number => (each.kind === "release_setup" ? 2 : isTiny(each) ? 1 : 0);
+  const order = (each: Objective): number => (isTrackStep(each) ? 0 : each.kind === "release_setup" ? 3 : isTiny(each) ? 2 : 1);
   const menu = chosen.toSorted((a, b) => order(a) - order(b));
   const problems = menuProblems(menu, mode, available);
   return problems.length === 0 ? ok(menu) : fail({ code: "not_enough_objectives", problems });

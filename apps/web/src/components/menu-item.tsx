@@ -1,5 +1,6 @@
 import type { CompletedView, ObjectiveView, ThisWeekView } from "@one-thing/api/contract";
 import { useEffect, useRef, useState } from "react";
+import { api } from "../api.ts";
 import { pointOf, type Point } from "../motion.ts";
 import type { Print } from "../prints.ts";
 import { kindName, weekNumber } from "../words.ts";
@@ -19,6 +20,8 @@ type Props = {
   /** Its place in the row, from 0. */
   readonly place: number;
   readonly isCompleted: boolean;
+  /** Titles of the roadmap steps it finishes too. */
+  readonly alsoFinishes: readonly string[];
   /** Only an item on the menu can be swapped. */
   readonly isOnMenu: boolean;
   readonly isOpen: boolean;
@@ -35,7 +38,7 @@ const turns = ["-3.5deg", "-1.2deg", "1.5deg", "3.5deg"];
 const drops = ["12px", "0px", "2px", "14px"];
 
 export function MenuItem(props: Props) {
-  const { item, week, print, place, isCompleted, isOnMenu, isOpen, origin, onOpen, onClose, onSwapped, onCompleted, reload } = props;
+  const { item, week, print, place, isCompleted, alsoFinishes, isOnMenu, isOpen, origin, onOpen, onClose, onSwapped, onCompleted, reload } = props;
   const card = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(isOpen);
   useEffect(() => {
@@ -94,6 +97,11 @@ export function MenuItem(props: Props) {
         ) : (
           <>
             <Facts objective={item} ableton={week.ableton} />
+            {alsoFinishes.length > 0 && (
+              <p className="mt-5">
+                Also finishes {new Intl.ListFormat("en-US").format(alsoFinishes.map((title) => `“${title}”`))} on the roadmap.
+              </p>
+            )}
             <ProofForm objective={item} onCompleted={onCompleted}>
               {isOnMenu && (
                 <Button
@@ -116,7 +124,16 @@ export function MenuItem(props: Props) {
         )}
       </ObjectivePage>
       {dialog === "swap" && <SwapDialog item={item} onClose={close} onSwapped={onSwapped} reload={reload} />}
-      {dialog === "rename" && <RenameDialog item={item} onClose={close} reload={reload} />}
+      {dialog === "rename" && (
+        <RenameDialog
+          heading="Edit objective"
+          description="Changes it for future weeks too. Anything already completed keeps its old wording."
+          title={item.title}
+          rename={(title) => api.rename(item.id, title)}
+          onClose={close}
+          reload={reload}
+        />
+      )}
     </li>
   );
 }

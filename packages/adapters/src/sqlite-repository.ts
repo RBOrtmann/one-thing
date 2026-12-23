@@ -1,11 +1,11 @@
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import {
-  isFileProof, type Changes, type Completion, type FileProof, type Milestone, type Objective, type OwnerId, type Proof,
-  type Records, type Repository, type Roadmap, type Week,
+  isFileProof, trackSteps, type Changes, type Completion, type FileProof, type Milestone, type Objective, type OwnerId, type Proof,
+  type Records, type Repository, type Roadmap, type Track, type Week,
 } from "@one-thing/domain";
 import { z } from "zod";
 import {
-  CompletionIdText, FileRefText, MilestoneIdText, ObjectiveIdText, OwnerIdText, WebLinkText, WeekIdText,
+  CompletionIdText, FileRefText, MilestoneIdText, ObjectiveIdText, OwnerIdText, TrackIdText, WebLinkText, WeekIdText,
 } from "./parsing.ts";
 
 /** Each entry upgrades the database by one version. Never edit one that has been released: add another. */
@@ -43,6 +43,48 @@ const migrations = [
     owner_id TEXT NOT NULL, file TEXT NOT NULL, proof TEXT NOT NULL, PRIMARY KEY (owner_id, file)
   ) STRICT;
   `,
+  // Tracks. Also moves the first SoundCloud release to the front of a roadmap that was loaded before it moved.
+  // Titles, progress and history stay as they are.
+  `
+  CREATE TABLE tracks (
+    owner_id TEXT NOT NULL, id TEXT NOT NULL, title TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('original', 'remix')),
+    status TEXT NOT NULL CHECK (status IN ('current', 'set_aside', 'released')),
+    PRIMARY KEY (owner_id, id)
+  ) STRICT;
+  CREATE UNIQUE INDEX one_current_track ON tracks (owner_id) WHERE status = 'current';
+  ALTER TABLE objectives ADD COLUMN track_id TEXT;
+  ALTER TABLE objectives ADD COLUMN track_step TEXT;
+  UPDATE objectives SET track_step = CASE id
+    WHEN 'short-original' THEN 'arrange'
+    WHEN 'publish-short-original' THEN 'publish'
+    WHEN 'complete-arrangement' THEN 'arrange'
+    WHEN 'mix-original' THEN 'mix'
+    WHEN 'export-master' THEN 'master'
+  END;
+  UPDATE milestones SET position = CASE id WHEN 'publish-on-soundcloud' THEN 1 ELSE 2 END
+    WHERE id IN ('publish-on-soundcloud', 'become-releasable');
+  UPDATE objectives SET milestone_id = 'become-releasable' WHERE id = 'refresh-soundcloud';
+  UPDATE objectives SET position = CASE id
+    WHEN 'short-original' THEN 1
+    WHEN 'publish-short-original' THEN 2
+    WHEN 'artist-name' THEN 3
+    WHEN 'soundcloud-profile' THEN 4
+    WHEN 'artist-email' THEN 5
+    WHEN 'check-spotify-names' THEN 6
+    WHEN 'search-name' THEN 7
+    WHEN 'claim-handles' THEN 8
+    WHEN 'compare-distributors' THEN 9
+    WHEN 'create-distributor-account' THEN 10
+    WHEN 'save-covers' THEN 11
+    WHEN 'pick-colors' THEN 12
+    WHEN 'text-logo' THEN 13
+    WHEN 'texture-photos' THEN 14
+    WHEN 'make-profile-images' THEN 15
+    WHEN 'shortlist-designers' THEN 16
+    WHEN 'refresh-soundcloud' THEN 17
+  END
+    WHERE id IN ('short-original', 'publish-short-original', 'artist-name', 'soundcloud-profile', 'artist-email', 'check-spotify-names', 'search-name', 'claim-handles', 'compare-distributors', 'create-distributor-account', 'save-covers', 'pick-colors', 'text-logo', 'texture-photos', 'make-profile-images', 'shortlist-designers', 'refresh-soundcloud');
+  `,
 ];
 
 const json = <T extends z.ZodType>(schema: T) =>
@@ -77,16 +119,30 @@ const ObjectiveRow = z
     milestone_id: MilestoneIdText.nullable(),
     prerequisites: idList,
     position: z.int(),
+    track_id: TrackIdText.nullable(),
+    track_step: z.enum(trackSteps).nullable(),
   })
   .transform(
-    ({ owner_id, accepted_proofs, counts_as_ableton, milestone_id, ...row }): Objective => ({
+    ({ owner_id, accepted_proofs, counts_as_ableton, milestone_id, track_id, track_step, ...row }): Objective => ({
       ...row,
       ownerId: owner_id,
       acceptedProofs: accepted_proofs,
       countsAsAbleton: counts_as_ableton,
       milestoneId: milestone_id,
+      trackId: track_id,
+      trackStep: track_step,
     }),
   );
+
+const TrackRow = z
+  .object({
+    owner_id: OwnerIdText,
+    id: TrackIdText,
+    title: z.string(),
+    kind: z.enum(["original", "remix"]),
+    status: z.enum(["current", "set_aside", "released"]),
+  })
+  .transform(({ owner_id, ...row }): Track => ({ ...row, ownerId: owner_id }));
 
 const weekColumns = { owner_id: OwnerIdText, id: WeekIdText, menu: idList, offered: idList };
 const WeekRow = z
@@ -161,6 +217,7 @@ export class SqliteRepository implements Repository {
       objectives: this.#rows(ObjectiveRow, "SELECT * FROM objectives WHERE owner_id = ? ORDER BY position", owner),
       weeks: this.#rows(WeekRow, "SELECT * FROM weeks WHERE owner_id = ? ORDER BY id", owner),
       completions: this.#rows(CompletionRow, "SELECT * FROM completions WHERE owner_id = ? ORDER BY completed_at, rowid", owner),
+      tracks: this.#rows(TrackRow, "SELECT * FROM tracks WHERE owner_id = ? ORDER BY rowid", owner),
       uploads: this.#rows(UploadRow, "SELECT proof FROM uploads WHERE owner_id = ? ORDER BY rowid", owner),
     }));
   }
@@ -183,6 +240,13 @@ export class SqliteRepository implements Repository {
     return this.#transaction(() => {
       if (this.#version(owner) !== version) return "changed_elsewhere";
       this.#write("UPDATE owners SET version = version + 1 WHERE id = ?", [owner]);
+      for (const each of changes.tracks ?? []) {
+        this.#write(
+          `INSERT INTO tracks (owner_id, id, title, kind, status) VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT (owner_id, id) DO UPDATE SET title = excluded.title, kind = excluded.kind, status = excluded.status`,
+          [owner, each.id, each.title, each.kind, each.status],
+        );
+      }
       for (const each of changes.objectives ?? []) this.#saveObjective(owner, each);
       for (const each of changes.weeks ?? []) {
         this.#write(
@@ -213,14 +277,16 @@ export class SqliteRepository implements Repository {
   #saveObjective(owner: OwnerId, each: Objective): void {
     this.#write(
       `INSERT INTO objectives (owner_id, id, title, kind, size, accepted_proofs, counts_as_ableton, progress, optional,
-         milestone_id, prerequisites, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         milestone_id, prerequisites, position, track_id, track_step) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT DO UPDATE SET title = excluded.title, kind = excluded.kind, size = excluded.size,
            accepted_proofs = excluded.accepted_proofs, counts_as_ableton = excluded.counts_as_ableton,
            progress = excluded.progress, optional = excluded.optional, milestone_id = excluded.milestone_id,
-           prerequisites = excluded.prerequisites, position = excluded.position`,
+           prerequisites = excluded.prerequisites, position = excluded.position, track_id = excluded.track_id,
+           track_step = excluded.track_step`,
       [
         owner, each.id, each.title, each.kind, each.size, JSON.stringify(each.acceptedProofs), Number(each.countsAsAbleton),
         each.progress, Number(each.optional), each.milestoneId, JSON.stringify(each.prerequisites), each.position,
+        each.trackId, each.trackStep,
       ],
     );
   }

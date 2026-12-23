@@ -1,5 +1,6 @@
 import {
   CompletedView, Done, ErrorView, FileView, HistoryView, SwapOptionsView, ThisWeekView, type CompleteInput, type ErrorCode,
+  type StartTrackInput,
 } from "@one-thing/api/contract";
 import type { z } from "zod";
 
@@ -65,4 +66,7 @@ export const api = {
   swapOptions: (id: string) => send(SwapOptionsView, `/menu/${encodeURIComponent(id)}/options`),
   swap: (replaced: string, replacement: string) => send(Done, "/menu/swap", "POST", { replaced, replacement }),
   rename: (id: string, title: string) => send(Done, `/objectives/${encodeURIComponent(id)}`, "PATCH", { title }),
+  startTrack: (input: StartTrackInput) => send(Done, "/tracks", "POST", input),
+  chooseTrack: (id: string | null) => send(Done, "/tracks/current", "PUT", { id }),
+  renameTrack: (id: string, title: string) => send(Done, `/tracks/${encodeURIComponent(id)}`, "PATCH", { title }),
 };

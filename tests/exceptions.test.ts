@@ -13,13 +13,13 @@ const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclud
 
 /** Ways around the rules that ESLint can't report, because they switch ESLint or the compiler off. */
 function escapes(code: string): string[] {
-  return code.split("\n").filter(
-    (line) =>
-      /\/\*\s*eslint(?!-disable-(?:next-)?line)/.test(line) ||
-      /^\s*(?:\/\/|\/\*)\s*@ts-(?:nocheck|ignore)/.test(line) ||
-      /^\s*\/\/\/\s*<reference/.test(line) ||
-      (/eslint-disable-(?:next-)?line/.test(line) && !/eslint-disable-(?:next-)?line \S.* -- \S/.test(line)),
-  );
+  const forbidden = [
+    /\/\*[\s*]*eslint(?!-disable-(?:next-)?line)[^\n]*/g,
+    /@ts-(?:nocheck|ignore)[^\n]*/g,
+    /\/\/\/\s*<[^\n]*/g,
+    /eslint-disable-(?:next-)?line(?![^\n]*\S -- \S)[^\n]*/g,
+  ];
+  return forbidden.flatMap((pattern) => [...code.matchAll(pattern)].map((match) => match[0]));
 }
 
 describe("exceptions to the coding rules", () => {
@@ -31,8 +31,11 @@ describe("exceptions to the coding rules", () => {
     `/// <reference types="node" />`,
     "// eslint-disable-next-line some-rule",
     "// eslint-disable-next-line",
-  ])("finds %s", (line) => {
-    expect(escapes(line)).toEqual([line]);
+    "/*\n  eslint-disable\n*/",
+    "/**\n * eslint-disable\n */",
+    `/* files */ /// <reference types="node" />`,
+  ])("finds %j", (code) => {
+    expect(escapes(code)).not.toEqual([]);
   });
 
   test("allows a single line with a reason", () => {
@@ -45,7 +48,7 @@ describe("exceptions to the coding rules", () => {
     expect(code.flatMap((file) => escapes(readFileSync(join(root, file), "utf8")).map((line) => `${file}: ${line}`))).toEqual([]);
   });
 
-  test("workspace code is TypeScript, so the compiler sees all of it", () => {
-    expect(files.filter((file) => /^(?:packages|apps)\/.*\.(?:[cm]?js|jsx)$/.test(file))).toEqual([]);
+  test("workspace code is .ts or .tsx, so the compiler and ESLint see all of it", () => {
+    expect(files.filter((file) => /^(?:packages|apps)\/.*\.(?:[cm]js|[cm]ts|js|jsx)$/.test(file))).toEqual([]);
   });
 });

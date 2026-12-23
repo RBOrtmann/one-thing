@@ -61,6 +61,14 @@ const diagrams = files.flatMap((file) =>
   })),
 );
 
+// Any other way of writing the fence would be skipped, so it is a problem in itself.
+for (const file of files) {
+  const fences = [...read(file).matchAll(/^[\s>*+\-\d.]*(?:`{3,}|~{3,}) *mermaid\b.*$/gim)].map((match) => match[0]);
+  for (const fence of fences) {
+    if (!/^\s*```mermaid *$/.test(fence)) problems.push(`${file}: write "${fence.trim()}" as "\`\`\`mermaid"`);
+  }
+}
+
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();

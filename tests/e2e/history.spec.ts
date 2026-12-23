@@ -107,16 +107,27 @@ test("the waveform moves through the sound, with a pointer or the keyboard", asy
   await expect(slider).toHaveAttribute("aria-valuetext", "Not started");
   const box = await slider.boundingBox();
   if (box === null) throw new Error("The slider isn't on the screen");
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await expect(player(page)).toContainText(/(0:49|0:5\d) of 1:40/);
-  await player(page).getByRole("button", { name: "Pause Long.wav" }).click();
-  await slider.focus();
-  await page.keyboard.press("End");
-  await expect(player(page)).toContainText("1:40 of 1:40");
-  await page.keyboard.press("Home");
-  await expect(player(page)).toContainText("0:00 of 1:40");
-  await page.keyboard.press("ArrowRight");
-  await expect(player(page)).toContainText("0:01 of 1:40");
+  /** Presses a key, and checks that the sound is still there a moment later. */
+  const press = async (key: string, place: RegExp) => {
+    await page.keyboard.press(key);
+    await expect(player(page)).toContainText(place);
+    await page.waitForTimeout(150);
+    await expect(player(page)).toContainText(place);
+  };
+
+  await page.mouse.click(box.x + box.width * 0.3037, box.y + box.height / 2);
+  await expect(player(page)).toContainText(/0:3[0-2] of 1:40/);
+  await press("ArrowRight", /0:3[5-9] of 1:40/);
+  await press("End", /1:40 of 1:40/);
+
+  await page.mouse.click(box.x + box.width * 0.5037, box.y + box.height / 2);
+  await expect(player(page)).toContainText(/0:5[0-2] of 1:40/);
+  // Reaching the end paused it, so these keys move a paused sound. The ones above moved a playing one.
+  await expect(player(page).getByRole("button", { name: "Play Long.wav" })).toBeVisible();
+  await press("ArrowLeft", /0:4[5-7] of 1:40/);
+  await press("PageUp", /0:5[5-7] of 1:40/);
+  await press("Home", /0:00 of 1:40/);
+  await press("ArrowRight", /0:05 of 1:40/);
 });
 
 test("says so when a sound can't be played", async ({ page, request }) => {

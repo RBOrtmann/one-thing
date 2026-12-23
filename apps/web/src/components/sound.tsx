@@ -1,5 +1,5 @@
 import { waveformLength, type FileView } from "@one-thing/api/contract";
-import { useState, type PointerEvent } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import { clockText } from "../words.ts";
 import { PlayButton } from "./play-button.tsx";
 import type { Player, Track } from "./use-player.ts";
@@ -12,12 +12,13 @@ type Props = {
 
 // Shown when the browser that uploaded the sound couldn't measure it.
 const flat = Array.from({ length: waveformLength }, () => 0);
-const steps = 1000;
+const secondsPerPress = 5;
 
 /** A sound that plays in place. Its waveform is also the slider for moving through it. */
 export function Sound({ file, week, player }: Props) {
   const track: Track = { file: file.file, name: file.name, week };
   const playing = player.current?.track.file === file.file ? player.current : null;
+  const slider = useRef<HTMLInputElement>(null);
   const [dragged, setDragged] = useState<number | null>(null);
   const played = playing === null || playing.length === null || playing.length === 0 ? 0 : playing.position / playing.length;
   const share = dragged ?? played;
@@ -47,6 +48,8 @@ export function Sound({ file, week, player }: Props) {
           if (dragged === null || !event.isPrimary) return;
           setDragged(null);
           player.seek(track, shareAt(event));
+          // So that the arrow keys carry on from here.
+          slider.current?.focus({ preventScroll: true });
         }}
         onPointerCancel={() => {
           setDragged(null);
@@ -64,17 +67,25 @@ export function Sound({ file, week, player }: Props) {
           ))}
         </div>
         <input
+          ref={slider}
           type="range"
           min={0}
-          max={steps}
-          step={steps / 100}
-          value={Math.round(played * steps)}
+          max={1}
+          // Any other step makes the browser round the position, which counts as another change.
+          step="any"
+          value={played}
           aria-label={`Position in ${file.name}`}
           aria-valuetext={
             playing?.length == null ? "Not started" : `${clockText(playing.position)} of ${clockText(playing.length)}`
           }
           onChange={(event) => {
-            player.seek(track, event.target.valueAsNumber / steps);
+            player.seek(track, event.target.valueAsNumber);
+          }}
+          onKeyDown={(event) => {
+            const next = shareAfterKey(event.key, played, playing?.length ?? null);
+            if (next === null) return;
+            event.preventDefault();
+            player.seek(track, next);
           }}
           className="pointer-events-none absolute inset-0 size-full opacity-0"
         />
@@ -87,4 +98,27 @@ export function Sound({ file, week, player }: Props) {
 function shareAt(event: PointerEvent<HTMLElement>): number {
   const { left, width } = event.currentTarget.getBoundingClientRect();
   return Math.min(1, Math.max(0, (event.clientX - left) / width));
+}
+
+/** Where a key moves the sound to, from 0 to 1, or null if the key does nothing here. */
+function shareAfterKey(key: string, share: number, length: number | null): number | null {
+  const press = length === null || length === 0 ? 0 : secondsPerPress / length;
+  switch (key) {
+    case "ArrowRight":
+    case "ArrowUp":
+      return Math.min(1, share + press);
+    case "ArrowLeft":
+    case "ArrowDown":
+      return Math.max(0, share - press);
+    case "PageUp":
+      return Math.min(1, share + 0.1);
+    case "PageDown":
+      return Math.max(0, share - 0.1);
+    case "Home":
+      return 0;
+    case "End":
+      return 1;
+    default:
+      return null;
+  }
 }

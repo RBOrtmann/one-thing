@@ -121,7 +121,7 @@ History lists every week, newest first, with what was completed and its proof. T
 - The objective that won the week comes first, then any others.
 - Weeks from an earlier year show the year.
 - A week with nothing in it says "Nothing this week". A week with only setup tasks that couldn't win it says "not won" next to its dates.
-- Sounds play in place, one at a time. Tapping or dragging along the waveform, or using the arrow keys, moves through the sound. Scrolling the page with a thumb that starts on a waveform doesn't.
+- Sounds play in place, one at a time. Tapping or dragging along the waveform, or pressing the arrow keys, moves through the sound. An arrow key moves 5 seconds. Scrolling the page with a thumb that starts on a waveform doesn't.
 - Several sounds from one session are listed together, and each one plays.
 - The player at the bottom keeps the current sound within reach while scrolling. It stops when I leave the page.
 - A ZIP lists its contents and can be downloaded. Images are shown, and PDFs and links open.

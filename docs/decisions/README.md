@@ -13,6 +13,7 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 7 | [A Claude connector that can't complete objectives](#7-a-claude-connector-that-cant-complete-objectives) | Accepted, pending a Claude Duet test |
 | 8 | [Agents review and merge routine changes](#8-agents-review-and-merge-routine-changes) | Accepted |
 | 9 | [npm workspaces, with TypeScript run directly by Node](#9-npm-workspaces-with-typescript-run-directly-by-node) | Accepted |
+| 10 | [Node's built-in SQLite for local data](#10-nodes-built-in-sqlite-for-local-data) | Accepted |
 
 ## 1. One web app for Mac and iPhone
 
@@ -85,3 +86,11 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 **Trade-off:** imports must include the `.ts` ending, and Node 22.18 or later is required.
 
 **Revisit if:** a package is published, or the workspace grows enough to need cached builds.
+
+## 10. Node's built-in SQLite for local data
+
+**Why:** it is part of Node, so there is nothing to install or compile. It uses the same SQL as Cloudflare D1.
+
+**Trade-off:** Node 22 still marks it as experimental and prints a warning.
+
+**Revisit if:** a Node update breaks it. The Repository port keeps a replacement small.

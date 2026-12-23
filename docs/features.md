@@ -1,6 +1,6 @@
 # Features
 
-> **Status:** planned. Each section will link to its tests once it is built.
+> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test). Everything you can see or click is still planned.
 
 ## The weekly loop
 
@@ -33,7 +33,7 @@ A missed week is shown plainly. It has no penalty and does not affect the next w
 
 ## The Ableton minimum
 
-At least two weeks in each calendar month must be won with an objective done in Ableton. A week belongs to the month that contains its Thursday.
+At least two weeks in each calendar month must be won and include an objective done in Ableton. It doesn't have to be the one that won the week, so a setup task on Monday and a sketch on Wednesday still make an Ableton week. A week belongs to the month that contains its Thursday.
 
 ```mermaid
 flowchart TD
@@ -49,6 +49,10 @@ flowchart TD
 
 **Example:** January 2027 has four weeks. If neither of the first two was won in Ableton, two weeks remain and two are needed, so the third week is Ableton-only.
 
+The kind of week is settled by the weeks before it, so it never changes partway through. In an Ableton-only week, setup tasks leave the menu but can still be completed. They are recorded without winning the week.
+
+Tests: [the minimum](../packages/domain/test/ableton-minimum.test.ts), [week boundaries](../packages/domain/test/calendar.test.ts), [winning and missing a week](../packages/domain/test/week.test.ts).
+
 ## Menu
 
 | Always included | When |
@@ -57,7 +61,18 @@ flowchart TD
 | A tiny objective, 20 minutes or less | Every week |
 | A release setup objective | While any remain, except in Ableton-only weeks |
 
-One objective can fill two roles, such as a tiny Ableton objective. Any item can be swapped or edited.
+One objective can fill two roles, such as a tiny Ableton objective. Any item can be swapped or edited. A swap has to keep the menu within these rules. An edit changes the objective everywhere, and past weeks keep the old wording.
+
+The proposed menu has four items when it can:
+
+1. A repeatable Ableton objective
+2. The next one-time step in the current roadmap stage, or another Ableton objective
+3. A tiny Ableton objective
+4. A setup objective, from the earliest stage that has one
+
+Whatever was offered longest ago comes first, so the menu rotates. An objective waits until its prerequisites are done.
+
+Tests: [menus](../packages/domain/test/menu.test.ts).
 
 ## Proof
 

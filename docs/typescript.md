@@ -48,11 +48,13 @@ export function describeWeek(week: Week): string {
 "No completion without proof" is a type, not only a test. `NonEmpty` rejects an empty list.
 
 ```ts
+type StoredFile = { readonly file: FileRef; readonly originalName: string; readonly size: number };
+
 export type Proof =
-  | { readonly type: "audio"; readonly file: FileRef; readonly originalName: string }
-  | { readonly type: "archive"; readonly file: FileRef; readonly entries: readonly string[] }
-  | { readonly type: "document"; readonly file: FileRef; readonly originalName: string }
-  | { readonly type: "link"; readonly url: URL }
+  | ({ readonly type: "audio" } & StoredFile)
+  | ({ readonly type: "archive"; readonly entries: readonly string[] } & StoredFile)
+  | ({ readonly type: "document" } & StoredFile)
+  | { readonly type: "link"; readonly url: WebLink }
   | { readonly type: "note"; readonly text: string };
 
 export type NonEmpty<T> = readonly [T, ...T[]];
@@ -67,7 +69,7 @@ Rules that depend on dates or history, such as the Ableton minimum, belong in te
 
 ## Return expected failures
 
-Missing proof is a normal outcome, so return it as a value the caller must handle. Throw only for bugs and broken infrastructure.
+Proof of the wrong type is a normal outcome, so return it as a value the caller must handle. Throw only for bugs and broken infrastructure.
 
 ```ts
 export type Result<T, E> =
@@ -75,8 +77,8 @@ export type Result<T, E> =
   | { readonly ok: false; readonly error: E };
 
 export type CompleteError =
-  | { readonly code: "proof_required" }
-  | { readonly code: "week_closed"; readonly status: "missed" }
+  | { readonly code: "week_closed" }
+  | { readonly code: "not_on_menu" }
   | { readonly code: "proof_type_not_accepted"; readonly type: Proof["type"] };
 ```
 

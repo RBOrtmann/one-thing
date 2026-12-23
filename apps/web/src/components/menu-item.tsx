@@ -1,5 +1,5 @@
 import type { MenuItemView } from "@one-thing/api/contract";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { kindName } from "../words.ts";
 import { Button } from "./button.tsx";
 import { RenameDialog } from "./rename-dialog.tsx";
@@ -9,11 +9,18 @@ type Props = {
   readonly item: MenuItemView;
   readonly isOpen: boolean;
   readonly onToggle: () => void;
+  /** The item that was just swapped in takes the focus, because the one that had it is gone. */
+  readonly isSwappedIn: boolean;
+  readonly onSwapped: (replacement: string) => void;
   readonly reload: () => Promise<void>;
 };
 
-export function MenuItem({ item, isOpen, onToggle, reload }: Props) {
+export function MenuItem({ item, isOpen, onToggle, isSwappedIn, onSwapped, reload }: Props) {
   const panel = useId();
+  const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (isSwappedIn) toggle.current?.focus();
+  }, [isSwappedIn]);
   const [dialog, setDialog] = useState<"swap" | "rename" | null>(null);
   const close = () => {
     setDialog(null);
@@ -21,6 +28,7 @@ export function MenuItem({ item, isOpen, onToggle, reload }: Props) {
   return (
     <li className={isOpen ? "-mx-3 rounded-md bg-panel px-3 sm:-mx-6 sm:px-6" : "border-b border-line"}>
       <button
+        ref={toggle}
         type="button"
         aria-expanded={isOpen}
         aria-controls={panel}
@@ -59,7 +67,7 @@ export function MenuItem({ item, isOpen, onToggle, reload }: Props) {
           )}
         </div>
       </div>
-      {dialog === "swap" && <SwapDialog item={item} onClose={close} reload={reload} />}
+      {dialog === "swap" && <SwapDialog item={item} onClose={close} onSwapped={onSwapped} reload={reload} />}
       {dialog === "rename" && <RenameDialog item={item} onClose={close} reload={reload} />}
     </li>
   );

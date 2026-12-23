@@ -198,7 +198,7 @@ export async function renameObjective(
   objective: ObjectiveId,
   input: string,
 ): Promise<Result<null, RenameError>> {
-  const title = input.trim();
+  const title = input.trim().replaceAll(/\s+/g, " ");
   if (title === "") return fail({ code: "title_required" });
   if (title.length > titleLimit) return fail({ code: "title_too_long", limit: titleLimit });
   return update<null, RenameError>(deps, owner, ({ objectives }) => {

@@ -26,6 +26,9 @@ test("swaps an objective, using only the keyboard", async ({ page }) => {
   const menu = page.getByRole("list", { name: "This week’s menu" });
   await expect(menu).toContainText("Claim matching handles");
   await expect(menu).not.toContainText("Merco");
+  const swappedIn = menu.getByRole("button", { name: /Claim matching handles/ });
+  await expect(swappedIn).toBeFocused();
+  await expect(swappedIn).toHaveAttribute("aria-expanded", "true");
   await page.reload();
   await expect(menu).toContainText("Claim matching handles");
 });
@@ -72,6 +75,23 @@ test("says so when the app can't be reached", async ({ page }) => {
   await page.unroute("**/api/this-week");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
+test("a page left open shows the new week when I come back to it", async ({ page, request }) => {
+  await page.goto("/");
+  await expect(page.getByText("January 4 to 10")).toBeVisible();
+  await request.post("/test/clock?now=2027-01-11T15:00:00Z");
+  await page.evaluate("document.dispatchEvent(new Event('visibilitychange'))");
+  await expect(page.getByText("January 11 to 17")).toBeVisible();
+});
+
+test("everything I can press is at least 44 pixels high", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Start a new 8-bar idea/ }).click();
+  await page.getByRole("button", { name: "Edit" }).waitFor();
+  for (const target of await page.locator("a:visible, button:visible").all()) {
+    expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  }
 });
 
 test("fits a narrow window", async ({ page }) => {

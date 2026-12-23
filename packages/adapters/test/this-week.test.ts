@@ -243,7 +243,7 @@ describe("swapping", () => {
 describe("renaming", () => {
   test("changes the objective everywhere", async () => {
     await look();
-    expect(await renameObjective(deps, owner, id("new-idea"), "  Start a 16-bar idea ")).toEqual({ ok: true, value: null });
+    expect(await renameObjective(deps, owner, id("new-idea"), "  Start a\n16-bar  idea ")).toEqual({ ok: true, value: null });
     expect((await look()).menu[0]?.objective.title).toBe("Start a 16-bar idea");
   });
 

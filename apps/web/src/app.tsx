@@ -12,15 +12,23 @@ export function App() {
   }, []);
   useEffect(() => {
     void load();
+    // A page left open over Sunday night would otherwise keep showing last week.
+    const refresh = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [load]);
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[1280px] flex-col px-5 py-9 sm:px-14">
-      <header className="flex items-baseline gap-8">
+      <header className="-my-2 flex items-center gap-8">
         <p className="mr-auto text-[19px] font-semibold">One Thing</p>
         <nav aria-label="Main">
-          <a href="/" aria-current="page" className="border-b-2 border-lamp pb-1">
-            This week
+          <a href="/" aria-current="page" className="inline-flex min-h-11 items-center">
+            <span className="border-b-2 border-lamp pb-1">This week</span>
           </a>
         </nav>
       </header>

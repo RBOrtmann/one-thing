@@ -45,7 +45,7 @@ flowchart LR
 | `chassis` | `#16191a` | Page background |
 | `panel` | `#1f2324` | The open objective, and the player |
 | `line` | `#363c3d` | Dividers |
-| `edge` | `#596162` | Outlines of buttons, fields and unlit lamps |
+| `edge` | `#707a7b` | Outlines of buttons, fields and unlit lamps. At least 3:1 against `panel` |
 | `ink` | `#ece9e2` | Main text |
 | `muted` | `#a3a9a6` | Secondary text |
 | `lamp` | `#ff6f4f` | Weeks won, playback position, current page |

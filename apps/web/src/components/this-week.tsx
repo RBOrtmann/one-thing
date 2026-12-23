@@ -9,6 +9,7 @@ type Props = { readonly week: ThisWeekView; readonly reload: () => Promise<void>
 
 export function ThisWeek({ week, reload }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
+  const [swappedIn, setSwappedIn] = useState<string | null>(null);
   return (
     <main className="flex flex-1 flex-col">
       <div className="mt-13 mb-7 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
@@ -33,6 +34,11 @@ export function ThisWeek({ week, reload }: Props) {
             isOpen={openId === item.id}
             onToggle={() => {
               setOpenId(openId === item.id ? null : item.id);
+            }}
+            isSwappedIn={swappedIn === item.id}
+            onSwapped={(id) => {
+              setOpenId(id);
+              setSwappedIn(id);
             }}
             reload={reload}
           />

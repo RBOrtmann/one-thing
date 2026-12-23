@@ -5,9 +5,14 @@ import { errorText, kindName } from "../words.ts";
 import { Button } from "./button.tsx";
 import { Dialog } from "./dialog.tsx";
 
-type Props = { readonly item: MenuItemView; readonly onClose: () => void; readonly reload: () => Promise<void> };
+type Props = {
+  readonly item: MenuItemView;
+  readonly onClose: () => void;
+  readonly onSwapped: (replacement: string) => void;
+  readonly reload: () => Promise<void>;
+};
 
-export function SwapDialog({ item, onClose, reload }: Props) {
+export function SwapDialog({ item, onClose, onSwapped, reload }: Props) {
   const [options, setOptions] = useState<readonly ObjectiveView[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -28,6 +33,7 @@ export function SwapDialog({ item, onClose, reload }: Props) {
     setIsSaving(true);
     const answer = await api.swap(item.id, replacement);
     if (answer.ok) {
+      onSwapped(replacement);
       await reload();
       onClose();
       return;

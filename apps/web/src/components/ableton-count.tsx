@@ -10,7 +10,7 @@ export function AbletonCount({ ableton }: { readonly ableton: ThisWeekView["able
         {Array.from({ length: required }, (_, index) => (
           <span
             key={index}
-            className={`size-3 rounded-full border ${index < won ? "border-lamp bg-lamp" : "border-edge bg-off"}`}
+            className={`lamp size-[26px] sm:size-8 ${index < won ? "bg-flame" : "bg-off"}`}
           />
         ))}
       </div>

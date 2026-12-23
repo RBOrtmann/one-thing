@@ -2,45 +2,48 @@
 
 > **Status:** the weekly screen and history are built, and the images are screenshots with sample data. The roadmap screen is still planned, so it is not in the navigation.
 
-The app should feel like a piece of studio hardware: dark, calm and quick to read. Color works like an indicator lamp, so it appears only when it means something.
+The app should feel like a set of cut-paper prints pinned to warm paper: bold, handmade and a little loud. Each objective is a print with its own drawing. Orange belongs to winning.
 
 ## This week, on the Mac
 
-![This week screen: a question, four objectives with the first one open to show Swap and Edit buttons, an Ableton counter, and 52 weekly pads](images/this-week-mac.png)
+![This week screen: a large question, four colored prints with a drawing on each, an Ableton counter, and 52 weekly squares](images/this-week-mac.png)
 
-- The question comes first, and the menu answers it.
-- Opening an objective reveals what I can do with it in place: attach proof and complete it, swap it, or edit it.
-- The two lamps show progress toward the monthly Ableton minimum.
-- The year is a row of pads, like a step sequencer. A lit pad is a week won.
-- In an Ableton-only week, a line above the menu explains why. A month that will end short says so under the lamps.
+- The question comes first, and the prints answer it.
+- The two shapes beside the question show progress toward the monthly Ableton minimum.
+- The year is a sheet of paper squares, one per week. An orange square is a week won, and this week has an outline.
+- In an Ableton-only week, a line above the menu explains why. A month that will end short says so under the counter.
+- In a narrow window the prints form one column.
 
-Proof is added in place. The accepted files and the size limit are shown before choosing any, and Complete stays off until there is proof:
+Clicking a print opens the objective. Its color spreads from the click until it fills the window, and shrinks back to the same spot when it closes. Proof is added there, and so are swapping and editing:
 
-![An open objective with two uploaded sounds, an optional note, and the Complete, Swap and Edit buttons](images/complete-mac.png)
+![An open objective on blue: its drawing on the left, and two uploaded sounds, an optional note, and the Upload files, Complete, Swap and Edit buttons on the right](images/complete-mac.png)
 
-- Each file has its own progress bar. When one fails, a message under it says why, with Retry if sending it again could help.
-- Objectives that accept a link or a written note show a field for it instead of, or next to, the upload button.
+- The accepted proof and the size limit are shown before choosing any files, and Complete stays off until there is proof.
+- Each file has its own progress bar, then its waveform. When one fails, a message under it says why, with Retry if sending it again could help.
+- Objectives that accept a link or a written note show a field for it.
+- Going back to the week keeps files and text that were added, until the page is reloaded.
 
-Completing an objective that wins the week lights its pad once, and the heading says so:
+Completing an objective that wins the week floods the window with orange, starting from the button. The orange then shrinks into this week's square:
 
-![This week screen after winning: the heading says This week is won, one Ableton lamp is lit, and so is this week's pad](images/won-mac.png)
+![This week screen after winning: the heading says This week is won, one Ableton shape is orange, and the year is above the prints with this week's square filled in](images/won-mac.png)
 
 Swapping opens a dialog that lists only what fits:
 
-![Swap dialog over the dimmed weekly screen, listing objectives with their kind and a Keep it button](images/swap-mac.png)
+![Swap dialog over the dimmed objective, listing objectives with their kind and a Keep it button](images/swap-mac.png)
 
 ## History, on the iPhone
 
-<img src="images/history-iphone.png" width="320" alt="History on a narrow screen: two weeks with playable waveforms, the first played halfway, one week with a written note, and a player fixed at the bottom">
+<img src="images/history-iphone.png" width="320" alt="History on a narrow screen: a print with a record behind it, a waveform played halfway, and a player fixed at the bottom">
 
+- Each completed objective keeps its drawing. If it has sounds, a record sits behind the print, and slides out and spins while one plays.
 - Audio proof appears as a waveform and plays in place. The waveform is also the slider.
 - The player stays within reach of a thumb while browsing.
-- A missed week is stated plainly, with no warning color.
+- A missed week is an empty outline, stated plainly, with no warning color.
 - There are no upload, edit or complete controls.
 
 The iPhone can't reach the app until it is hosted in step 3. Until then, this is the same page in a narrow window. On the Mac:
 
-![History on the Mac: the same weeks in one column, with the player across the bottom](images/history-mac.png)
+![History on the Mac: prints and records on the left, titles and waveforms on the right, with the player across the bottom](images/history-mac.png)
 
 ## Navigation
 
@@ -57,33 +60,48 @@ flowchart LR
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `chassis` | `#16191a` | Page background |
-| `panel` | `#1f2324` | The open objective, and the player |
-| `line` | `#363c3d` | Dividers |
-| `edge` | `#707a7b` | Outlines of buttons, fields and unlit lamps. At least 3:1 against `panel` |
-| `ink` | `#ece9e2` | Main text |
-| `muted` | `#a3a9a6` | Secondary text |
-| `lamp` | `#ff6f4f` | Weeks won, playback position, current page |
-| `off` | `#2c3233` | Unlit lamps and pads |
+| `paper` | `#ebe0cc` | Page background, dialogs and fields |
+| `ink` | `#17140f` | Text, outlines, main buttons and the player |
+| `muted` | `#5c5344` | Secondary text on `paper` |
+| `line` | `#b8aa8c` | Dividers |
+| `off` | `#d3c4a5` | Weeks and Ableton shapes not won |
+| `flame` | `#f0481e` | Weeks won, playback position, current page |
+| `ember` | `#d63a0f` | The orange word in a large heading, where `flame` is too light to read |
+| `teal`, `marigold`, `pink`, `olive` | `#3f8fa3`, `#e9a820`, `#ef9bb5`, `#8c9636` | The prints |
 
-The tokens are defined in [`styles.css`](../apps/web/src/styles.css), with Tailwind's own colors switched off so nothing else can be used.
+The tokens are defined in [`styles.css`](../apps/web/src/styles.css), with Tailwind's own colors switched off so nothing else can be used. Only `ink` is dark enough to read on a print, so secondary text turns to `ink` there.
 
-**Type:** Barlow, an open source typeface with the plain character of equipment labels. Sentence case throughout.
+**Type:** Schibsted Grotesk, an open source typeface. Headings use its heaviest weight, set tight. Sentence case throughout.
 
-**Motion:** winning a week lights its pad once. Nothing else animates for decoration.
+**Drawings:** 14 cut-paper drawings and a record, with ink speckles for shading. Every objective in the starter roadmap has one chosen for it in [`prints.ts`](../apps/web/src/prints.ts). An objective added later gets the one for its kind. Prints shown together get different colors, until all four are used.
+
+The drawings are made by [`draw-prints.ts`](../scripts/draw-prints.ts). Change them there and run `npm run prints`, instead of editing `prints.svg`.
+
+**Motion:**
+
+| When | What moves |
+| --- | --- |
+| The week opens | The prints are dealt in from the right |
+| The mouse is over a print | It tilts toward the pointer |
+| Scrolling in a narrow window | Prints curve away at the top and bottom, in browsers with scroll-driven animations |
+| An objective opens or closes | A circle of its color grows from the click, or shrinks back |
+| A week is won | The orange flood. This is the biggest one, and only a win gets it |
+| A sound plays | Its record slides out and spins |
 
 ## Components
 
-Dialogs, menus, forms and other standard parts come from shadcn/ui, restyled with these tokens. The week menu, pads, timeline and player are built for this app.
+Dialogs, menus, forms and other standard parts come from shadcn/ui, restyled with these tokens. The prints, objective page, year, timeline and player are built for this app.
 
 ## Accessibility
 
 - Text meets WCAG AA contrast.
 - Every action works from the keyboard, with a visible focus outline.
-- Lamps and pads always have a text equivalent, so color is never the only signal.
+- An open objective works as a dialog: the week behind it can't be reached, Escape closes it, and the focus returns to its print.
+- The drawings are decoration, so screen readers skip them.
+- Shapes and squares always have a text equivalent, so color is never the only signal.
 - Touch targets are at least 44 by 44 points.
-- Reduced motion settings are respected.
+- With reduced motion on, nothing in the table above moves. Objectives open and close at once.
 
 ## Updating the images
 
-`npm run screenshots` takes all of them, with sample data. The mockups they replaced are kept in [`images/source/mockups.html`](images/source/mockups.html).
+`npm run screenshots` takes all of them, with sample data. The first mockups, from before this look, are kept in [`images/source/mockups.html`](images/source/mockups.html).

@@ -60,6 +60,7 @@ export type ProofView = z.infer<typeof ProofView>;
 
 export const CompletionView = z.object({
   id: z.string(),
+  objectiveId: z.string(),
   title: z.string(),
   kind: Kind,
   note: z.string().nullable(),

@@ -18,7 +18,7 @@ export function ProofList({ proofs, week, player }: Props) {
         <ul aria-label={isSet ? `${sounds.length} sounds` : "Sound"} className="mt-3 grid gap-3">
           {sounds.map((sound) => (
             <li key={sound.file}>
-              {isSet && <p className="mb-1 text-[15px] text-muted">{sound.name}</p>}
+              {isSet && <p className="mb-1 ml-16 text-[15px] text-muted">{sound.name}</p>}
               <Sound file={sound} week={week} player={player} />
             </li>
           ))}
@@ -53,7 +53,7 @@ function OtherProof({ proof }: { readonly proof: Exclude<ProofView, { type: "aud
     case "document":
       return proof.isImage ? (
         <a href={fileAddress(proof.file)} className="mt-3 block w-fit">
-          <img src={fileAddress(proof.file)} alt={proof.name} loading="lazy" className="max-h-80 rounded-[5px]" />
+          <img src={fileAddress(proof.file)} alt={proof.name} loading="lazy" className="max-h-80" />
         </a>
       ) : (
         <p>

@@ -10,6 +10,11 @@ export function weekRange(monday: string, sunday: string): string {
   return `${format(monday, { month: "long", day: "numeric" })} to ${end}`;
 }
 
+/** The ISO week number in a week's ID, so "2027-W03" becomes 3. */
+export function weekNumber(id: string): number {
+  return Number(id.slice(-2));
+}
+
 export function monthName(month: string): string {
   return format(`${month}-01`, { month: "long" });
 }
@@ -33,22 +38,24 @@ export function sizeText(bytes: number): string {
 
 type ProofType = ObjectiveView["acceptedProofs"][number];
 
-/** "audio files or a ZIP", for the kinds of file an objective accepts. */
-export function filesText(accepted: readonly ProofType[]): string {
+/** "Audio or ZIP", for the kinds of proof an objective accepts. */
+export function proofText(accepted: readonly ProofType[]): string {
   const names = accepted.flatMap((type) => {
     switch (type) {
       case "audio":
-        return ["audio files"];
+        return ["audio"];
       case "archive":
-        return ["a ZIP"];
+        return ["ZIP"];
       case "document":
-        return ["images or PDFs"];
+        return ["image", "PDF"];
       case "link":
+        return ["link"];
       case "note":
-        return [];
+        return ["note"];
     }
   });
-  return names.join(" or ");
+  const text = new Intl.ListFormat("en-US", { type: "disjunction" }).format(names);
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** The file endings to offer in the file picker. */

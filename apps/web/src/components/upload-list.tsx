@@ -1,6 +1,7 @@
 import type { ObjectiveView } from "@one-thing/api/contract";
 import { errorText, sizeText } from "../words.ts";
 import type { Upload, UploadState } from "./use-uploads.ts";
+import { Waveform } from "./waveform.tsx";
 
 type Props = {
   readonly uploads: readonly Upload[];
@@ -12,13 +13,14 @@ type Props = {
 export function UploadList({ uploads, accepted, onRetry, onRemove }: Props) {
   if (uploads.length === 0) return null;
   return (
-    <ul aria-label="Files" className="mt-4 max-w-xl">
-      {uploads.map((upload) => {
+    <ul aria-label="Files" className="mt-6">
+      {uploads.map((upload, index) => {
         const { source, state } = upload;
         return (
-          <li key={upload.id} className="border-b border-line py-2">
+          <li key={upload.id} className="border-t-2 border-ink py-2">
             <div className="flex items-center gap-x-4">
-              <span className="min-w-0 flex-1">{source.name}</span>
+              <span aria-hidden="true" className="w-4 font-extrabold">{index + 1}</span>
+              <span className="min-w-0 flex-1 font-extrabold">{source.name}</span>
               <span className="text-[15px] text-muted">{sizeText(source.size)}</span>
               {state.type === "failed" && state.canRetry && (
                 <TextButton label={`Retry ${source.name}`} onClick={() => { onRetry(upload); }}>
@@ -29,6 +31,7 @@ export function UploadList({ uploads, accepted, onRetry, onRemove }: Props) {
                 Remove
               </TextButton>
             </div>
+            {state.type === "stored" && state.waveform !== null && <Waveform levels={state.waveform} className="ml-8 h-8" />}
             <Progress name={source.name} state={state} accepted={accepted} />
           </li>
         );
@@ -46,7 +49,7 @@ function Progress({ name, state, accepted }: { readonly name: string; readonly s
           role="progressbar"
           aria-label={`Uploading ${name}`}
           aria-valuenow={percent}
-          className="mt-1 h-1 overflow-hidden rounded-full bg-off"
+          className="mt-1 ml-8 h-2 bg-off"
         >
           <div className="h-full bg-ink" style={{ width: `${percent}%` }} />
         </div>
@@ -54,7 +57,7 @@ function Progress({ name, state, accepted }: { readonly name: string; readonly s
     }
     case "stored":
       return (
-        <p className="text-[15px] text-muted">
+        <p className="ml-8 text-[15px] text-muted">
           {!accepted.includes(state.file.type)
             ? "This objective doesn’t accept this kind of file. Remove it to continue."
             : state.file.type === "archive"
@@ -64,7 +67,7 @@ function Progress({ name, state, accepted }: { readonly name: string; readonly s
       );
     case "failed":
       return (
-        <p role="alert" className="text-[15px]">
+        <p role="alert" className="ml-8 text-[15px] font-semibold">
           {errorText(state.error)}
         </p>
       );

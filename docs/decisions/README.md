@@ -103,3 +103,11 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 **Trade-off:** one more dependency than writing the routes by hand.
 
 **Revisit if:** it stops supporting either one.
+
+## 12. Cut-paper prints instead of dark studio hardware
+
+**Why:** the first design read as text on a background. A drawing and a color for each objective make the week something to look at, and make an objective recognizable in the history. The drawings are made by a script, so they share one style, need no image files from elsewhere, and a new one is a few lines.
+
+**Trade-off:** more color and motion than before, and an objective added later shares a drawing until one is made for it. The drawings add about 45 KB to the first visit.
+
+**Revisit if:** the motion gets tiring in weekly use, or the roadmap grows past what 14 drawings can cover.

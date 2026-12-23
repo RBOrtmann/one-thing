@@ -3,6 +3,7 @@ import { useRef, useState, type PointerEvent } from "react";
 import { clockText } from "../words.ts";
 import { PlayButton } from "./play-button.tsx";
 import type { Player, Track } from "./use-player.ts";
+import { Waveform } from "./waveform.tsx";
 
 type Props = {
   readonly file: Extract<FileView, { type: "audio" }>;
@@ -24,10 +25,9 @@ export function Sound({ file, week, player }: Props) {
   const share = dragged ?? played;
   const levels = file.waveform ?? flat;
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-4">
       <PlayButton
         label={file.name}
-        look="outline"
         isPlaying={playing?.status === "playing"}
         onClick={() => {
           player.toggle(track);
@@ -54,18 +54,9 @@ export function Sound({ file, week, player }: Props) {
         onPointerCancel={() => {
           setDragged(null);
         }}
-        className="relative h-11 min-w-0 flex-1 cursor-pointer touch-pan-y rounded-[3px] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+        className="relative h-11 min-w-0 flex-1 cursor-pointer touch-pan-y has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ink"
       >
-        <div aria-hidden="true" className="flex h-full items-center gap-0.5">
-          {levels.map((level, index) => (
-            <i
-              // The bars never move or change, so their place is their identity.
-              key={index}
-              className={`flex-1 rounded-[1px] ${index / levels.length < share ? "bg-lamp" : "bg-edge"}`}
-              style={{ height: `${Math.max(8, level * 0.86)}%` }}
-            />
-          ))}
-        </div>
+        <Waveform levels={levels} share={share} className="h-full" />
         <input
           ref={slider}
           type="range"

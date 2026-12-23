@@ -51,7 +51,7 @@ test("uploads, completes, and shows it in the history", async () => {
   expect(await response.json()).toEqual({ week: "2027-W01", wonWeek: true });
   const history = HistoryView.parse(await (await api.request("/history")).json());
   expect(history.weeks).toMatchObject([
-    { id: "2027-W01", status: "won", completions: [{ title: "Start a new 8-bar idea", note: null, proofs: [mp3] }] },
+    { id: "2027-W01", status: "won", completions: [{ objectiveId: "new-idea", title: "Start a new 8-bar idea", note: null, proofs: [mp3] }] },
   ]);
 });
 

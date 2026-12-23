@@ -17,6 +17,7 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "e2e": "npm run build && playwright test",
+    "prints": "node scripts/draw-prints.ts",
     "screenshots": "npm run build && node --disable-warning=ExperimentalWarning scripts/screenshots.ts",
     "docs:check": "node scripts/check-docs.ts"
   },

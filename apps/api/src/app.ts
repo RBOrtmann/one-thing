@@ -240,8 +240,8 @@ function historyView(weeks: readonly HistoryWeek[]): HistoryView {
       status: week.status,
       monday: days.monday,
       sunday: days.sunday,
-      completions: completions.map(({ id, title, kind, note, proofs }) => ({
-        id, title, kind, note, proofs: proofs.map(proofView),
+      completions: completions.map(({ id, objectiveId, title, kind, note, proofs }) => ({
+        id, objectiveId, title, kind, note, proofs: proofs.map(proofView),
       })),
     })),
   };

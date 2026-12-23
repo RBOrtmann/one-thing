@@ -1,26 +1,32 @@
-import type { MenuItemView } from "@one-thing/api/contract";
+import type { CompletedView, ObjectiveView } from "@one-thing/api/contract";
 import { useEffect, useId, useRef, useState } from "react";
 import { kindName } from "../words.ts";
 import { Button } from "./button.tsx";
+import { ProofForm } from "./proof-form.tsx";
 import { RenameDialog } from "./rename-dialog.tsx";
 import { SwapDialog } from "./swap-dialog.tsx";
 
 type Props = {
-  readonly item: MenuItemView;
+  readonly item: ObjectiveView;
+  readonly isCompleted: boolean;
+  /** Only an item on the menu can be swapped. */
+  readonly isOnMenu: boolean;
   readonly isOpen: boolean;
   readonly onToggle: () => void;
-  /** The item that was just swapped in takes the focus, because the one that had it is gone. */
-  readonly isSwappedIn: boolean;
+  /** A new object after a swap or a completion, because the button that had the focus is gone. */
+  readonly focusRequest: object | null;
   readonly onSwapped: (replacement: string) => void;
+  readonly onCompleted: (result: CompletedView) => void;
   readonly reload: () => Promise<void>;
 };
 
-export function MenuItem({ item, isOpen, onToggle, isSwappedIn, onSwapped, reload }: Props) {
+export function MenuItem(props: Props) {
+  const { item, isCompleted, isOnMenu, isOpen, focusRequest, onToggle, onSwapped, onCompleted, reload } = props;
   const panel = useId();
   const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (isSwappedIn) toggle.current?.focus();
-  }, [isSwappedIn]);
+    if (focusRequest !== null) toggle.current?.focus();
+  }, [focusRequest]);
   const [dialog, setDialog] = useState<"swap" | "rename" | null>(null);
   const close = () => {
     setDialog(null);
@@ -41,14 +47,14 @@ export function MenuItem({ item, isOpen, onToggle, isSwappedIn, onSwapped, reloa
           {item.title}
         </span>
         <span className="text-muted">{kindName(item.kind)}</span>
-        <span className="text-muted">{item.completed ? "Completed" : item.size === "tiny" ? "20 min" : ""}</span>
+        <span className="text-muted">{isCompleted ? "Completed" : item.size === "tiny" ? "20 min" : ""}</span>
       </button>
       <div id={panel} hidden={!isOpen} className="pb-6">
-        <div className="flex flex-wrap gap-3.5">
-          {item.completed ? (
-            <p className="text-muted">Completed this week.</p>
-          ) : (
-            <>
+        {isCompleted ? (
+          <p className="text-muted">Completed this week.</p>
+        ) : (
+          <ProofForm objective={item} onCompleted={onCompleted} reload={reload}>
+            {isOnMenu && (
               <Button
                 onClick={() => {
                   setDialog("swap");
@@ -56,16 +62,16 @@ export function MenuItem({ item, isOpen, onToggle, isSwappedIn, onSwapped, reloa
               >
                 Swap
               </Button>
-              <Button
-                onClick={() => {
-                  setDialog("rename");
-                }}
-              >
-                Edit
-              </Button>
-            </>
-          )}
-        </div>
+            )}
+            <Button
+              onClick={() => {
+                setDialog("rename");
+              }}
+            >
+              Edit
+            </Button>
+          </ProofForm>
+        )}
       </div>
       {dialog === "swap" && <SwapDialog item={item} onClose={close} onSwapped={onSwapped} reload={reload} />}
       {dialog === "rename" && <RenameDialog item={item} onClose={close} reload={reload} />}

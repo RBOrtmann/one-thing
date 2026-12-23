@@ -26,10 +26,11 @@ export function App() {
   }, [load]);
   useEffect(() => {
     void load();
-    // A page left open over Sunday night would otherwise keep showing last week. An open dialog is left
-    // alone, because the objective it belongs to might disappear along with what was typed.
+    // A page left open over Sunday night would otherwise keep showing last week. An open dialog or a
+    // started form is left alone, because its objective might disappear along with what was added.
     const refresh = () => {
-      if (document.visibilityState === "visible" && document.querySelector("[role=dialog]") === null) void load();
+      const isBusy = document.querySelector("[role=dialog], [data-unsaved]") !== null;
+      if (document.visibilityState === "visible" && !isBusy) void load();
     };
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("focus", refresh);

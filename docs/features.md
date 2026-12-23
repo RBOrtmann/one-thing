@@ -1,6 +1,6 @@
 # Features
 
-> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen is built. Uploading proof, completing an objective and reading history work in the API, but have no screen yet. Reminders and the phone view are still planned.
+> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen is built, including uploading proof and completing an objective. Reading history works in the API, but has no screen yet. Reminders and the phone view are still planned.
 
 ## The weekly loop
 
@@ -49,7 +49,7 @@ flowchart TD
 
 **Example:** January 2027 has four weeks. If neither of the first two was won in Ableton, two weeks remain and two are needed, so the third week is Ableton-only.
 
-The kind of week is settled by the weeks before it, so it never changes partway through. In an Ableton-only week, setup tasks leave the menu but can still be completed. They are recorded without winning the week.
+The kind of week is settled by the weeks before it, so it never changes partway through. In an Ableton-only week, setup tasks leave the menu but can still be completed. They are listed under the menu, and leave that list once recorded, without winning the week.
 
 Tests: [the minimum](../packages/domain/test/ableton-minimum.test.ts), [week boundaries](../packages/domain/test/calendar.test.ts), [winning and missing a week](../packages/domain/test/week.test.ts).
 
@@ -104,15 +104,15 @@ Tests: [the roadmap](../packages/adapters/test/seed.test.ts), [starting, swappin
 | Link | A published track | Opens |
 | Text note | Only where the objective allows it | Shown |
 
-- Proof can be picked from Dropbox or uploaded from the Mac.
-- Several files can be uploaded together. They appear as one set.
+- Proof can be uploaded from the Mac. Picking it from Dropbox is planned for step 3.
+- Several files can be uploaded together. They are kept as one set. Each shows its own progress, and one that fails can be retried without sending the others again.
 - Each uploaded file can be up to 90 MB (90,000,000 bytes). Larger files go through the Dropbox picker, planned for step 3.
 - A file has to be what its name says. A text file renamed to `.mp3` is refused, and so is a ZIP that can't be opened or has nothing in it.
 - A link has to be a full web address, starting with `https://` or `http://`. A note can be up to 5,000 characters.
 - A ZIP's list leaves out folders and the hidden files macOS adds.
 - The app checks that proof exists and is an accepted type. It does not judge the work.
 
-Tests: [accepted files](../packages/domain/test/files.test.ts), [uploading, completing and history](../packages/adapters/test/proof.test.ts), [sending and playing files](../apps/api/test/proof.test.ts).
+Tests: [accepted files](../packages/domain/test/files.test.ts), [uploading, completing and history](../packages/adapters/test/proof.test.ts), [sending and playing files](../apps/api/test/proof.test.ts), [the upload form](../tests/e2e/proof.spec.ts).
 
 ## Reminders
 

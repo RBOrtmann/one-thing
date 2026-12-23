@@ -143,7 +143,7 @@ describe("completing with proof", () => {
     const [first, second] = files;
     if (first === undefined || second === undefined) throw new Error("expected two files");
     expect(await complete("new-idea", [asProof(first, waveform), asProof(second)], " Good one ")).toEqual({
-      ok: true, value: { wonWeek: true },
+      ok: true, value: { weekId: "2027-W01", wonWeek: true },
     });
     const { completions, uploads } = await deps.repository.read(owner);
     expect(uploads).toEqual([]);
@@ -154,7 +154,7 @@ describe("completing with proof", () => {
   test("a second completion doesn't win the week again", async () => {
     await complete("new-idea", [asProof(must(await upload()))]);
     expect(await complete("check-spotify-names", [{ type: "note", text: "Two of them, both quiet" }])).toEqual({
-      ok: true, value: { wonWeek: false },
+      ok: true, value: { weekId: "2027-W01", wonWeek: false },
     });
   });
 
@@ -208,7 +208,7 @@ describe("completing with proof", () => {
     clock.set("2027-01-19T15:00:00Z");
     const side = must(await getThisWeek(deps, owner)).onTheSide.map((each) => each.id);
     expect(side).toContain("check-spotify-names");
-    expect(await complete("check-spotify-names", [{ type: "note", text: "Two" }])).toEqual({ ok: true, value: { wonWeek: false } });
+    expect(await complete("check-spotify-names", [{ type: "note", text: "Two" }])).toEqual({ ok: true, value: { weekId: "2027-W03", wonWeek: false } });
     const after = must(await getThisWeek(deps, owner));
     expect(after.week.status).toBe("open");
     expect(after.onTheSide.map((each) => each.id)).not.toContain("check-spotify-names");

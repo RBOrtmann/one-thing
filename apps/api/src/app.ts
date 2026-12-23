@@ -74,7 +74,9 @@ export function createApi(deps: ProofDependencies, identity: Identity): Hono<Env
     const input = CompleteInput.pipe(CheckedCompleteInput).safeParse(await body(context));
     if (!input.success) return refuse(context, "invalid_request");
     const result = await completeWithProof(deps, context.get("owner"), input.data);
-    return result.ok ? context.json(result.value) : refuse(context, result.error.code);
+    return result.ok
+      ? context.json({ week: result.value.weekId, wonWeek: result.value.wonWeek })
+      : refuse(context, result.error.code);
   });
 
   api.get("/history", async (context) => {

@@ -1,4 +1,4 @@
-import type { MenuItemView, ObjectiveView } from "@one-thing/api/contract";
+import type { ObjectiveView } from "@one-thing/api/contract";
 import { useEffect, useState } from "react";
 import { api } from "../api.ts";
 import { errorText, kindName } from "../words.ts";
@@ -6,7 +6,7 @@ import { Button } from "./button.tsx";
 import { Dialog } from "./dialog.tsx";
 
 type Props = {
-  readonly item: MenuItemView;
+  readonly item: ObjectiveView;
   readonly onClose: () => void;
   readonly onSwapped: (replacement: string) => void;
   readonly reload: () => Promise<void>;

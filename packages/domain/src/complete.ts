@@ -1,3 +1,4 @@
+import type { WeekId } from "./calendar.ts";
 import {
   fileNameLimit, headLength, identifyFile, uploadLimit, type Bytes, type ListArchive, type ProofStorage,
 } from "./files.ts";
@@ -149,17 +150,20 @@ export type CompleteWithProofError =
   | { readonly code: "invalid_waveform" }
   | { readonly code: "changed_elsewhere" };
 
-/** Completes an objective this week. Returns whether it is what won the week. */
+/** The week it counts for, and whether it is what won that week. */
+export type CompletedInWeek = { readonly weekId: WeekId; readonly wonWeek: boolean };
+
+/** Completes an objective this week. */
 export async function completeWithProof(
   deps: ProofDependencies,
   owner: OwnerId,
   request: { readonly objectiveId: ObjectiveId; readonly note: string; readonly proofs: readonly ProofInput[] },
-): Promise<Result<{ readonly wonWeek: boolean }, CompleteWithProofError>> {
+): Promise<Result<CompletedInWeek, CompleteWithProofError>> {
   const note = request.note.trim();
   if (note.length > noteLimit) return fail({ code: "note_too_long" });
   const completionId = deps.ids.completion();
 
-  return updateWeek<{ readonly wonWeek: boolean }, CompleteWithProofError>(deps, owner, (state) => {
+  return updateWeek<CompletedInWeek, CompleteWithProofError>(deps, owner, (state) => {
     const proofs = resolveProofs(request.proofs, state.uploads);
     if (!proofs.ok) return proofs;
     const done = completeObjective({
@@ -176,7 +180,7 @@ export async function completeWithProof(
     if (!done.ok) return done;
     const { week, objective, completion } = done.value;
     return ok({
-      value: { wonWeek: week.status === "won" && week.wonBy === completionId },
+      value: { weekId: week.id, wonWeek: week.status === "won" && week.wonBy === completionId },
       changes: { weeks: [week], objectives: [objective], completion },
     });
   });

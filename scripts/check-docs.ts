@@ -6,15 +6,15 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 
 const root = join(import.meta.dirname, "..");
-const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "*.md"], {
+const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "*.md"], {
   cwd: root,
   encoding: "utf8",
 })
-  .split("\n")
+  .split("\0")
   .filter((file) => file !== "" && existsSync(join(root, file)));
 const problems: string[] = [];
 
-const read = (file: string): string => readFileSync(join(root, file), "utf8");
+const read = (file: string): string => readFileSync(join(root, file), "utf8").replaceAll("\r\n", "\n");
 const withoutCode = (text: string): string => text.replace(/^ *```[\s\S]*?^ *```/gm, "");
 
 /** The anchors GitHub makes from headings. */
@@ -37,11 +37,11 @@ let links = 0;
 for (const file of files) {
   const text = withoutCode(read(file)).replace(/`[^`\n]*`/g, (code) => (code.includes("](") ? "" : code));
   const targets = [
-    ...[...text.matchAll(/\]\(([^)\s]+)(?:\s+["'][^)]*)?\)/g)].map((match) => match[1] ?? ""),
+    ...[...text.matchAll(/\]\((<[^>\n]*>|[^)\s]+)(?:\s+["'][^)]*)?\)/g)].map((match) => match[1] ?? ""),
     ...[...text.matchAll(/^ *\[[^\]]+\]: *(\S+)/gm)].map((match) => match[1] ?? ""),
     ...[...text.matchAll(/\b(?:src|href)="([^"]+)"/g)].map((match) => match[1] ?? ""),
   ];
-  for (const target of targets) {
+  for (const target of targets.map((each) => each.replace(/^<(.*)>$/, "$1"))) {
     if (/^[a-z]+:/.test(target)) continue;
     links += 1;
     const [path = "", anchor] = target.split("#");
@@ -63,9 +63,9 @@ const diagrams = files.flatMap((file) =>
 
 // Any other way of writing the fence would be skipped, so it is a problem in itself.
 for (const file of files) {
-  const fences = [...read(file).matchAll(/^[\s>*+\-\d.]*(?:`{3,}|~{3,}) *mermaid\b.*$/gim)].map((match) => match[0]);
+  const fences = [...read(file).matchAll(/^.*(?:`{3,}|~{3,})[ \t]*mermaid\b.*$/gim)].map((match) => match[0]);
   for (const fence of fences) {
-    if (!/^\s*```mermaid *$/.test(fence)) problems.push(`${file}: write "${fence.trim()}" as "\`\`\`mermaid"`);
+    if (!/^ *```mermaid *$/.test(fence)) problems.push(`${file}: write "${fence.trim()}" as "\`\`\`mermaid"`);
   }
 }
 

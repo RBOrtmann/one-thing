@@ -1,6 +1,6 @@
 # Features
 
-> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. Everything you can see or click is still planned.
+> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen is built. Attaching proof, completing an objective, history, reminders and the phone view are still planned.
 
 ## The weekly loop
 
@@ -72,7 +72,9 @@ The proposed menu has four items when it can:
 
 Whatever was offered longest ago comes first, so the menu rotates. Something you swapped out counts as offered. Work from later stages is held back unless there is too little else to offer. An objective to publish something is normally proposed only as part of a stage, but any available objective can be swapped in. An objective waits until its prerequisites are done.
 
-Tests: [menus](../packages/domain/test/menu.test.ts).
+On the weekly screen, open an objective to swap or edit it. The swap list shows only objectives that keep the menu valid. An objective completed this week can't be swapped out.
+
+Tests: [menus](../packages/domain/test/menu.test.ts), [the weekly screen](../tests/e2e/this-week.spec.ts).
 
 ## Starter roadmap
 

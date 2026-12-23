@@ -1,0 +1,40 @@
+@import "tailwindcss";
+@import "@fontsource/barlow/latin-400.css";
+@import "@fontsource/barlow/latin-500.css";
+@import "@fontsource/barlow/latin-600.css";
+
+/* The tokens from docs/design.md. Tailwind's own palette is switched off, so nothing else can be used. */
+@theme {
+  --color-*: initial;
+  --color-chassis: #16191a;
+  --color-panel: #1f2324;
+  --color-line: #363c3d;
+  --color-edge: #707a7b;
+  --color-ink: #ece9e2;
+  --color-muted: #a3a9a6;
+  --color-lamp: #ff6f4f;
+  --color-off: #2c3233;
+  --font-sans: Barlow, "Helvetica Neue", Arial, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-chassis font-sans text-[17px] leading-[1.45] text-ink antialiased wrap-anywhere;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -2,9 +2,9 @@
 
 A personal app for making steady progress toward releasing music. Each week offers a short menu of objectives. Finish one, attach proof, and the week is won.
 
-> **Status:** build step 1 is under way. The rules, local storage and starter roadmap are in place, but there is no app to open yet. The images below are mockups.
+> **Status:** build step 1 is done. The weekly screen works on one computer. Attaching proof comes next.
 
-![Mockup of the This week screen on a Mac, with four objectives and a row of pads for each week of the year](docs/images/this-week-mac.png)
+![The This week screen on a Mac, with four objectives and a row of pads for each week of the year](docs/images/this-week-mac.png)
 
 ## How it works
 
@@ -32,25 +32,43 @@ React, TypeScript, Vite, Tailwind CSS and shadcn/ui, with a small API on Cloudfl
 
 ## Progress
 
-- [ ] **1.** Domain rules, local storage, starter roadmap and the weekly screen
+- [x] **1.** Domain rules, local storage, starter roadmap and the weekly screen
 - [ ] **2.** Proof upload, completion and history
 - [ ] **3.** Dropbox, deployment and the phone view
 - [ ] **4.** Claude connector, reminders and export
 
 ## Running it
 
-There is no app to open yet. To run the checks, install Node 22.18 or later, then:
+The weekly screen works on one computer. Install Node 22.18 or later, then:
 
 ```sh
 npm install
+npm start
+```
+
+Open <http://localhost:8787>. To change a setting, put it in front of the command, such as `ONE_THING_PORT=9000 npm start`.
+
+| Setting | Default |
+| --- | --- |
+| `ONE_THING_DATA` | The `data` folder here, which Git ignores |
+| `ONE_THING_PORT` | `8787` |
+| `ONE_THING_TIME_ZONE` | The computer's time zone, such as `America/New_York` |
+
+To back up, stop the app and copy the data folder. To start over, stop the app and move that folder away.
+
+To run the checks:
+
+```sh
 npx playwright install chromium
 npm run check
 ```
 
 | Command | Does |
 | --- | --- |
-| `npm run check` | Everything below |
+| `npm run check` | The five checks below |
 | `npm run typecheck` | Checks types with TypeScript 7 |
 | `npm run lint` | Checks the coding rules and the domain package boundary |
 | `npm test` | Runs the tests |
+| `npm run e2e` | Builds the app and tests it in a browser |
 | `npm run docs:check` | Checks documentation links and draws every diagram |
+| `npm run screenshots` | Takes the pictures of built screens used in the documentation |

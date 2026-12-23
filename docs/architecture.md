@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** planned, except the checks, the domain rules, the use cases for the current week, and the local SQLite repository. Update this page in the same pull request as any change to the structure.
+> **Status:** planned, except the checks, the domain rules, the use cases for the current week, the local SQLite repository, and the API and web app that run on one computer. Update this page in the same pull request as any change to the structure.
 
 ## Overview
 
@@ -135,7 +135,17 @@ sequenceDiagram
 
 Partial requests make seeking work. This path is the riskiest part of the design, so it is tested with a real file before the adapter is built. Cloudflare R2 is the fallback.
 
+## Running on one computer
+
+`npm start` builds the web app, then runs one Node process that serves it together with the API. It uses the system clock, SQLite and a fixed user.
+
+- It listens only on this computer, and refuses requests that use any other host name. There is no sign-in, so this version must not be put online.
+- The API accepts changes only as JSON, so a page on another website can't make them.
+- The web app checks every answer from the API with the same Zod schemas the API is written against, in [`contract.ts`](../apps/api/src/contract.ts).
+
 ## Security
+
+This describes the hosted version, planned for step 3.
 
 - Cloudflare Access allows only my email address, and the API checks the Access token itself.
 - The Dropbox app has access to its own folder only. Its refresh token is a server secret.

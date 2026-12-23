@@ -1,0 +1,16 @@
+{
+  "name": "@one-thing/api",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./contract": "./src/contract.ts",
+    "./local": "./src/local.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.13",
+    "@one-thing/adapters": "*",
+    "@one-thing/domain": "*",
+    "hono": "5.0.5",
+    "zod": "4.6.7"
+  }
+}

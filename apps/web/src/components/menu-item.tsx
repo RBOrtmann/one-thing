@@ -36,7 +36,7 @@ export function MenuItem({ item, isOpen, onToggle, isSwappedIn, onSwapped, reloa
         className="grid w-full grid-cols-[auto_1fr] items-baseline gap-x-5 py-[17px] text-left sm:grid-cols-[1fr_150px_90px]"
       >
         <span
-          className={`col-span-2 leading-tight sm:col-span-1 ${isOpen ? "text-[25px] font-semibold" : "text-[21px]"}`}
+          className={`col-span-2 min-w-0 leading-tight sm:col-span-1 ${isOpen ? "text-[25px] font-semibold" : "text-[21px]"}`}
         >
           {item.title}
         </span>

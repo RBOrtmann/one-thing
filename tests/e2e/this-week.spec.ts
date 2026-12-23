@@ -85,6 +85,48 @@ test("a page left open shows the new week when I come back to it", async ({ page
   await expect(page.getByText("January 11 to 17")).toBeVisible();
 });
 
+test("a refresh that fails or interrupts an edit loses nothing", async ({ page }) => {
+  const comeBack = () => page.evaluate("document.dispatchEvent(new Event('visibilitychange'))");
+  await page.goto("/");
+  await page.getByRole("button", { name: /Start a new 8-bar idea/ }).click();
+  await page.getByRole("button", { name: "Edit" }).click();
+  const title = page.getByRole("textbox", { name: "Title" });
+  await title.fill("Half a thought");
+  await comeBack();
+  await expect(title).toHaveValue("Half a thought");
+  await page.keyboard.press("Escape");
+
+  let failed = 0;
+  await page.route("**/api/this-week", async (route) => {
+    await route.abort();
+    failed += 1;
+  });
+  await comeBack();
+  await expect.poll(() => failed).toBe(1);
+  await expect(page.getByRole("button", { name: /Start a new 8-bar idea/ })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("an answer that arrives late doesn't bring back the old menu", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Start a new 8-bar idea/ }).click();
+  const slow: (() => Promise<void>)[] = [];
+  await page.route("**/api/this-week", async (route) => {
+    const response = await route.fetch();
+    if (slow.length === 0) slow.push(() => route.fulfill({ response }));
+    else await route.fulfill({ response });
+  });
+  await page.evaluate("document.dispatchEvent(new Event('visibilitychange'))");
+  await expect.poll(() => slow.length).toBe(1);
+  await page.getByRole("button", { name: "Swap" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Finish a mix pass/ }).click();
+  await expect(page.getByRole("button", { name: /Finish a mix pass/ })).toBeFocused();
+  const [finish] = slow;
+  await finish?.();
+  await page.waitForTimeout(200);
+  await expect(page.getByRole("button", { name: /Finish a mix pass/ })).toBeVisible();
+});
+
 test("everything I can press is at least 44 pixels high", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /Start a new 8-bar idea/ }).click();
@@ -94,7 +136,8 @@ test("everything I can press is at least 44 pixels high", async ({ page }) => {
   }
 });
 
-test("fits a narrow window", async ({ page }) => {
+test("fits a narrow window, even with a long title", async ({ page, request }) => {
+  await request.patch("/api/objectives/new-idea", { data: { title: "a".repeat(200) } });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

@@ -1,5 +1,5 @@
 import type { ThisWeekView } from "@one-thing/api/contract";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Answer } from "./api.ts";
 import { Button } from "./components/button.tsx";
 import { ThisWeek } from "./components/this-week.tsx";
@@ -7,18 +7,26 @@ import { errorText } from "./words.ts";
 
 export function App() {
   const [answer, setAnswer] = useState<Answer<ThisWeekView> | null>(null);
+  const latest = useRef(0);
   const load = useCallback(async () => {
-    setAnswer(await api.thisWeek());
+    latest.current += 1;
+    const request = latest.current;
+    const next = await api.thisWeek();
+    // Answers can arrive out of order, and a failed refresh must not take away what is on the screen.
+    if (request === latest.current) setAnswer((shown) => (shown?.ok === true && !next.ok ? shown : next));
   }, []);
   useEffect(() => {
     void load();
-    // A page left open over Sunday night would otherwise keep showing last week.
+    // A page left open over Sunday night would otherwise keep showing last week. An open dialog is left
+    // alone, because the objective it belongs to might disappear along with what was typed.
     const refresh = () => {
-      if (document.visibilityState === "visible") void load();
+      if (document.visibilityState === "visible" && document.querySelector("[role=dialog]") === null) void load();
     };
     document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
     return () => {
       document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
     };
   }, [load]);
 

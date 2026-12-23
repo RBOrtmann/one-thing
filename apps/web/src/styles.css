@@ -19,7 +19,7 @@
 
 @layer base {
   body {
-    @apply bg-chassis font-sans text-[17px] leading-[1.45] text-ink antialiased;
+    @apply bg-chassis font-sans text-[17px] leading-[1.45] text-ink antialiased wrap-anywhere;
   }
   button {
     cursor: pointer;

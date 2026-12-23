@@ -43,6 +43,12 @@ describe("exceptions to the coding rules", () => {
     expect(escapes("// eslint-disable-next-line some-rule -- checked above")).toEqual([]);
   });
 
+  test("@ts-expect-error is only for tests", () => {
+    const outside = files.filter((file) => /\.tsx?$/.test(file) && !/(?:^|\/)tests?\//.test(file));
+    expect(outside.length).toBeGreaterThan(0);
+    expect(outside.filter((file) => readFileSync(join(root, file), "utf8").includes("@ts-expect-error"))).toEqual([]);
+  });
+
   test("no file uses one", () => {
     const code = files.filter((file) => /\.(?:[cm]?[jt]s|tsx|jsx)$/.test(file));
     expect(code.length).toBeGreaterThan(0);

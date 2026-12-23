@@ -61,12 +61,14 @@ const diagrams = files.flatMap((file) =>
   })),
 );
 
-// Any other way of writing the fence would be skipped, so it is a problem in itself.
+// A diagram that is written another way or never closed would be skipped, so that is a problem in itself.
 for (const file of files) {
   const fences = [...read(file).matchAll(/^.*(?:`{3,}|~{3,})[ \t]*mermaid\b.*$/gim)].map((match) => match[0]);
   for (const fence of fences) {
     if (!/^ *```mermaid *$/.test(fence)) problems.push(`${file}: write "${fence.trim()}" as "\`\`\`mermaid"`);
   }
+  const drawn = diagrams.filter((diagram) => diagram.name.startsWith(`${file}, `)).length;
+  if (fences.length !== drawn) problems.push(`${file}: ${fences.length} diagrams start, but ${drawn} are complete`);
 }
 
 const browser = await chromium.launch();

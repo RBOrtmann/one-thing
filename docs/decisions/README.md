@@ -9,7 +9,7 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 3 | [Ports and adapters](#3-ports-and-adapters) | Accepted |
 | 4 | [Cloudflare for hosting](#4-cloudflare-for-hosting) | Accepted |
 | 5 | [Dropbox for proof files](#5-dropbox-for-proof-files) | Accepted, pending a playback test |
-| 6 | [Strict TypeScript, pinned to 6.0](#6-strict-typescript-pinned-to-60) | Accepted |
+| 6 | [Strict TypeScript, with 7 and 6 side by side](#6-strict-typescript-with-7-and-6-side-by-side) | Accepted |
 | 7 | [A Claude connector that can't complete objectives](#7-a-claude-connector-that-cant-complete-objectives) | Accepted, pending a Claude Duet test |
 
 ## 1. One web app for Mac and iPhone
@@ -52,13 +52,13 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 
 **Revisit if:** playing or seeking on the iPhone is unreliable. Cloudflare R2 would replace it.
 
-## 6. Strict TypeScript, pinned to 6.0
+## 6. Strict TypeScript, with 7 and 6 side by side
 
-**Why:** strict settings and type-aware linting catch unhandled states and unsafe data early. typescript-eslint 8.77 supports TypeScript only up to 6.0, and those lint rules matter more here than the faster TypeScript 7 compiler.
+**Why:** strict settings and type-aware linting catch unhandled states and unsafe data early. TypeScript 7 is the current, faster compiler, but typescript-eslint 8.77 supports only up to 6.0. Aliases let each tool use the version it needs.
 
-**Trade-off:** slower type checks, and more upfront care with types.
+**Trade-off:** two compilers to keep updated, and an editor may use a different one from CI.
 
-**Revisit if:** typescript-eslint supports TypeScript 7.
+**Revisit if:** typescript-eslint supports TypeScript 7. Then remove the aliases.
 
 ## 7. A Claude connector that can't complete objectives
 

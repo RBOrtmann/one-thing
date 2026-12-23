@@ -85,7 +85,7 @@ Ports and adapters, in TypeScript. The domain package imports no framework, data
 
 The API and the Claude connector are two entry points to the same use cases. Neither contains rules of its own.
 
-**TypeScript:** follow [docs/typescript.md](docs/typescript.md). Model states as discriminated unions, validate outside data, and return expected failures as values. Pin TypeScript to 6.0 until typescript-eslint supports 7.
+**TypeScript:** follow [docs/typescript.md](docs/typescript.md). Model states as discriminated unions, validate outside data, and return expected failures as values. Type-check with TypeScript 7, and lint with TypeScript 6 through a package alias until typescript-eslint supports 7.
 
 Every record carries an `ownerId` from day one, so adding users is not a rewrite. Build no other multi-user features in v1.
 

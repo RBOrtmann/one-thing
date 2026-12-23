@@ -1,6 +1,6 @@
 # TypeScript guide
 
-> **Status:** adopted for all code, starting with the first build step. The settings and examples here were tested with TypeScript 6.0.3, typescript-eslint 8.77 and Zod 4.6.
+> **Status:** adopted for all code, starting with the first build step. The settings and examples here were tested with TypeScript 7.1.2 for type checking, TypeScript 6.0.3 for linting, typescript-eslint 8.77 and Zod 4.6.
 
 The goal is to make wrong states impossible to write down, so the compiler finds mistakes before a test or a user does.
 
@@ -123,6 +123,25 @@ export type CompleteObjectiveInput = z.infer<typeof CompleteObjectiveInput>;
 | Configuration | Once, at startup |
 
 Schemas live in the API and adapters. The domain package receives data that is already valid, and does not import Zod.
+
+## Two TypeScript versions
+
+TypeScript 7 checks the types. ESLint uses TypeScript 6, because typescript-eslint doesn't support 7 yet. Package aliases keep them side by side:
+
+```json
+{
+  "devDependencies": {
+    "@typescript/native": "npm:typescript@~7.1",
+    "typescript": "npm:@typescript/typescript6@~6.0"
+  }
+}
+```
+
+- `tsc` runs TypeScript 7. `tsc6` runs TypeScript 6.
+- Tools that import `typescript`, including typescript-eslint, get version 6.
+- CI prints `tsc --version` and fails if it isn't 7, so a dependency change can't swap them unnoticed.
+
+When typescript-eslint supports TypeScript 7, delete both aliases and install `typescript` normally.
 
 ## Settings
 

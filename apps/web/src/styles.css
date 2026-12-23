@@ -7,7 +7,6 @@
   --color-paper: #ebe0cc;
   --color-ink: #17140f;
   --color-muted: #5c5344;
-  --color-line: #b8aa8c;
   --color-off: #d3c4a5;
   --color-flame: #f0481e;
   --color-ember: #d63a0f;
@@ -74,7 +73,6 @@
   /* On a print's color, only ink is dark enough to read. */
   .on-print {
     --color-muted: var(--color-ink);
-    --color-line: var(--color-ink);
     --color-off: color-mix(in srgb, var(--color-ink) 22%, transparent);
   }
   .play {

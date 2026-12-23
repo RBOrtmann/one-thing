@@ -63,7 +63,6 @@ flowchart LR
 | `paper` | `#ebe0cc` | Page background, dialogs and fields |
 | `ink` | `#17140f` | Text, outlines, main buttons and the player |
 | `muted` | `#5c5344` | Secondary text on `paper` |
-| `line` | `#b8aa8c` | Dividers |
 | `off` | `#d3c4a5` | Weeks and Ableton shapes not won |
 | `flame` | `#f0481e` | Weeks won, playback position, current page |
 | `ember` | `#d63a0f` | The orange word in a large heading, where `flame` is too light to read |

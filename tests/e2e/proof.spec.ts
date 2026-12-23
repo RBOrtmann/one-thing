@@ -230,3 +230,21 @@ test("with reduced motion, a win shows no flood", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "This week is won." })).toBeFocused();
   await expect(page.locator("main > .bg-flame")).toBeHidden();
 });
+
+test("Escape still closes an objective after the button with the focus is gone", async ({ page }) => {
+  const item = await open(page, "Start a new 8-bar idea");
+  await item.getByLabel(/^Files for/).setInputFiles([wav("one.wav"), wav("two.wav")]);
+  await expect(item.getByText("Uploaded", { exact: true })).toHaveCount(2);
+  await item.getByRole("button", { name: "Remove one.wav" }).click();
+  await expect(item.getByText("one.wav")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(item).toBeHidden();
+  await expect(card(page, "Start a new 8-bar idea")).toBeFocused();
+
+  await card(page, "Start a new 8-bar idea").click();
+  await page.route("**/api/completions", (route) => route.abort());
+  await item.getByRole("button", { name: "Complete" }).click();
+  await expect(item.getByRole("alert")).toContainText("The app can't be reached.");
+  await page.keyboard.press("Escape");
+  await expect(item).toBeHidden();
+});

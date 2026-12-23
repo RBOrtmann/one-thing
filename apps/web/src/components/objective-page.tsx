@@ -50,6 +50,19 @@ export function ObjectivePage({ title, subtitle, week, print, isOpen, origin, on
     if (isOpen) page.current?.focus({ preventScroll: true });
   }, [isOpen]);
 
+  // On the document, because the focus leaves the page when the button that had it is removed or switched off.
+  useEffect(() => {
+    if (!isOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      // A dialog on top of the page handles the key itself.
+      if (event.key === "Escape" && !event.defaultPrevented) onClose();
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [isOpen, onClose]);
+
   return createPortal(
     <div
       ref={page}
@@ -60,9 +73,6 @@ export function ObjectivePage({ title, subtitle, week, print, isOpen, origin, on
       hidden={!isShown}
       inert={!isOpen}
       data-objective={isOpen ? "open" : "closed"}
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && !event.defaultPrevented) onClose();
-      }}
       className={`on-print fixed inset-0 z-10 overflow-x-hidden overflow-y-auto overscroll-contain outline-none ${groundLook[print.ground]}`}
     >
       <div className="relative mx-auto flex min-h-full max-w-[1280px] flex-col gap-4 px-5 pt-3 pb-14 sm:px-14 sm:pt-6 lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-14">

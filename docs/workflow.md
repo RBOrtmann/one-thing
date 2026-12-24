@@ -1,6 +1,6 @@
 # How changes are made
 
-> **Status:** adopted. The checks run on every pull request. GitHub does not enforce this policy yet. See [Enforcement](#enforcement).
+> **Status:** adopted. The checks run on every pull request, and GitHub enforces part of this policy. See [Enforcement](#enforcement).
 
 Agents write, review and merge most changes. I approve the ones that are hard to undo or that need my judgment.
 
@@ -64,6 +64,12 @@ An agent may merge when the checks pass, the reviewer passed that exact commit, 
 
 ## Enforcement
 
-These are instructions, not locks. GitHub's free plan can't protect a branch in a private repository, so a mistaken merge would not be blocked.
+GitHub protects `main` with a branch rule named **Protect main**, and nobody can bypass it:
 
-Before the app goes online in build step 3, choose one: GitHub Pro, or a public repository. Then protect `main` with required checks.
+- A change reaches `main` only through a pull request, by squash merge.
+- The `checks` job has to pass on its latest commit.
+- `main` can't be force-pushed or deleted.
+
+The review and the owner's approval are instructions, not locks. GitHub can't tell whether they happened, so an agent has to follow this page.
+
+Every merge to `main` goes online by itself, as [Going online](going-online.md#deploying-changes) describes. The repository is [public](decisions/README.md#17-a-public-repository), because GitHub's free plan can't protect a branch in a private one.

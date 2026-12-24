@@ -20,6 +20,7 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 14 | [The same SQL for SQLite and D1](#14-the-same-sql-for-sqlite-and-d1) | Accepted |
 | 15 | [Check Cloudflare's signature in the app](#15-check-cloudflares-signature-in-the-app) | Accepted |
 | 16 | [Wrangler for deploying](#16-wrangler-for-deploying) | Accepted |
+| 17 | [A public repository](#17-a-public-repository) | Accepted |
 
 ## 1. One web app for Mac and iPhone
 
@@ -162,3 +163,11 @@ The Dropbox file picker worked on the iPhone too, but asking Dropbox to save fro
 **Trade-off:** one more development tool to keep updated, at the same version as Miniflare.
 
 **Revisit if:** Cloudflare stops supporting Wrangler.
+
+## 17. A public repository
+
+**Why:** every change to `main` goes online by itself, so `main` needs a lock. GitHub's free plan protects branches only in public repositories. Nothing in the code opens the app: the keys and my address are secrets in Cloudflare, and only my address can sign in.
+
+**Trade-off:** anyone can read the code and look for flaws in it. Older history still holds a few personal details that the current files don't. That can't be undone, because copies may exist.
+
+**Revisit if:** something here needs to stay private. GitHub Pro protects branches in a private repository for a few dollars a month.

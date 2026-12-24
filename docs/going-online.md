@@ -79,7 +79,7 @@ On the Mac, open the address in Safari and choose **File**, then **Add to Dock**
 
 ## Deploying changes
 
-Once this is connected, every merge to `main` goes online by itself. Protect `main` first, as [Workflow](workflow.md#enforcement) describes. GitHub does this for a public repository, or for a private one on a paid plan. Without it, nothing but care stops a mistaken push from going online.
+Once this is connected, every merge to `main` goes online by itself. Protect `main` first, as [Workflow](workflow.md#enforcement) describes. GitHub does this for a public repository, or for a private one on a paid plan.
 
 1. On the Worker's **Settings** page, under **Builds**, choose **Connect** and pick the repository.
 2. Keep `main` as the branch and `npx wrangler deploy` as the deploy command. Leave the build command empty, because deploying already builds the app.

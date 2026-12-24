@@ -24,18 +24,29 @@ export const listArchive: ListArchive = async (size, read) => {
   return names?.filter((name) => !name.endsWith("/") && !name.startsWith("__MACOSX/") && !/(?:^|\/)\.DS_Store$/.test(name)) ?? null;
 };
 
-/** Finds the last end record that points inside the file. ZIPs over 4 GB store this elsewhere, but uploads are far smaller. */
-function findList(tail: DataView, size: number): { start: number; length: number; count: number } | null {
+type List = { readonly start: number; readonly length: number; readonly count: number };
+
+/** Finds the last end record that points inside the file. Some tools add a few bytes after it, so it needn't be at the very end. */
+function findList(tail: DataView, size: number): List | null {
+  const tailStart = size - tail.byteLength;
   for (let at = tail.byteLength - endRecordLength; at >= 0; at -= 1) {
     if (tail.getUint32(at, true) !== 0x06054b50) continue;
-    if (at + endRecordLength + tail.getUint16(at + 20, true) !== tail.byteLength) continue;
-    const count = tail.getUint16(at + 10, true);
-    const length = tail.getUint32(at + 12, true);
-    const start = tail.getUint32(at + 16, true);
-    const recordStart = size - tail.byteLength + at;
-    return length <= longestList && start + length <= recordStart ? { start, length, count } : null;
+    const list = readZip64End(tail, at, tailStart) ?? {
+      count: tail.getUint16(at + 10, true), length: tail.getUint32(at + 12, true), start: tail.getUint32(at + 16, true),
+    };
+    if (list.length <= longestList && list.start + list.length <= tailStart + at) return list;
   }
   return null;
+}
+
+/** Any ZIP may use the ZIP64 format, whatever its size. It adds a larger end record, and a pointer to it, before the usual one. */
+function readZip64End(tail: DataView, end: number, tailStart: number): List | null {
+  const pointer = end - 20;
+  if (pointer < 0 || tail.getUint32(pointer, true) !== 0x07064b50) return null;
+  const at = Number(tail.getBigUint64(pointer + 8, true)) - tailStart;
+  if (at < 0 || at + 56 > pointer || tail.getUint32(at, true) !== 0x06064b50) return null;
+  const read = (offset: number): number => Number(tail.getBigUint64(at + offset, true));
+  return { count: read(32), length: read(40), start: read(48) };
 }
 
 function readNames(view: DataView, count: number): readonly string[] | null {

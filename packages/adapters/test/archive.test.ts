@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { ByteRange } from "@one-thing/domain";
 import { strToU8, zipSync } from "fflate";
 import { expect, test } from "vitest";
@@ -29,6 +31,12 @@ test("lists many files, whatever the length of the comment at the end", async ()
   const names = Array.from({ length: 1500 }, (_, index) => `Samples/Höhen ${index}.wav`);
   expect(await list(zip(names)).entries).toEqual(names);
   expect(await list(zip(["a.wav"], "x".repeat(65_535))).entries).toEqual(["a.wav"]);
+});
+
+test("lists a small ZIP in the ZIP64 format, and one with extra bytes after its end", async () => {
+  const zip64 = readFileSync(join(import.meta.dirname, "fixtures/zip64.zip"));
+  expect(await list(zip64).entries).toEqual(["Racks/Bass.adg", "Kick.wav"]);
+  expect(await list(Buffer.concat([zip(["a.wav"]), Buffer.from("\n")])).entries).toEqual(["a.wav"]);
 });
 
 test.each<[string, (data: Uint8Array) => Uint8Array]>([

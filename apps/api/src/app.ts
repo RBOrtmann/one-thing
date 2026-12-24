@@ -164,8 +164,12 @@ function respond(content: Bytes | null, status: number, headers: Headers): Respo
   return new Response(toStream(content), { status, headers });
 }
 
+const isStream = (content: Bytes): content is ReadableStream<Uint8Array> => content instanceof ReadableStream;
+
 /** Reads only as fast as the player takes it, and stops when the player goes away. */
 function toStream(content: Bytes): ReadableStream<Uint8Array> {
+  // Cloudflare can pass a download on by itself. That saves processor time and keeps its length, which players rely on.
+  if (isStream(content)) return content;
   const chunks = content[Symbol.asyncIterator]();
   return new ReadableStream<Uint8Array>({
     pull: async (controller) => {

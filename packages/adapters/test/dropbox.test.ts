@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { DropboxProofStorage, FileRefText } from "../src/index.ts";
+import { collect, DropboxProofStorage, FileRefText } from "../src/index.ts";
 import { FakeDropbox } from "./fake-dropbox.ts";
 import { bytes, proofStorageContract } from "./proof-storage-contract.ts";
 
@@ -122,6 +122,14 @@ test("refuses the whole file when a part was asked for, because the player would
   const { storage, dropbox } = start();
   dropbox.failures.set("files/download", new Response("whole"));
   await expect(storage.read(file, { first: 1, last: 2 })).rejects.toThrow(/200/);
+});
+
+test("accepts the whole file for a range that covers all of it", async () => {
+  const { storage, dropbox } = start();
+  dropbox.failures.set("files/download", new Response("whole", { headers: { "Content-Length": "5" } }));
+  const content = await storage.read(file, { first: 0, last: 4 });
+  if (content === null) throw new Error("Expected a file");
+  expect(Buffer.from(await collect(content)).toString()).toBe("whole");
 });
 
 test("stops the download when the player goes away", async () => {

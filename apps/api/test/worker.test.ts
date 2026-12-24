@@ -56,14 +56,21 @@ function start(access: Access | null, settings: Record<string, string> = {}) {
     }],
   });
   running.push(runtime);
-  return (path: string, init?: RequestInit) => runtime.dispatchFetch(`https://one-thing.example${path}`, init);
+  const request = (path: string, init?: RequestInit) => runtime.dispatchFetch(`https://one-thing.example${path}`, init);
+  const tables = async () => {
+    const db = await runtime.getD1Database("DB");
+    return (await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf%' ESCAPE '\\'").all()).results;
+  };
+  return { request, tables };
 }
 
 test("plays the whole way through: the week, an upload to Dropbox, a win, and seeking in the history", async () => {
-  const request = start(owner);
+  const { request, tables } = start(owner);
   // Several requests arrive at once on the very first visit.
   const first = await Promise.all([1, 2, 3].map(async () => ThisWeekView.parse(await (await request("/api/this-week")).json())));
   expect(first.map((week) => week.menu.length > 0)).toEqual([true, true, true]);
+
+  expect(await tables()).not.toEqual([]);
 
   const uploaded = await request("/api/uploads?name=Loop.mp3", {
     method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: "ID3 0123456789",
@@ -90,7 +97,7 @@ test.each<[string, Access | null]>([
   ["the sign-in was for another app", { ...owner, aud: "another-app" }],
   ["the sign-in has no email address", { aud: "audience" }],
 ])("refuses everything if %s", async (_, access) => {
-  const request = start(access);
+  const { request, tables } = start(access);
   const calls = dropbox.calls.length;
   for (const path of ["/api/this-week", "/api/history", "/api/files/some-file", "/anything"]) {
     // Headers and cookies anyone can send don't help.
@@ -100,9 +107,10 @@ test.each<[string, Access | null]>([
     expect([response.status, ErrorView.parse(await response.json()).error]).toEqual([401, "signed_out"]);
   }
   expect(dropbox.calls).toHaveLength(calls);
+  expect(await tables()).toEqual([]);
 }, 30_000);
 
 test("refuses to run with a setting missing, and doesn't say which", async () => {
-  const response = await start(owner, { OWNER_EMAIL: "" })("/api/this-week");
+  const response = await start(owner, { OWNER_EMAIL: "" }).request("/api/this-week");
   expect([response.status, await response.json()]).toEqual([500, { error: "server_error" }]);
 }, 30_000);

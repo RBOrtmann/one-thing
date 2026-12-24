@@ -71,7 +71,10 @@ export class DropboxProofStorage implements ProofStorage {
       ...(range === undefined ? {} : { Range: `bytes=${range.first}-${range.last}` }),
     });
     if (await isMissing(answer)) return null;
-    if (answer.status !== (range === undefined ? 200 : 206) || answer.body === null) throw await problem(answer);
+    // A server may answer a range that covers the whole file with the whole file.
+    const isWhole = range === undefined || (range.first === 0 && answer.headers.get("Content-Length") === String(range.last + 1));
+    const isExpected = answer.status === 200 ? isWhole : answer.status === 206 && range !== undefined;
+    if (!isExpected || answer.body === null) throw await problem(answer);
     return answer.body;
   }
 

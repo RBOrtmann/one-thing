@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, expect, test } from "vitest";
-import { OwnerIdText, seedRoadmap, SqliteRepository } from "../src/index.ts";
+import { OwnerIdText, seedRoadmap } from "../src/index.ts";
+import { SqliteRepository } from "../src/local.ts";
 import { repositoryContract } from "./repository-contract.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "one-thing-"));

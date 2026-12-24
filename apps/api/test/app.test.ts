@@ -1,7 +1,6 @@
 import { tmpdir } from "node:os";
-import {
-  FakeClock, listArchive, LocalProofStorage, OwnerIdText, randomIds, seedRoadmap, SqliteRepository, TimeZoneText,
-} from "@one-thing/adapters";
+import { FakeClock, listArchive, OwnerIdText, randomIds, seedRoadmap, TimeZoneText } from "@one-thing/adapters";
+import { LocalProofStorage, SqliteRepository } from "@one-thing/adapters/local";
 import { beforeEach, describe, expect, test } from "vitest";
 import { createApi } from "../src/app.ts";
 import { ErrorView, SwapOptionsView, ThisWeekView } from "../src/contract.ts";

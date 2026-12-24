@@ -18,6 +18,7 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 12 | [Cut-paper prints instead of dark studio hardware](#12-cut-paper-prints-instead-of-dark-studio-hardware) | Accepted |
 | 13 | [A track's steps are ordinary objectives](#13-a-tracks-steps-are-ordinary-objectives) | Accepted |
 | 14 | [The same SQL for SQLite and D1](#14-the-same-sql-for-sqlite-and-d1) | Accepted |
+| 15 | [Check Cloudflare's signature in the app](#15-check-cloudflares-signature-in-the-app) | Accepted |
 
 ## 1. One web app for Mac and iPhone
 
@@ -131,10 +132,21 @@ The Dropbox file picker worked on the iPhone too, but asking Dropbox to save fro
 
 **Why:** D1 is SQLite, so both adapters share their tables, commands and row checks. A fix or a new column reaches both, and moving data from the Mac to Cloudflare needs no conversion.
 
-- **Saving:** D1 can't pause between reading the version and writing. Each save is one all-or-nothing batch that starts with a command that fails if the version changed.
+- **Saving:** D1 can't pause between reading the version and writing. Each save is one all-or-nothing batch that starts with a command that fails if the version changed. The batch also signs its save in a small table named `last_saves`, so a save whose answer got lost on the way back still counts as saved. If another save arrives in that same moment, the app can't tell, and reports the first one as failed or changed elsewhere.
 - **Upgrading:** D1 can't store SQLite's `user_version`, so a table named `upgrades` records which upgrades have run. The app applies missing ones when it starts.
 - **Testing:** the shared contract tests run against D1 in Miniflare, Cloudflare's local runtime. It is used only by the tests.
 
 **Trade-off:** the SQL must stay within what both support.
 
 **Revisit if:** the app moves to PostgreSQL.
+
+## 15. Check Cloudflare's signature in the app
+
+**Why:** Cloudflare Access adds a signed token to every request. The Worker checks the signature with Cloudflare's public keys, then the team, the app, the dates and my email address. A mistake in the Access rules, or a way around them, still doesn't let anyone else in.
+
+- **Not `ctx.access`:** Cloudflare can also tell the Worker who signed in, without a token. It [doesn't do that](https://developers.cloudflare.com/workers/configuration/cloudflare-access/#ctxaccess-limitations) for a Worker that also serves a website's files, as this one will.
+- **No library:** the browser-standard Web Crypto does the cryptography. The code around it is about 60 lines, and accepts only the one signing method that Cloudflare uses.
+
+**Trade-off:** that code guards everything, so any change to it needs careful review.
+
+**Revisit if:** the app gets real accounts, or needs another kind of token. Then use a library such as `jose`.

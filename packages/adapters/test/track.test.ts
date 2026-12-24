@@ -6,10 +6,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
-import {
-  FakeClock, listArchive, LocalProofStorage, ObjectiveIdText, OwnerIdText, randomIds, seedRoadmap, SqliteRepository,
-  TimeZoneText, TrackIdText,
-} from "../src/index.ts";
+import { FakeClock, listArchive, ObjectiveIdText, OwnerIdText, randomIds, seedRoadmap, TimeZoneText, TrackIdText } from "../src/index.ts";
+import { LocalProofStorage, SqliteRepository } from "../src/local.ts";
 import { bytes } from "./proof-storage-contract.ts";
 import { must } from "./repository-contract.ts";
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { DropboxProofStorage, FileRefText } from "../src/index.ts";
+import { collect, DropboxProofStorage, FileRefText } from "../src/index.ts";
 import { FakeDropbox } from "./fake-dropbox.ts";
 import { bytes, proofStorageContract } from "./proof-storage-contract.ts";
 
@@ -44,6 +44,45 @@ describe("sending a file to Dropbox", () => {
   });
 });
 
+describe("when Dropbox is too busy", () => {
+  function startBusy(answers: readonly Response[]) {
+    const dropbox = new FakeDropbox();
+    const waits: number[] = [];
+    const left = [...answers];
+    const storage = new DropboxProofStorage(settings, {
+      fetch: async (...input) => {
+        const isUpload = new Request(...input).url.endsWith("/files/upload");
+        return (isUpload ? left.shift() : undefined) ?? dropbox.fetch(...input);
+      },
+      wait: (seconds) => {
+        waits.push(seconds);
+        return Promise.resolve();
+      },
+    });
+    return { dropbox, storage, waits };
+  }
+  const busy = (after?: string) => new Response("busy", { status: 429, headers: after === undefined ? {} : { "Retry-After": after } });
+
+  test("waits as long as it asks, then sends the same part again", async () => {
+    const { dropbox, storage, waits } = startBusy([busy("7"), busy()]);
+    await storage.save(file, bytes("one"));
+    expect(waits).toEqual([7, 2]);
+    expect(dropbox.files.get("/proof/file-1")?.toString()).toBe("one");
+  });
+
+  test("gives up after four tries", async () => {
+    const { storage, waits } = startBusy([busy("1"), busy("1"), busy("1"), busy("1")]);
+    await expect(storage.save(file, bytes("one"))).rejects.toThrow(/429.*busy/);
+    expect(waits).toEqual([1, 1, 1]);
+  });
+
+  test("doesn't keep anyone waiting for more than half a minute", async () => {
+    const { storage, waits } = startBusy([busy("300")]);
+    await expect(storage.save(file, bytes("one"))).rejects.toThrow(/429/);
+    expect(waits).toEqual([]);
+  });
+});
+
 describe("signing in to Dropbox", () => {
   test("happens once, and again shortly before the token runs out", async () => {
     const { storage, dropbox, clock } = start();
@@ -83,6 +122,14 @@ test("refuses the whole file when a part was asked for, because the player would
   const { storage, dropbox } = start();
   dropbox.failures.set("files/download", new Response("whole"));
   await expect(storage.read(file, { first: 1, last: 2 })).rejects.toThrow(/200/);
+});
+
+test("accepts the whole file for a range that covers all of it", async () => {
+  const { storage, dropbox } = start();
+  dropbox.failures.set("files/download", new Response("whole", { headers: { "Content-Length": "5" } }));
+  const content = await storage.read(file, { first: 0, last: 4 });
+  if (content === null) throw new Error("Expected a file");
+  expect(Buffer.from(await collect(content)).toString()).toBe("whole");
 });
 
 test("stops the download when the player goes away", async () => {

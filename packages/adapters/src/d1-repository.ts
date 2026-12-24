@@ -17,6 +17,12 @@ const requireVersion = (owner: OwnerId, version: number): Statement => ({
   values: [owner, owner, version],
 });
 
+/** Remembers who saved last, so a save whose answer got lost can still be recognized. */
+const signSave = (owner: OwnerId, id: string): Statement => ({
+  sql: "INSERT INTO last_saves (owner_id, id) VALUES (?, ?) ON CONFLICT (owner_id) DO UPDATE SET id = excluded.id",
+  values: [owner, id],
+});
+
 /** Keeps the data in Cloudflare D1. */
 export class D1Repository implements Repository {
   readonly #db: D1;
@@ -48,13 +54,20 @@ export class D1Repository implements Repository {
   }
 
   async save(owner: OwnerId, version: number, changes: Changes): Promise<"saved" | "changed_elsewhere"> {
+    const id = crypto.randomUUID();
     try {
-      await this.#run([requireVersion(owner, version), ...saveChanges(owner, changes)]);
+      await this.#run([requireVersion(owner, version), signSave(owner, id), ...saveChanges(owner, changes)]);
       return "saved";
     } catch (error) {
+      if (await this.#isLastSave(owner, id)) return "saved";
       if ((await this.#version(owner)) !== version) return "changed_elsewhere";
       throw error;
     }
+  }
+
+  async #isLastSave(owner: OwnerId, id: string): Promise<boolean> {
+    const [rows = []] = await this.#run([{ sql: "SELECT id FROM last_saves WHERE owner_id = ? AND id = ?", values: [owner, id] }]);
+    return rows.length > 0;
   }
 
   async #version(owner: OwnerId): Promise<number> {
@@ -62,9 +75,12 @@ export class D1Repository implements Repository {
     return versionFrom(rows);
   }
 
-  /** D1 has no `user_version` to set, so a table remembers which upgrades have run. */
+  /** D1 has no `user_version` to set, so a table remembers which upgrades have run. Only D1 needs these two tables. */
   async #migrate(): Promise<void> {
-    await this.#run([{ sql: "CREATE TABLE IF NOT EXISTS upgrades (version INTEGER NOT NULL PRIMARY KEY) STRICT", values: [] }]);
+    await this.#run([
+      { sql: "CREATE TABLE IF NOT EXISTS upgrades (version INTEGER NOT NULL PRIMARY KEY) STRICT", values: [] },
+      { sql: "CREATE TABLE IF NOT EXISTS last_saves (owner_id TEXT NOT NULL PRIMARY KEY, id TEXT NOT NULL) STRICT", values: [] },
+    ]);
     const version = await this.#schemaVersion();
     if (version > migrations.length) throw new Error("This database was made by a newer version of the app");
     for (const [index, sql] of migrations.entries()) {

@@ -7,10 +7,8 @@ import {
   type ProofDependencies, type ProofInput, type Waveform,
 } from "@one-thing/domain";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
-import {
-  FakeClock, FileRefText, listArchive, LocalProofStorage, ObjectiveIdText, OwnerIdText, randomIds, seedRoadmap,
-  SqliteRepository, TimeZoneText,
-} from "../src/index.ts";
+import { FakeClock, FileRefText, listArchive, ObjectiveIdText, OwnerIdText, randomIds, seedRoadmap, TimeZoneText } from "../src/index.ts";
+import { LocalProofStorage, SqliteRepository } from "../src/local.ts";
 import { bytes } from "./proof-storage-contract.ts";
 import { must } from "./repository-contract.ts";
 

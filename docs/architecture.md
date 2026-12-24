@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** planned, except the checks, the domain rules, the use cases for the current week, tracks, proof and history, the local SQLite repository and file storage, and the API and web app that run on one computer. The D1 and Dropbox adapters are built and tested, but nothing uses them yet. Update this page in the same pull request as any change to the structure.
+> **Status:** planned, except the checks, the domain rules, the use cases for the current week, tracks, proof and history, the local SQLite repository and file storage, and the API and web app that run on one computer. The API also runs as a Cloudflare Worker with D1, Dropbox and Cloudflare Access, but only in tests: nothing is online yet. Update this page in the same pull request as any change to the structure.
 
 ## Overview
 
@@ -42,7 +42,7 @@ Rounded shapes are ports. The API, the MCP server and Cron Triggers are entry po
 | Scheduler | Cron Triggers | Called directly | Any job runner |
 | Clock | System clock | Fake clock | |
 
-The same contract tests run against the local and production versions of Repository and ProofStorage. They are in [`repository-contract.ts`](../packages/adapters/test/repository-contract.ts) and [`proof-storage-contract.ts`](../packages/adapters/test/proof-storage-contract.ts). D1 runs them in Cloudflare's local runtime. Dropbox runs them against [a stand-in](../packages/adapters/test/fake-dropbox.ts), so its first use with the real service still needs a check by hand. Both adapters are built, but nothing uses them until the app is hosted.
+The same contract tests run against the local and production versions of Repository and ProofStorage. They are in [`repository-contract.ts`](../packages/adapters/test/repository-contract.ts) and [`proof-storage-contract.ts`](../packages/adapters/test/proof-storage-contract.ts). D1 runs them in Cloudflare's local runtime. Dropbox runs them against [a stand-in](../packages/adapters/test/fake-dropbox.ts), so its first use with the real service still needs a check by hand. Only the Worker uses these two.
 
 A use case reads everything for one owner at once, together with a version number, and saves all its changes together. If anything else was saved in between, nothing is written, and the use case decides again from fresh records. This keeps two open windows from overwriting each other.
 
@@ -182,6 +182,16 @@ Partial requests make seeking work. This path was the riskiest part of the desig
 
 Files are sent to Dropbox in parts of 8 MB, so a large one never has to fit in memory. Dropbox shows a file only after its last part, so an upload that breaks off leaves nothing behind.
 
+## Running online
+
+This is built and tested in Cloudflare's local runtime, but not deployed. [`worker.ts`](../apps/api/src/worker.ts) is the entry point.
+
+- Cloudflare will serve the web app's files itself, and send only `/api` to the Worker.
+- The Worker refuses everyone but me, brings the D1 database up to date, loads the starter roadmap into an empty one, then answers with the same API as on one computer.
+- `scripts/build-worker.ts` bundles it into one file. Code that needs Node, for SQLite and local files, has its own entry, `@one-thing/adapters/local`, so it can't end up in the bundle.
+- A Worker has 128 MB of memory. An uploaded ZIP can be 90 MB, so the app reads only the list of files at its end.
+- Dropbox may ask the app to slow down. The app waits up to 30 seconds and tries again, at most three times.
+
 ## Running on one computer
 
 `npm start` builds the web app, then runs one Node process that serves it together with the API. It uses the system clock, SQLite and a fixed user.
@@ -196,7 +206,7 @@ Files are sent to Dropbox in parts of 8 MB, so a large one never has to fit in m
 
 This describes the hosted version, planned for step 3.
 
-- Cloudflare Access allows only my email address, and the API checks the Access token itself.
+- Cloudflare Access allows only my email address. The Worker checks the Access token itself on every request, before it touches any data: [Cloudflare must have signed it](decisions/README.md#15-check-cloudflares-signature-in-the-app), for this app and for my address. My address is a setting, not part of the code.
 - The Dropbox app has access to its own folder only. Its refresh token is a server secret.
 - Proof files have no public links.
 - Secrets never enter the repository.

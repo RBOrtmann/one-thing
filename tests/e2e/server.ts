@@ -2,9 +2,8 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  FakeClock, listArchive, LocalProofStorage, randomIds, SqliteRepository, TimeZoneText,
-} from "@one-thing/adapters";
+import { FakeClock, listArchive, randomIds, TimeZoneText } from "@one-thing/adapters";
+import { LocalProofStorage, SqliteRepository } from "@one-thing/adapters/local";
 import { createLocalApp, listen } from "@one-thing/api/local";
 import { Hono } from "hono";
 

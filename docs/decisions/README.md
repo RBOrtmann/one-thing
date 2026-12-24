@@ -131,7 +131,7 @@ The Dropbox file picker worked on the iPhone too, but asking Dropbox to save fro
 
 **Why:** D1 is SQLite, so both adapters share their tables, commands and row checks. A fix or a new column reaches both, and moving data from the Mac to Cloudflare needs no conversion.
 
-- **Saving:** D1 can't pause between reading the version and writing. Each save is one all-or-nothing batch that starts with a command that fails if the version changed.
+- **Saving:** D1 can't pause between reading the version and writing. Each save is one all-or-nothing batch that starts with a command that fails if the version changed. The batch also signs its save in a small table named `last_saves`, so a save whose answer got lost on the way back still counts as saved.
 - **Upgrading:** D1 can't store SQLite's `user_version`, so a table named `upgrades` records which upgrades have run. The app applies missing ones when it starts.
 - **Testing:** the shared contract tests run against D1 in Miniflare, Cloudflare's local runtime. It is used only by the tests.
 

@@ -12,7 +12,13 @@ type Options = {
   readonly now?: () => number;
   /** How much of a file is sent at a time, and so how much is held in memory. */
   readonly partSize?: number;
+  readonly wait?: (seconds: number) => Promise<void>;
 };
+
+const longestWait = 30;
+const waitFor = (seconds: number): Promise<void> => new Promise((resolve) => {
+  setTimeout(resolve, seconds * 1000);
+});
 
 const Token = z.object({ access_token: z.string().min(1), expires_in: z.number().positive() });
 const Session = z.object({ session_id: z.string().min(1) });
@@ -24,13 +30,18 @@ export class DropboxProofStorage implements ProofStorage {
   readonly #fetch: typeof fetch;
   readonly #now: () => number;
   readonly #partSize: number;
+  readonly #wait: (seconds: number) => Promise<void>;
   #token: { readonly value: string; readonly until: number } | null = null;
 
-  constructor(settings: DropboxSettings, { fetch: send = (...input) => fetch(...input), now = Date.now, partSize = 8 * 1024 * 1024 }: Options = {}) {
+  constructor(
+    settings: DropboxSettings,
+    { fetch: send = (...input) => fetch(...input), now = Date.now, partSize = 8 * 1024 * 1024, wait = waitFor }: Options = {},
+  ) {
     this.#settings = settings;
     this.#fetch = send;
     this.#now = now;
     this.#partSize = partSize;
+    this.#wait = wait;
   }
 
   /** Dropbox shows the file only after the last request, so a save that breaks off leaves nothing. */
@@ -90,7 +101,15 @@ export class DropboxProofStorage implements ProofStorage {
         headers: { ...headers, Authorization: `Bearer ${await this.#accessToken()}` },
         ...(body === undefined ? {} : { body }),
       });
-    const answer = await attempt();
+    let answer = await attempt();
+    // Dropbox did nothing with a request it was too busy for, so sending it again is safe.
+    for (let tries = 1; answer.status === 429 && tries < 4; tries += 1) {
+      const seconds = Number(answer.headers.get("Retry-After") ?? tries);
+      if (!(seconds >= 0 && seconds <= longestWait)) return answer;
+      await answer.body?.cancel();
+      await this.#wait(seconds);
+      answer = await attempt();
+    }
     if (answer.status !== 401) return answer;
     // Dropbox can end a token early. A new one settles whether that was the problem.
     await answer.body?.cancel();

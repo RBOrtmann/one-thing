@@ -1,3 +1,4 @@
+import { ThisWeekView } from "@one-thing/api/contract";
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ request }) => {
@@ -239,12 +240,16 @@ test("a print glides back when the mouse leaves partway, without a jump", async 
   const card = page.getByRole("button", { name: /Start a new 8-bar idea/ });
   await card.evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
   const steps = card.locator(".print").evaluate(async (node) => {
-    const tilt = () => Number.parseFloat(getComputedStyle(node).getPropertyValue("--lift") || "0");
-    const seen: { readonly time: number; readonly lift: number }[] = [];
+    // What is drawn, and not the properties behind it. The scale goes from 1 to 1.05, so this goes from 0 to 1.
+    const drawn = () => {
+      const { m21, m22, m23 } = new DOMMatrix(getComputedStyle(node).transform);
+      return (Math.hypot(m21, m22, m23) - 1) / 0.05;
+    };
+    const seen: { readonly time: number; readonly lift: number; readonly transitions: number }[] = [];
     const start = performance.now();
     while (performance.now() - start < 1500) {
       const time = await new Promise<number>((resolve) => requestAnimationFrame(resolve));
-      seen.push({ time, lift: tilt() });
+      seen.push({ time, lift: drawn(), transitions: node.getAnimations().length });
     }
     return seen;
   });
@@ -254,6 +259,8 @@ test("a print glides back when the mouse leaves partway, without a jump", async 
   const seen = await steps;
   expect(Math.max(...seen.map(({ lift }) => lift))).toBeGreaterThan(0.2);
   expect(seen.at(-1)?.lift).toBeLessThan(0.01);
+  // A transition here restarts on every move of the mouse, which is what jitters in Safari.
+  expect(Math.max(...seen.map(({ transitions }) => transitions))).toBe(0);
   // The spring's top speed is stiffness / e, about 6 a second. A jump would be far quicker.
   for (const [index, { time, lift }] of seen.entries()) {
     const before = seen[index - 1];
@@ -261,3 +268,31 @@ test("a print glides back when the mouse leaves partway, without a jump", async 
     expect(Math.abs(lift - before.lift)).toBeLessThan(0.02 + (Math.max(time - before.time, 17) / 1000) * 7);
   }
 });
+
+for (const width of [1440, 1280, 800, 390]) {
+  test(`the seal on a completed print leaves its title readable at ${width} pixels wide`, async ({ page }) => {
+    // Every item completed at once, because each print hangs at its own angle and height.
+    await page.route("**/api/this-week", async (route) => {
+      const response = await route.fetch();
+      const week = ThisWeekView.parse(await response.json());
+      await route.fulfill({ response, json: { ...week, menu: week.menu.map((item) => ({ ...item, completed: true })) } });
+    });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height: 860 });
+    await page.goto("/");
+    const cards = page.getByRole("list", { name: "This week’s menu" }).getByRole("button");
+    await expect(cards).toHaveCount(4);
+    await page.evaluate("document.fonts.ready");
+    for (const card of await cards.all()) {
+      // Both in one go, so nothing can move in between, and only once the print has been dealt in.
+      const gap = await card.evaluate(async (node) => {
+        await Promise.all(node.getAnimations().map((animation) => animation.finished));
+        const seal = [...node.querySelectorAll(".print svg")].at(-1);
+        const title = node.querySelector(".print + span > span");
+        if (seal === undefined || title === null) throw new Error("The card isn't on the screen");
+        return title.getBoundingClientRect().top - seal.getBoundingClientRect().bottom;
+      });
+      expect(gap).toBeGreaterThanOrEqual(0);
+    }
+  });
+}

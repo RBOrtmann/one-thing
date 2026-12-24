@@ -13,7 +13,7 @@ The app should feel like a set of cut-paper prints pinned to warm paper: bold, h
 - Under them, one more shape shows whether this month has its SoundCloud post, and a line links to the last release.
 - The strip above the prints names the track being finished. A shape for each step turns orange once it is behind me. Without a track, it asks which one I'm finishing.
 - The year is a sheet of paper squares, one per week. An orange square is a week won, and this week has an outline.
-- A completed objective's print fades to `off`, so what is left to do stands out. An orange frame, a seal with a check on the corner, and the word "Completed" show that it is done, not unavailable. It can still be opened.
+- A completed objective's print fades to `off`, so what is left to do stands out. An orange frame, a seal with a check, and the word "Completed" show that it is done, not unavailable. It can still be opened.
 - In an Ableton-only week, a line above the menu explains why. A month that will end short says so under the counter.
 - In a narrow window the prints form one column.
 

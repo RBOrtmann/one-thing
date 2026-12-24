@@ -1,5 +1,7 @@
 export * from "./archive.ts";
 export * from "./clock.ts";
+export * from "./d1-repository.ts";
+export * from "./dropbox.ts";
 export * from "./ids.ts";
 export * from "./local-proof-storage.ts";
 export * from "./parsing.ts";

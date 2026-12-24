@@ -102,7 +102,7 @@ export function errorText(error: ErrorCode | "unreachable"): string {
     case "breaks_menu_rules":
       return "That swap would leave the menu without something it needs. Pick another.";
     case "changed_elsewhere":
-      return "The week changed in another window. Reload the page and try again.";
+      return "Something changed in another window. Reload the page and try again.";
     case "file_empty":
       return "There is nothing in this file.";
     case "file_name_invalid":
@@ -115,6 +115,14 @@ export function errorText(error: ErrorCode | "unreachable"): string {
       return "Paste the full link, starting with https:// or http://.";
     case "note_too_long":
       return "Keep the note to 5,000 characters or fewer.";
+    case "needed_for_menus":
+      return "Every week needs something to offer, so keep at least three Ableton objectives for any week, one of them 20 minutes or less. Add another first.";
+    case "objective_done":
+      return "That objective is already done, so it stays as it is. Reload the page.";
+    case "stage_unknown":
+      return "That stage isn't on the roadmap any more. Reload the page.";
+    case "waits_in_circle":
+      return "These objectives would wait for each other, so none of them could start. Untick one that this waits for.";
     case "not_enough_objectives":
       return "There aren't enough objectives left to make a menu.";
     case "not_on_menu":

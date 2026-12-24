@@ -21,6 +21,7 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 15 | [Check Cloudflare's signature in the app](#15-check-cloudflares-signature-in-the-app) | Accepted |
 | 16 | [Wrangler for deploying](#16-wrangler-for-deploying) | Accepted |
 | 17 | [A public repository](#17-a-public-repository) | Accepted |
+| 18 | [Edit the roadmap in the app, and keep what is removed](#18-edit-the-roadmap-in-the-app-and-keep-what-is-removed) | Accepted |
 
 ## 1. One web app for Mac and iPhone
 
@@ -171,3 +172,15 @@ The Dropbox file picker worked on the iPhone too, but asking Dropbox to save fro
 **Trade-off:** anyone can read the code and look for flaws in it. Older history still holds a few personal details that the current files don't. That can't be undone, because copies may exist.
 
 **Revisit if:** something here needs to stay private. GitHub Pro protects branches in a private repository for a few dollars a month.
+
+## 18. Edit the roadmap in the app, and keep what is removed
+
+**Why:** a roadmap only fits one person if they can change it. A form in the app shows what each choice means and checks it at once. Importing a file would need a format to learn, and its own error messages.
+
+- **Removing hides:** completions point to their objective, so deleting one would break history. A column marks it as removed instead, which also makes a wrong tap harmless.
+- **A floor for the menu:** three Ableton objectives for any week, one of them tiny, are enough for a valid menu in every kind of week. Without them, a Monday could come with nothing to offer.
+- **Order within a stage:** a position only has to be right within its own stage, so adding or moving one objective doesn't renumber the rest.
+
+**Trade-off:** an older version of the app can't open the database after this upgrade, so going back means restoring a backup.
+
+**Revisit if:** other people use the app. They could start from a template, tick what they have already done, and edit it from there with the same form. Stages would then need editing too.

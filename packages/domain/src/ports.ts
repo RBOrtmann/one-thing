@@ -11,7 +11,7 @@ export interface Clock {
 export type Roadmap = {
   /** In roadmap order. */
   readonly milestones: readonly Milestone[];
-  /** In roadmap order. */
+  /** By position, which is their order within each stage. */
   readonly objectives: readonly Objective[];
 };
 
@@ -19,6 +19,8 @@ export type Roadmap = {
 export type Records = Roadmap & {
   /** Changes with every write, so a later write can tell whether anything happened in between. */
   readonly version: number;
+  /** Taken off the roadmap, and kept so they can be put back. No rule looks at these. By position. */
+  readonly removed: readonly Objective[];
   /** In time order. */
   readonly weeks: readonly Week[];
   /** In the order they were completed. */
@@ -32,7 +34,9 @@ export type Records = Roadmap & {
 /** Records to add or replace. A completion can only be added, and takes its files out of the uploads. */
 export type Changes = {
   readonly weeks?: readonly Week[];
+  /** On the roadmap from now on, also if they had been removed. */
   readonly objectives?: readonly Objective[];
+  readonly removed?: readonly Objective[];
   /** Saved in this order, so set one track aside before making another current. */
   readonly tracks?: readonly Track[];
   readonly completion?: Completion;

@@ -116,6 +116,8 @@ export const RoadmapStepView = z.object({
   isOptional: z.boolean(),
   /** Titles of what has to be finished first. */
   waitsFor: z.array(z.string()),
+  /** IDs of every step it was set to wait for, done or not. */
+  prerequisites: z.array(z.string()),
 });
 export type RoadmapStepView = z.infer<typeof RoadmapStepView>;
 
@@ -131,6 +133,8 @@ export const RoadmapView = z.object({
   ),
   /** What can be done again in any week. */
   anyWeek: z.array(ObjectiveView),
+  /** What was taken off, and can be put back. */
+  removed: z.array(ObjectiveView),
 });
 export type RoadmapView = z.infer<typeof RoadmapView>;
 
@@ -152,6 +156,22 @@ export type CompletedView = z.infer<typeof CompletedView>;
 
 export const SwapInput = z.object({ replaced: z.string(), replacement: z.string() });
 export const RenameInput = z.object({ title: z.string() });
+export const ObjectiveInput = z.object({
+  title: z.string(),
+  size: Size,
+  acceptedProofs: z.tuple([ProofType], ProofType),
+  place: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("any_week") }),
+    z.object({
+      type: z.literal("stage"), milestoneId: z.string(), kind: Kind, optional: z.boolean(), prerequisites: z.array(z.string()),
+    }),
+  ]),
+});
+export type ObjectiveInput = z.infer<typeof ObjectiveInput>;
+export const RemovedInput = z.object({ removed: z.boolean() });
+/** Every objective of one stage in its new order. Without a stage, the ones for any week. */
+export const OrderInput = z.object({ stage: z.string().nullable(), objectives: z.array(z.string()) });
+export type OrderInput = z.infer<typeof OrderInput>;
 export const StartTrackInput = z.object({ title: z.string(), kind: TrackKind, from: TrackStep });
 export type StartTrackInput = z.infer<typeof StartTrackInput>;
 export const ChooseTrackInput = z.object({ id: z.string().nullable() });
@@ -168,20 +188,24 @@ export const ErrorCode = z.enum([
   "invalid_link",
   "invalid_request",
   "invalid_waveform",
+  "needed_for_menus",
   "not_enough_objectives",
   "not_found",
   "not_on_menu",
   "note_too_long",
+  "objective_done",
   "objective_unavailable",
   "objective_unknown",
   "proof_required",
   "proof_type_not_accepted",
   "server_error",
   "signed_out",
+  "stage_unknown",
   "title_required",
   "title_too_long",
   "track_unknown",
   "upload_unknown",
+  "waits_in_circle",
   "week_closed",
 ]);
 export type ErrorCode = z.infer<typeof ErrorCode>;

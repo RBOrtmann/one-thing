@@ -76,6 +76,7 @@ erDiagram
         int position
         string acceptedProofs
         string trackStep "arrange, mix, master, publish"
+        bool removed "kept, so it can be put back"
     }
     TRACK {
         string title
@@ -113,6 +114,8 @@ erDiagram
 An upload is a file that has been stored and checked, and is waiting to be used. Completing an objective with it turns it into proof. The server remembers what it found, so the browser only sends back the file's ID. Uploads that are never used stay on disk for now.
 
 A track's remaining steps are ordinary one-time objectives, so the menu, swaps, proof and history treat them like any other. A roadmap objective has a `trackStep` but no track when a track's step can finish it. The database allows one current track for each owner. Which steps are done, the last release and this month's SoundCloud post are worked out from objectives and completions, not stored.
+
+An objective taken off the roadmap stays in the database, marked as removed. The repository returns those in a list of their own, so no rule can use one by accident. Completions still point to it.
 
 A milestone's status (done, current or later) is worked out from its objectives instead of being stored, so the two can't disagree. In SQLite and D1, a week's menu, everything it has offered and a completion's proofs are stored as JSON lists inside their own row, because they are always read and written together. Each row is checked with Zod before it becomes a domain object. Every record also has an `ownerId`, so support for more users would not need a redesign.
 

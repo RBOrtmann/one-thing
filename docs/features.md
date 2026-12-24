@@ -1,6 +1,6 @@
 # Features
 
-> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen, following a track, the release status, uploading proof, completing an objective, history with playback, the roadmap page and the phone view are built, and work on one computer. Reminders, picking from Dropbox and opening the app on the iPhone are still planned.
+> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen, following a track, the release status, uploading proof, completing an objective, history with playback, the roadmap page, editing the roadmap and the phone view are built, and work on one computer. Reminders, picking from Dropbox and opening the app on the iPhone are still planned.
 
 ## The weekly loop
 
@@ -127,7 +127,23 @@ The spec doesn't say which proof each setup task takes, so I chose:
 | Ableton work | Audio, plus a ZIP for sounds and patches |
 | Publishing | A link |
 
-The Roadmap page shows all of it. The current stage is the first one with a required step left. A step waits until everything it depends on is done, and says what that is. On the Mac, any step that isn't done can be reworded there. Steps can't be added, removed or moved yet.
+The Roadmap page shows all of it. The current stage is the first one with a required step left. A step waits until everything it depends on is done, and says what that is.
+
+### Editing it
+
+The Roadmap page can change everything in it except the stages themselves, on the Mac and on the phone.
+
+- **Add** puts an objective at the end of a stage, or of the Ableton ones for any week. I choose its title, the kind of work, what proves it, whether it takes 20 minutes or less, whether it is optional, and what it waits for. Work for any week is always Ableton work and is never used up. Publishing always takes a link.
+- **Edit** changes any of that, and can move the objective to another stage. Anything already completed keeps its old wording. What is done can't be edited or removed.
+- **Reorder** moves the objectives of one stage up and down. The order decides what is offered first among those offered equally long ago.
+- **Remove** takes an objective off the roadmap. What waited for it no longer does. It is kept under "Removed" at the bottom, and can be put back where it was. History keeps everything completed with it.
+- A new objective isn't added to this week's menu. It can be swapped in, and later menus may offer it.
+- If an objective on this week's menu is removed, has to wait, or no longer fits the menu rules, something else takes its place, of the same kind if possible. One completed this week stays on the menu.
+- Every week needs something to offer. So at least three Ableton objectives for any week have to remain, one of them tiny, and the app refuses a change that would leave fewer.
+- Objectives can't wait for each other in a circle.
+- The steps of a track aren't on this page, because they come from the track.
+
+Tests: [the editing rules](../packages/adapters/test/edit-roadmap.test.ts).
 
 Tests: [the starter roadmap](../packages/adapters/test/seed.test.ts), [what the page shows](../packages/domain/test/roadmap.test.ts), [the page](../tests/e2e/roadmap.spec.ts), [starting, swapping and editing a week](../packages/adapters/test/this-week.test.ts).
 
@@ -188,7 +204,8 @@ Through the [Claude connector](claude-connector.md), Claude can describe the wee
 | Play audio and view proof | Yes | Yes |
 | Attach proof and complete objectives | Yes | No |
 | Name, change or rename a track | Yes | No |
-| Edit the menu and roadmap | Yes | No |
+| Edit the roadmap | Yes | Yes |
+| Swap or edit from the weekly menu | Yes | No |
 
 Online, the app asks me to sign in. Once that runs out, the next thing the app tries, such as opening a page or playing a sound, shows "You are signed out" with a button to sign in again. What was already on the page stays. An open objective or dialog covers that line until it closes. Pressing something in it that needs the server shows "You are signed out. Reload the page to sign in." there. Signing in reloads the page, so files that were being added have to be added again. Tests: [an expired sign-in](../tests/e2e/signed-out.spec.ts).
 

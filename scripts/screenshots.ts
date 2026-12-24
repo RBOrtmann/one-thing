@@ -111,6 +111,13 @@ try {
     await screen.screenshot({ path: join(images, name), fullPage: true });
   }
 
+  await page.getByRole("button", { name: /^Edit Publish/ }).click();
+  await page.getByRole("dialog", { name: "Edit objective" }).waitFor();
+  await page.screenshot({ path: join(images, "edit-objective-mac.png") });
+  await touch.getByRole("button", { name: /^Reorder Publish/ }).tap();
+  await touch.getByRole("button", { name: "Save order" }).waitFor();
+  await touch.screenshot({ path: join(images, "reorder-iphone.png") });
+
   await touch.goto(url);
   await touch.getByRole("list", { name: "This week’s menu" }).waitFor();
   await touch.route("**/api/**", (route) => route.fulfill({ status: 401 }));

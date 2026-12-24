@@ -1,13 +1,13 @@
-import { FileRefText, ObjectiveIdText, TrackIdText } from "@one-thing/adapters";
+import { FileRefText, MilestoneIdText, ObjectiveIdText, TrackIdText } from "@one-thing/adapters";
 import {
-  chooseTrack, completeWithProof, contentTypeOf, findFile, getHistory, getRoadmap, getSwapOptions, getThisWeek, isFileProof, renameObjective,
-  renameTrack, startTrack, swapObjective, uploadFile, uploadLimit, type Bytes, type FileProof, type HistoryWeek, type Objective, type ObjectiveId,
+  addObjective, chooseTrack, completeWithProof, contentTypeOf, editObjective, findFile, getHistory, getRoadmap, getSwapOptions, getThisWeek, isFileProof, removeObjective, renameObjective,
+  renameTrack, reorderObjectives, restoreObjective, startTrack, swapObjective, uploadFile, uploadLimit, type Bytes, type FileProof, type HistoryWeek, type Objective, type ObjectiveId,
   type OwnerId, type Proof, type ProofDependencies, type RoadmapOverview, type ThisWeek, type TrackDependencies, type TrackProgress,
 } from "@one-thing/domain";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import {
-  ChooseTrackInput, CompleteInput, RenameInput, StartTrackInput, SwapInput, type ErrorCode, type FileView, type HistoryView, type ObjectiveView, type ProofView, type RoadmapView,
+  ChooseTrackInput, CompleteInput, ObjectiveInput, OrderInput, RemovedInput, RenameInput, StartTrackInput, SwapInput, type ErrorCode, type FileView, type HistoryView, type ObjectiveView, type ProofView, type RoadmapView,
   type ThisWeekView, type TrackView,
 } from "./contract.ts";
 import { parseRange } from "./range.ts";
@@ -55,6 +55,39 @@ export function createApi(deps: ProofDependencies & TrackDependencies, identity:
     const input = RenameInput.safeParse(await body(context));
     if (id === null || !input.success) return refuse(context, "invalid_request");
     const result = await renameObjective(deps, context.get("owner"), id, input.data.title);
+    return result.ok ? context.json({ done: true }) : refuse(context, result.error.code);
+  });
+
+  api.post("/objectives", async (context) => {
+    const input = ObjectiveInput.pipe(CheckedObjectiveInput).safeParse(await body(context));
+    if (!input.success) return refuse(context, "invalid_request");
+    const result = await addObjective(deps, context.get("owner"), input.data);
+    return result.ok ? context.json({ done: true }) : refuse(context, result.error.code);
+  });
+
+  api.put("/objectives/:id", async (context) => {
+    const id = objectiveId(context.req.param("id"));
+    const input = ObjectiveInput.pipe(CheckedObjectiveInput).safeParse(await body(context));
+    if (id === null || !input.success) return refuse(context, "invalid_request");
+    const result = await editObjective(deps, context.get("owner"), id, input.data);
+    return result.ok ? context.json({ done: true }) : refuse(context, result.error.code);
+  });
+
+  api.put("/objectives/:id/removed", async (context) => {
+    const id = objectiveId(context.req.param("id"));
+    const input = RemovedInput.safeParse(await body(context));
+    if (id === null || !input.success) return refuse(context, "invalid_request");
+    const change = input.data.removed ? removeObjective : restoreObjective;
+    const result = await change(deps, context.get("owner"), id);
+    return result.ok ? context.json({ done: true }) : refuse(context, result.error.code);
+  });
+
+  api.put("/roadmap/order", async (context) => {
+    const input = OrderInput
+      .pipe(z.object({ stage: MilestoneIdText.nullable(), objectives: z.array(ObjectiveIdText) }))
+      .safeParse(await body(context));
+    if (!input.success) return refuse(context, "invalid_request");
+    const result = await reorderObjectives(deps, context.get("owner"), input.data.stage, input.data.objectives);
     return result.ok ? context.json({ done: true }) : refuse(context, result.error.code);
   });
 
@@ -123,6 +156,19 @@ export function createApi(deps: ProofDependencies & TrackDependencies, identity:
   });
   return api;
 }
+
+const CheckedObjectiveInput = z.object({
+  title: z.string(),
+  size: ObjectiveInput.shape.size,
+  acceptedProofs: ObjectiveInput.shape.acceptedProofs,
+  place: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("any_week") }),
+    z.object({
+      type: z.literal("stage"), milestoneId: MilestoneIdText, kind: z.enum(["ableton", "release_setup", "publish"]),
+      optional: z.boolean(), prerequisites: z.array(ObjectiveIdText),
+    }),
+  ]),
+});
 
 const CheckedCompleteInput = z.object({
   objectiveId: ObjectiveIdText,
@@ -204,11 +250,13 @@ function statusFor(error: ErrorCode): 400 | 401 | 404 | 409 | 413 | 500 {
     case "proof_type_not_accepted":
     case "title_required":
     case "title_too_long":
+    case "waits_in_circle":
       return 400;
     case "signed_out":
       return 401;
     case "not_found":
     case "objective_unknown":
+    case "stage_unknown":
     case "track_unknown":
       return 404;
     case "file_too_large":
@@ -216,7 +264,9 @@ function statusFor(error: ErrorCode): 400 | 401 | 404 | 409 | 413 | 500 {
     case "already_completed":
     case "breaks_menu_rules":
     case "changed_elsewhere":
+    case "needed_for_menus":
     case "not_on_menu":
+    case "objective_done":
     case "objective_unavailable":
     case "upload_unknown":
     case "week_closed":
@@ -283,18 +333,20 @@ function historyView(weeks: readonly HistoryWeek[]): HistoryView {
   };
 }
 
-function roadmapView({ stages, anyWeek }: RoadmapOverview): RoadmapView {
+function roadmapView({ stages, anyWeek, removed }: RoadmapOverview): RoadmapView {
   return {
     stages: stages.map(({ milestone: { id, title, note }, status, steps }) => ({
       id, title, note, status,
-      steps: steps.map(({ objective, waitsFor }) => ({
+      steps: steps.map(({ objective, waitsFor, prerequisites }) => ({
         objective: objectiveView(objective),
         isDone: objective.progress === "done",
         isOptional: objective.optional,
         waitsFor: waitsFor.map((each) => each.title),
+        prerequisites: [...prerequisites],
       })),
     })),
     anyWeek: anyWeek.map(objectiveView),
+    removed: removed.map(objectiveView),
   };
 }
 

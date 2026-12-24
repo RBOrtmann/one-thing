@@ -73,7 +73,7 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
         milestones: roadmap.milestones.toReversed(),
         objectives: roadmap.objectives.toReversed(),
       });
-      expect(await other.read(owner)).toEqual({ ...roadmap, version, weeks: [], completions: [], tracks: [], uploads: [] });
+      expect(await other.read(owner)).toEqual({ ...roadmap, version, weeks: [], completions: [], tracks: [], uploads: [], removed: [] });
     });
 
     test("adds a roadmap once, so a restart doesn't undo edits", async () => {
@@ -85,7 +85,7 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
 
     test("keeps owners apart", async () => {
       await repository.save(owner, version, { weeks: [week] });
-      expect(await repository.read(stranger)).toMatchObject({ milestones: [], objectives: [], weeks: [], completions: [], tracks: [], uploads: [] });
+      expect(await repository.read(stranger)).toMatchObject({ milestones: [], objectives: [], weeks: [], completions: [], tracks: [], uploads: [], removed: [] });
       const theirs = { ...idea, ownerId: stranger, title: "Theirs" };
       await repository.addRoadmap(stranger, { milestones: [], objectives: [theirs] });
       expect((await repository.read(stranger)).objectives).toEqual([theirs]);
@@ -124,6 +124,18 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
       await repository.save(owner, version, { tracks: [track("a", "current")] });
       await expect(repository.save(owner, version + 1, { tracks: [track("b", "current")] })).rejects.toThrow();
       expect((await repository.read(owner)).tracks).toEqual([track("a", "current")]);
+    });
+
+    test("keeps a removed objective apart, with its history, until it is put back", async () => {
+      await repository.save(owner, version, { weeks: [won], completion: completion("c1") });
+      await repository.save(owner, version + 1, { removed: [distributor] });
+      const saved = await repository.read(owner);
+      expect(saved.removed).toEqual([distributor]);
+      expect(saved.objectives).toEqual(roadmap.objectives.filter((each) => each.id !== distributor.id));
+      expect(saved.completions).toEqual([completion("c1")]);
+      expect((await repository.read(stranger)).removed).toEqual([]);
+      await repository.save(owner, version + 2, { objectives: [distributor] });
+      expect(await repository.read(owner)).toMatchObject({ removed: [], objectives: roadmap.objectives });
     });
 
     test("replaces a week's status, menu and what it offered", async () => {

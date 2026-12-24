@@ -59,6 +59,7 @@ export const titleLimit = 200;
 
 export type State = {
   readonly uploads: Records["uploads"];
+  readonly removed: Records["removed"];
   readonly tracks: readonly Track[];
   readonly milestones: readonly Milestone[];
   readonly week: Week;
@@ -80,7 +81,7 @@ const attempts = 5;
  * Reads the records, decides what to change and saves it. If something else was saved in between, it
  * starts again with fresh records, so a decision is never based on old ones.
  */
-async function update<T, E>(
+export async function update<T, E>(
   deps: Dependencies,
   owner: OwnerId,
   decide: (records: Records) => Result<{ readonly value: T; readonly changes: Changes | null }, E>,
@@ -103,10 +104,10 @@ function currentState(
   records: Records,
 ): Result<{ readonly state: State; readonly started: readonly Week[] }, StartError> {
   const current = weekAt(deps.clock.now(), deps.timeZone);
-  const { weeks, completions, objectives, milestones, uploads, tracks } = records;
+  const { weeks, completions, objectives, milestones, uploads, tracks, removed } = records;
   const abletonWeeks = new Set(weeks.filter((week) => isAbletonWeek(week, completions)).map((week) => week.id));
   const standing = abletonStanding(current, abletonWeeks);
-  const rest = { standing, completions, objectives, uploads, tracks, milestones };
+  const rest = { standing, completions, objectives, uploads, tracks, milestones, removed };
 
   const existing = weeks.find((week) => week.id === current);
   if (existing !== undefined) return ok({ state: { ...rest, week: existing, weeks }, started: [] });
@@ -165,7 +166,7 @@ export async function getThisWeek(
     week,
     days: weekDays(week.id),
     standing,
-    menu: menuObjectives(week, objectives).map((objective) => {
+    menu: menuObjectives(week, state.value).map((objective) => {
       const completion = completionIn(week, objective.id, completions);
       return {
         objective,
@@ -261,8 +262,12 @@ function stepsOf(track: Track, objectives: readonly Objective[]): TrackProgress[
   return trackSteps.map((step) => ({ step, done: !left.includes(step) }));
 }
 
-export function menuObjectives(week: Week, objectives: readonly Objective[]): readonly Objective[] {
-  return week.menu.flatMap((id) => objectives.filter((each) => each.id === id));
+/** What is on a week's menu. Something completed this week stays there after it is taken off the roadmap. */
+export function menuObjectives(
+  week: Week,
+  { objectives, removed }: Pick<State, "objectives" | "removed">,
+): readonly Objective[] {
+  return week.menu.flatMap((id) => [...objectives, ...removed].filter((each) => each.id === id));
 }
 
 /** The latest completion of an objective in a week. */
@@ -288,7 +293,7 @@ function swapBlocked(state: State, replaced: ObjectiveId): SwapError | null {
 function swapProblems(state: State, replaced: ObjectiveId, replacement: Objective): readonly MenuProblem[] {
   const { objectives, tracks } = state;
   const available = offerableObjectives(objectives, tracks);
-  const before = menuObjectives(state.week, objectives);
+  const before = menuObjectives(state.week, state);
   const after = before.map((each) => (each.id === replaced ? replacement : each));
   const existing = menuProblems(before, state.standing.mode, available);
   return menuProblems(after, state.standing.mode, available).filter((each) => !existing.includes(each));

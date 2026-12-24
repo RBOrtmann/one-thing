@@ -22,7 +22,7 @@ export type Objective = {
   readonly optional: boolean;
   readonly milestoneId: MilestoneId | null;
   readonly prerequisites: readonly ObjectiveId[];
-  /** Order within the roadmap. */
+  /** Order within its stage, or among the ones that belong to none. */
   readonly position: number;
   /** The track this is a step of, or null if it belongs to no track. */
   readonly trackId: TrackId | null;

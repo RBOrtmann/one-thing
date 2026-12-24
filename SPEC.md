@@ -32,7 +32,7 @@ Just me for now. No sign-up, billing or multi-user UI in v1. Keep the boundaries
 | Surface | What it does |
 | --- | --- |
 | Mac (M3 Pro) | Everything: choose the week's menu, upload proof, complete objectives, edit the roadmap |
-| iPhone | Read-only: see this week, browse history, view images, play audio |
+| iPhone | See this week, browse history, view images, play audio, edit the roadmap |
 
 One responsive web app serves both. It is installed to the Mac Dock and the iPhone Home Screen.
 
@@ -138,7 +138,7 @@ Use shadcn/ui for dialogs, menus, forms and other standard parts, and restyle th
 
 **Assumed done:** a working artist name, a SoundCloud profile, and a dedicated email account. Load these as completed setup items without crediting a week. Personal details, such as the artist name, belong in the app's data, never in the code or docs.
 
-Everything here is editable in the app. Check current requirements before acting on any legal, tax or royalty item.
+Everything here is editable in the app, on the Mac and the phone: I can add, reword, change, remove and reorder objectives. A removed one can be put back. The stages themselves are fixed for now. Check current requirements before acting on any legal, tax or royalty item.
 
 ### 1. Publish something small on SoundCloud
 This comes first, because the SoundCloud profile is assumed to exist and nothing below is needed to post there.
@@ -208,7 +208,7 @@ App Store release, accounts, social features, AI feedback on tracks, phone uploa
 - [ ] Domain tests cover: a track's steps in order, only the current track on the menu, which roadmap steps it finishes, and which links count as a SoundCloud post this month
 - [ ] An automated check fails if the domain package imports an adapter or framework
 - [ ] A Playwright test uploads an MP3 on a desktop viewport, completes an objective, then plays it on an iPhone-sized viewport
-- [ ] The phone view offers no upload, edit or complete actions
+- [ ] The phone view offers no upload or complete actions, and can edit the roadmap
 - [ ] A fixture ZIP lists its contents correctly, and an oversized file is refused with a clear message
 - [ ] The same contract tests pass against the local and production repository and storage adapters
 - [ ] A test uploads four MP3s together with one forced failure, retries it, and shows one set with four playable sounds
@@ -225,7 +225,7 @@ App Store release, accounts, social features, AI feedback on tracks, phone uploa
 
 1. CI checks, domain, local adapters, seed data, and the weekly screen
 2. Proof upload, completion and history
-3. Branch protection, Dropbox proof of concept, Cloudflare and Dropbox adapters, deployment, the Roadmap screen, and the phone view with audio playback
+3. Branch protection, Dropbox proof of concept, Cloudflare and Dropbox adapters, deployment, the Roadmap screen with editing, and the phone view with audio playback
 4. Claude connector, starting with its one-tool test, then reminders and export. Before building web push, decide whether a Claude Duet routine already covers reminders
 
 After step 2, stop and let me use it locally on my Mac for real before going further.

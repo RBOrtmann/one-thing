@@ -78,6 +78,7 @@ export function proposeMenu(
       (a, b) =>
         (lastOffered.get(a.id) ?? "").localeCompare(lastOffered.get(b.id) ?? "") ||
         Number(a.optional) - Number(b.optional) ||
+        stageOf(a) - stageOf(b) ||
         a.position - b.position,
     );
 

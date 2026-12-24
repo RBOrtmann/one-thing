@@ -3,7 +3,7 @@ import { FakeClock, listArchive, OwnerIdText, randomIds, seedRoadmap, TimeZoneTe
 import { LocalProofStorage, SqliteRepository } from "@one-thing/adapters/local";
 import { beforeEach, describe, expect, test } from "vitest";
 import { createApi } from "../src/app.ts";
-import { ErrorView, SwapOptionsView, ThisWeekView } from "../src/contract.ts";
+import { ErrorView, RoadmapView, SwapOptionsView, ThisWeekView } from "../src/contract.ts";
 import { createLocalApp } from "../src/local.ts";
 
 const owner = OwnerIdText.parse("me");
@@ -111,4 +111,16 @@ test("the local app answers only to this computer's own names", async () => {
   const app = await createLocalApp(deps);
   expect((await app.request("http://localhost:8787/api/this-week")).status).toBe(200);
   expect((await app.request("http://evil.example:8787/api/this-week")).status).toBe(404);
+});
+
+test("sends the roadmap, with what each step waits for", async () => {
+  const { stages, anyWeek } = RoadmapView.parse(await (await api.request("/roadmap")).json());
+  expect(stages.map((each) => each.status)).toEqual(["current", "later", "later", "later", "later"]);
+  expect(stages[0]?.steps).toMatchObject([
+    { objective: { id: "short-original" }, isDone: false, waitsFor: [] },
+    { objective: { id: "publish-short-original" }, isDone: false, waitsFor: [expect.any(String)] },
+  ]);
+  expect(stages[1]?.steps.filter((each) => each.isDone)).toHaveLength(3);
+  expect(stages[1]?.steps.filter((each) => each.isOptional).map((each) => each.objective.id)).toEqual(["shortlist-designers"]);
+  expect(anyWeek).toHaveLength(10);
 });

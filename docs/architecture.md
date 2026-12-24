@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** planned, except the checks, the domain rules, the use cases for the current week, tracks, proof and history, the local SQLite repository and file storage, and the API and web app that run on one computer. The API also runs as a Cloudflare Worker with D1, Dropbox and Cloudflare Access, but only in tests: nothing is online yet. Update this page in the same pull request as any change to the structure.
+> **Status:** planned, except the checks, the domain rules, the use cases for the current week, tracks, proof, history and the roadmap, the local SQLite repository and file storage, and the API and web app that run on one computer. The API also runs as a Cloudflare Worker with D1, Dropbox and Cloudflare Access, but only in tests: nothing is online yet. Update this page in the same pull request as any change to the structure.
 
 ## Overview
 

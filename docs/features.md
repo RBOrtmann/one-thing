@@ -1,6 +1,6 @@
 # Features
 
-> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen, following a track, the release status, uploading proof, completing an objective, and history with playback are built, and work on one computer. The roadmap screen, reminders, Dropbox and opening the app on the iPhone are still planned.
+> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen, following a track, the release status, uploading proof, completing an objective, history with playback, the roadmap page and the phone view are built, and work on one computer. Reminders, Dropbox and opening the app on the iPhone are still planned.
 
 ## The weekly loop
 
@@ -127,7 +127,9 @@ The spec doesn't say which proof each setup task takes, so I chose:
 | Ableton work | Audio, plus a ZIP for sounds and patches |
 | Publishing | A link |
 
-Tests: [the roadmap](../packages/adapters/test/seed.test.ts), [starting, swapping and editing a week](../packages/adapters/test/this-week.test.ts).
+The Roadmap page shows all of it. The current stage is the first one with a required step left. A step waits until everything it depends on is done, and says what that is. On the Mac, any step that isn't done can be reworded there. Steps can't be added, removed or moved yet.
+
+Tests: [the starter roadmap](../packages/adapters/test/seed.test.ts), [what the page shows](../packages/domain/test/roadmap.test.ts), [the page](../tests/e2e/roadmap.spec.ts), [starting, swapping and editing a week](../packages/adapters/test/this-week.test.ts).
 
 ## Proof
 
@@ -187,3 +189,5 @@ Through the [Claude connector](claude-connector.md), Claude can describe the wee
 | Attach proof and complete objectives | Yes | No |
 | Name, change or rename a track | Yes | No |
 | Edit the menu and roadmap | Yes | No |
+
+The app leaves these controls out on a device without a mouse or trackpad. That keeps the phone simple. It isn't a security measure, because whoever signs in is me either way.

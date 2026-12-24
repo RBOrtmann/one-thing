@@ -1,7 +1,7 @@
 // Takes the documentation's pictures of built screens, with sample data. See docs/design.md.
 import { spawn } from "node:child_process";
 import { join } from "node:path";
-import { chromium } from "@playwright/test";
+import { chromium, devices } from "@playwright/test";
 import { completeWith } from "../tests/e2e/complete.ts";
 import { tone } from "../tests/e2e/sounds.ts";
 
@@ -103,6 +103,14 @@ try {
   await page.request.post(`${url}/test/reset?now=2027-01-05T15:00:00Z`);
   await track("Night Drive", "original", "arrange");
   await completeWith(page.request, "audio", [sound("Night drive arranged.wav", fade)]);
+  const touch = await (await browser.newContext({ ...devices["iPhone 15"], deviceScaleFactor: 2 })).newPage();
+  for (const [screen, name] of [[page, "roadmap-mac.png"], [touch, "roadmap-iphone.png"]] as const) {
+    await screen.goto(`${url}/roadmap`);
+    await screen.getByRole("heading", { level: 1 }).waitFor();
+    await screen.evaluate("document.fonts.ready");
+    await screen.screenshot({ path: join(images, name), fullPage: true });
+  }
+
   await page.request.post(`${url}/test/clock?now=2027-01-12T15:00:00Z`);
   await completeWith(page.request, "audio", [sound("Night drive mix 1.wav", swell)]);
   await page.goto(`${url}/history`);

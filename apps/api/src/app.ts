@@ -1,13 +1,13 @@
 import { FileRefText, ObjectiveIdText, TrackIdText } from "@one-thing/adapters";
 import {
-  chooseTrack, completeWithProof, contentTypeOf, findFile, getHistory, getSwapOptions, getThisWeek, isFileProof, renameObjective,
+  chooseTrack, completeWithProof, contentTypeOf, findFile, getHistory, getRoadmap, getSwapOptions, getThisWeek, isFileProof, renameObjective,
   renameTrack, startTrack, swapObjective, uploadFile, uploadLimit, type Bytes, type FileProof, type HistoryWeek, type Objective, type ObjectiveId,
-  type OwnerId, type Proof, type ProofDependencies, type ThisWeek, type TrackDependencies, type TrackProgress,
+  type OwnerId, type Proof, type ProofDependencies, type RoadmapOverview, type ThisWeek, type TrackDependencies, type TrackProgress,
 } from "@one-thing/domain";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import {
-  ChooseTrackInput, CompleteInput, RenameInput, StartTrackInput, SwapInput, type ErrorCode, type FileView, type HistoryView, type ObjectiveView, type ProofView,
+  ChooseTrackInput, CompleteInput, RenameInput, StartTrackInput, SwapInput, type ErrorCode, type FileView, type HistoryView, type ObjectiveView, type ProofView, type RoadmapView,
   type ThisWeekView, type TrackView,
 } from "./contract.ts";
 import { parseRange } from "./range.ts";
@@ -105,6 +105,8 @@ export function createApi(deps: ProofDependencies & TrackDependencies, identity:
     const result = await getHistory(deps, context.get("owner"));
     return result.ok ? context.json(historyView(result.value)) : refuse(context, result.error.code);
   });
+
+  api.get("/roadmap", async (context) => context.json(roadmapView(await getRoadmap(deps, context.get("owner")))));
 
   api.get("/files/:file", async (context) => {
     const file = FileRefText.safeParse(context.req.param("file"));
@@ -277,6 +279,21 @@ function historyView(weeks: readonly HistoryWeek[]): HistoryView {
         track: step === null ? null : { id: step.track.id, title: step.track.title, step: step.step },
       })),
     })),
+  };
+}
+
+function roadmapView({ stages, anyWeek }: RoadmapOverview): RoadmapView {
+  return {
+    stages: stages.map(({ milestone: { id, title, note }, status, steps }) => ({
+      id, title, note, status,
+      steps: steps.map(({ objective, waitsFor }) => ({
+        objective: objectiveView(objective),
+        isDone: objective.progress === "done",
+        isOptional: objective.optional,
+        waitsFor: waitsFor.map((each) => each.title),
+      })),
+    })),
+    anyWeek: anyWeek.map(objectiveView),
   };
 }
 

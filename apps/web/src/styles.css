@@ -106,6 +106,13 @@
   .square[aria-current] {
     clip-path: none;
   }
+  .sheet {
+    clip-path: polygon(0 0.5%, 99.6% 0, 100% 99%, 0.4% 100%);
+  }
+  /* The cut edge would hide an outline outside it. */
+  .sheet:focus-visible {
+    outline-offset: -6px;
+  }
   .lamp {
     clip-path: polygon(30% 2%, 72% 0, 98% 32%, 96% 72%, 66% 100%, 28% 96%, 0 66%, 4% 28%);
   }

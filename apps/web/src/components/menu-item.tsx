@@ -1,6 +1,7 @@
 import type { CompletedView, ObjectiveView, ThisWeekView } from "@one-thing/api/contract";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
+import { isReadOnly } from "../device.ts";
 import { pointOf, type Point } from "../motion.ts";
 import type { Print } from "../prints.ts";
 import { kindName, weekNumber } from "../words.ts";
@@ -106,7 +107,7 @@ export function MenuItem(props: Props) {
                 Also finishes {new Intl.ListFormat("en-US").format(alsoFinishes.map((title) => `“${title}”`))} on the roadmap.
               </p>
             )}
-            <ProofForm objective={item} onCompleted={onCompleted}>
+            {isReadOnly ? <p className="mt-6 text-[19px] font-extrabold">Complete this on your Mac.</p> : <ProofForm objective={item} onCompleted={onCompleted}>
               {isOnMenu && (
                 <Button
                   onClick={() => {
@@ -123,7 +124,7 @@ export function MenuItem(props: Props) {
               >
                 Edit
               </Button>
-            </ProofForm>
+            </ProofForm>}
           </>
         )}
       </ObjectivePage>

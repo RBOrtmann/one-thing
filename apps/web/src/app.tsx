@@ -1,13 +1,15 @@
 import { HistoryPage } from "./components/history-page.tsx";
+import { RoadmapPage } from "./components/roadmap-page.tsx";
 import { ThisWeekPage } from "./components/this-week-page.tsx";
 
 const pages = [
-  { path: "/", name: "This week" },
-  { path: "/history", name: "History" },
+  { path: "/", name: "This week", Page: ThisWeekPage },
+  { path: "/history", name: "History", Page: HistoryPage },
+  { path: "/roadmap", name: "Roadmap", Page: RoadmapPage },
 ] as const;
 
 export function App() {
-  const isHistory = window.location.pathname === "/history";
+  const current = pages.find((each) => each.path === window.location.pathname) ?? pages[0];
   return (
     <div className="mx-auto flex min-h-dvh max-w-[1280px] flex-col px-5 pb-9 sm:px-14">
       <header className="-mx-5 flex flex-wrap items-center gap-x-8 px-5 py-2.5 max-sm:on-ink max-sm:bg-ink max-sm:text-paper sm:mx-0 sm:px-0 sm:py-[22px]">
@@ -15,9 +17,9 @@ export function App() {
           One Thing
           <span aria-hidden="true" className="lamp size-2.5 bg-flame" />
         </p>
-        <nav aria-label="Main" className="flex gap-6 sm:gap-8">
+        <nav aria-label="Main" className="flex gap-4 sm:gap-8">
           {pages.map(({ path, name }) => {
-            const isCurrent = isHistory === (path === "/history");
+            const isCurrent = path === current.path;
             return (
               <a
                 key={path}
@@ -31,7 +33,7 @@ export function App() {
           })}
         </nav>
       </header>
-      {isHistory ? <HistoryPage /> : <ThisWeekPage />}
+      <current.Page />
     </div>
   );
 }

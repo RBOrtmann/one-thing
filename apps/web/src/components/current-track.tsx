@@ -1,6 +1,7 @@
 import type { TrackView } from "@one-thing/api/contract";
 import { useState } from "react";
 import { api } from "../api.ts";
+import { isReadOnly } from "../device.ts";
 import { stepName } from "../words.ts";
 import { Button } from "./button.tsx";
 import { RenameDialog } from "./rename-dialog.tsx";
@@ -20,7 +21,7 @@ export function CurrentTrack({ tracks, reload }: Props) {
       {track === null ? (
         <p className="mr-auto">
           <span className="block text-[21px] font-extrabold tracking-[-0.025em]">Which track are you finishing?</span>
-          <span className="text-muted">Name one, and its next step is on the menu until it is out.</span>
+          <span className="text-muted">Name one{isReadOnly && " on your Mac"}, and its next step is on the menu until it is out.</span>
         </p>
       ) : (
         <>
@@ -39,7 +40,7 @@ export function CurrentTrack({ tracks, reload }: Props) {
           </ol>
         </>
       )}
-      <div className="flex gap-3">
+      <div hidden={isReadOnly} className="flex gap-3">
         {track !== null && (
           <Button
             onClick={() => {

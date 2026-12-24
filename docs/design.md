@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** the weekly screen and history are built, and the images are screenshots with sample data. The roadmap screen is planned for step 3, so it is not in the navigation.
+> **Status:** the weekly screen, history and roadmap are built, and the images are screenshots with sample data. The roadmap screen and the phone view are built too, but a real phone can't reach the app until it is online.
 
 The app should feel like a set of cut-paper prints pinned to warm paper: bold, handmade and a little loud. Each objective is a print with its own drawing. Orange belongs to winning.
 
@@ -56,16 +56,32 @@ Choosing a track above the weeks shows its versions, oldest step first, with a b
 
 ![History filtered to Night Drive: its arrangement, then its mix, each with a waveform, under a Play every version in order button](images/track-history-mac.png)
 
+## Roadmap
+
+![Roadmap on the Mac: the current stage is a large yellow sheet with the number 1, a drawing and two steps, one done. The four later stages are closed strips, each with a count of what is done](images/roadmap-mac.png)
+
+- The stage I am in is a sheet of color with everything in it. Its drawing belongs to the next step.
+- Every other stage is a strip that opens to show its steps. A finished stage has an orange shape beside its count.
+- A step that has to wait says what for. Done steps have an orange shape, like the steps of a track.
+- The Ableton objectives for any week are below the stages.
+- Edit rewords a step. Done steps can't be edited, because history keeps its wording.
+
+## On the iPhone
+
+<img src="images/roadmap-iphone.png" width="320" alt="Roadmap on an iPhone: the current stage as a yellow sheet, then the closed strips, with no Edit buttons">
+
+A phone or tablet shows everything and changes nothing. Buttons to complete, swap, edit, upload or choose a track are left out, and an open objective says "Complete this on your Mac." The app decides by whether the device has a mouse or trackpad, so a narrow window on the Mac keeps its buttons.
+
 ## Navigation
 
 ```mermaid
 flowchart LR
     W[This week, built] --- H[History, built]
-    H --- R[Roadmap, planned]
+    H --- R[Roadmap, built]
     W --> T[Current track, Mac only, built]
     W --> P[Attach proof, Mac only, built]
     H --> D[Proof and player, built]
-    R --> E[Edit objectives, Mac only, planned]
+    R --> E[Edit objectives, Mac only, built]
 ```
 
 ## Visual language

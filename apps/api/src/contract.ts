@@ -110,6 +110,30 @@ export const HistoryView = z.object({
 });
 export type HistoryView = z.infer<typeof HistoryView>;
 
+export const RoadmapStepView = z.object({
+  objective: ObjectiveView,
+  isDone: z.boolean(),
+  isOptional: z.boolean(),
+  /** Titles of what has to be finished first. */
+  waitsFor: z.array(z.string()),
+});
+export type RoadmapStepView = z.infer<typeof RoadmapStepView>;
+
+export const RoadmapView = z.object({
+  stages: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      note: z.string().nullable(),
+      status: z.enum(["done", "current", "later"]),
+      steps: z.array(RoadmapStepView),
+    }),
+  ),
+  /** What can be done again in any week. */
+  anyWeek: z.array(ObjectiveView),
+});
+export type RoadmapView = z.infer<typeof RoadmapView>;
+
 export const CompleteInput = z.object({
   objectiveId: z.string(),
   note: z.string(),

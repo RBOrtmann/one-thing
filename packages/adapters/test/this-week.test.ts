@@ -2,9 +2,8 @@ import {
   completeObjective, getSwapOptions, getThisWeek, ok, renameObjective, swapObjective, updateWeek, type Dependencies, type Proof,
 } from "@one-thing/domain";
 import { beforeEach, describe, expect, test } from "vitest";
-import {
-  CompletionIdText, FakeClock, FileRefText, ObjectiveIdText, OwnerIdText, seedRoadmap, SqliteRepository, TimeZoneText,
-} from "../src/index.ts";
+import { CompletionIdText, FakeClock, FileRefText, ObjectiveIdText, OwnerIdText, seedRoadmap, TimeZoneText } from "../src/index.ts";
+import { SqliteRepository } from "../src/local.ts";
 import { must } from "./repository-contract.ts";
 
 const owner = OwnerIdText.parse("me");

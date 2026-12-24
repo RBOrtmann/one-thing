@@ -1,9 +1,8 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  FakeClock, listArchive, LocalProofStorage, OwnerIdText, randomIds, seedRoadmap, SqliteRepository, TimeZoneText,
-} from "@one-thing/adapters";
+import { FakeClock, listArchive, OwnerIdText, randomIds, seedRoadmap, TimeZoneText } from "@one-thing/adapters";
+import { LocalProofStorage, SqliteRepository } from "@one-thing/adapters/local";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { createApi } from "../src/app.ts";
 import { ErrorView, FileView, HistoryView } from "../src/contract.ts";

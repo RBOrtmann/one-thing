@@ -2,7 +2,8 @@ import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, expect, test } from "vitest";
-import { FileRefText, LocalProofStorage } from "../src/index.ts";
+import { FileRefText } from "../src/index.ts";
+import { LocalProofStorage } from "../src/local.ts";
 import { bytes, proofStorageContract } from "./proof-storage-contract.ts";
 
 const root = mkdtempSync(join(tmpdir(), "one-thing-files-"));

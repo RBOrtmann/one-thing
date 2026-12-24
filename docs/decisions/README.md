@@ -18,6 +18,7 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 12 | [Cut-paper prints instead of dark studio hardware](#12-cut-paper-prints-instead-of-dark-studio-hardware) | Accepted |
 | 13 | [A track's steps are ordinary objectives](#13-a-tracks-steps-are-ordinary-objectives) | Accepted |
 | 14 | [The same SQL for SQLite and D1](#14-the-same-sql-for-sqlite-and-d1) | Accepted |
+| 15 | [Cloudflare confirms the sign-in](#15-cloudflare-confirms-the-sign-in) | Accepted |
 
 ## 1. One web app for Mac and iPhone
 
@@ -138,3 +139,13 @@ The Dropbox file picker worked on the iPhone too, but asking Dropbox to save fro
 **Trade-off:** the SQL must stay within what both support.
 
 **Revisit if:** the app moves to PostgreSQL.
+
+## 15. Cloudflare confirms the sign-in
+
+**Why:** Cloudflare tells the Worker about a sign-in through `ctx.access`, which it sets only after checking the token itself. A visitor can't forge it with a header or cookie. Cloudflare [recommends this](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/) over checking the token in the app, which would need a library or hand-written cryptography.
+
+The Worker still compares the app and the email address with its own settings, so a mistake in the Access rules doesn't let anyone else in.
+
+**Trade-off:** it works only on Cloudflare.
+
+**Revisit if:** the app moves to another host, or gets real accounts.

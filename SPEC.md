@@ -111,7 +111,7 @@ Every record carries an `ownerId` from day one, so adding users is not a rewrite
 - Play files through the API, with support for byte-range requests so seeking works on iPhone. Don't store Dropbox links, because they expire.
 - Before building this adapter, prove the whole path with one real file: choose, copy, then play and seek on the iPhone. If it fails, use Cloudflare R2 instead.
 
-**Security:** the whole app sits behind Cloudflare Access, and the API validates the Access token itself. No proof file gets a public link.
+**Security:** the whole app sits behind Cloudflare Access, and the API itself confirms the Access sign-in and the email address on every request. No proof file gets a public link.
 
 **Why not iCloud:** a web app can't read or write my iCloud Drive directly. Using Apple's CloudKit instead would tie storage to a paid Apple developer account. The storage port leaves room for it if this becomes a native app.
 

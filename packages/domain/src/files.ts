@@ -76,8 +76,8 @@ export interface ProofStorage {
   remove(file: FileRef): Promise<void>;
 }
 
-/** Lists the files in a ZIP, without folders. Returns null if it can't be read. */
-export type ListArchive = (content: Bytes) => Promise<readonly string[] | null>;
+/** Lists the files in a ZIP, without folders. Reads only the parts it needs. Returns null if it can't be read. */
+export type ListArchive = (size: number, read: (range: ByteRange) => Promise<Bytes | null>) => Promise<readonly string[] | null>;
 
 export function isFileProof(proof: { readonly type: ProofType }): proof is FileProof {
   return proof.type === "audio" || proof.type === "archive" || proof.type === "document";

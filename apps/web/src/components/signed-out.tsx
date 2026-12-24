@@ -1,6 +1,6 @@
 import { Button } from "./button.tsx";
 
-/** Sits above whatever is already on the page, and stays in view while it scrolls. An open dialog covers it, and shows its own message. */
+/** Sits above whatever is already on the page, and stays in view while it scrolls. An open dialog covers it until it closes. */
 export function SignedOut() {
   return (
     <div role="alert" className="sticky top-0 z-10 flex flex-wrap bg-paper py-3 items-center gap-x-6 gap-y-3">

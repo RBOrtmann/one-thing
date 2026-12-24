@@ -69,8 +69,10 @@ export function MenuItem(props: Props) {
           "--drop": drops[place % drops.length],
         }}
       >
-        <span ref={hanging} className={`print relative block ${groundLook[print.ground]}`}>
-          <Drawing name={print.drawing} />
+        <span ref={hanging} className={`print relative block ${isCompleted ? "bg-off" : groundLook[print.ground]}`}>
+          <span className={`block ${isCompleted ? "opacity-40" : ""}`}>
+            <Drawing name={print.drawing} />
+          </span>
           {isCompleted && <Seal />}
         </span>
         <span className="grid gap-2.5 px-1 pt-6">

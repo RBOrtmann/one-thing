@@ -65,6 +65,8 @@ test("scrolling with a thumb on a waveform only scrolls, and sideways it moves t
   await phone.waitForTimeout(300);
   await expect(player(phone)).toHaveCount(0);
 
+  // How far the page glides varies, so the next sound can still be below the screen.
+  await phone.getByRole("slider", { name: "Position in Four.wav" }).scrollIntoViewIfNeeded();
   await slide("Four.wav", 0.5, 0);
   await expect(player(phone)).toContainText("Four.wav");
   await expect(player(phone)).toContainText(/1:1[4-9] of 1:40/);

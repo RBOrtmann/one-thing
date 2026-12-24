@@ -136,17 +136,17 @@ Use shadcn/ui for dialogs, menus, forms and other standard parts, and restyle th
 
 ## Seed roadmap
 
-**Already done:** a working artist name (Merco), a SoundCloud profile, and a dedicated Gmail account. Load these as completed setup items without crediting a week.
+**Assumed done:** a working artist name, a SoundCloud profile, and a dedicated email account. Load these as completed setup items without crediting a week. Personal details, such as the artist name, belong in the app's data, never in the code or docs.
 
 Everything here is editable in the app. Check current requirements before acting on any legal, tax or royalty item.
 
 ### 1. Publish something small on SoundCloud
-This comes first, because the SoundCloud profile already exists and nothing below is needed to post there.
+This comes first, because the SoundCloud profile is assumed to exist and nothing below is needed to post there.
 - Make a short original from scratch, rough edges allowed
 - Publish it, with the public link as proof
 
 ### 2. Become releasable
-- Open each artist called Merco on Spotify, and note their genre and whether they are still releasing. The name is staying unless this turns up a close clash
+- Open each artist with my name on Spotify, and note their genre and whether they are still releasing. Keep the name unless this turns up a close clash
 - Search the name on Apple Music, SoundCloud, YouTube, Instagram and the USPTO trademark database
 - Claim matching handles, including a YouTube channel
 - Compare distributors, including how each keeps artists with the same name apart
@@ -169,7 +169,7 @@ This comes first, because the SoundCloud profile already exists and nothing belo
 - Export a final master
 - Create cover art that meets the distributor's requirements
 - Write down songwriter credits and splits
-- When submitting the first release, choose the option for a new artist, not an existing Merco profile
+- When submitting the first release, choose the option for a new artist, not an existing profile with the same name
 - Upload with a release date at least 4 weeks out
 - Claim the Spotify for Artists profile, and check that the release is not on another artist's page
 - Pitch the track in Spotify for Artists at least 7 days before release

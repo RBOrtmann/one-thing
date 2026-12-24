@@ -10,9 +10,9 @@
 - Write tests for domain rules before the code that implements them.
 - Work on a branch and open a pull request. Include the test output.
 - Follow `docs/workflow.md` to review and merge. Once checks pass, have the `reviewer` agent review the pull request. Don't review your own work in its place.
-- Merge only when that page allows it. If a change is on its approval list, stop and ask Brendan.
+- Merge only when that page allows it. If a change is on its approval list, stop and ask the owner.
 - Build only what the current step in `SPEC.md` calls for.
-- Never commit secrets, audio or uploaded proof.
+- Never commit secrets, audio, uploaded proof or personal details, such as the owner's name, artist name or email address.
 
 ## Documentation is part of the change
 

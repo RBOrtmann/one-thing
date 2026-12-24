@@ -12,7 +12,7 @@ flowchart TD
     B -- Yes --> C[Reviewer agent reviews the latest commit]
     C --> D{Verdict}
     D -- Changes needed, rounds 1 and 2 --> F
-    D -- Changes needed, round 3 --> H[Brendan decides]
+    D -- Changes needed, round 3 --> H[Owner decides]
     D -- Pass --> E{On the approval list?}
     E -- Yes --> H
     E -- No --> M[Merge]
@@ -35,7 +35,7 @@ The reviewer is a separate agent that did not write the change and starts withou
 
 It posts its verdict as a pull request comment that names the commit it reviewed. A new commit needs a new review.
 
-## Brendan approves
+## The owner approves
 
 - Sign-in, permissions, secrets, or anything reachable from the internet
 - Deleting stored data, or changing its structure
@@ -52,11 +52,11 @@ If it's unclear whether a change belongs here, it does. Approval has to come fro
 An agent may merge when the checks pass, the reviewer passed that exact commit, and nothing on the list above applies.
 
 - Squash merge. GitHub deletes the merged branch through the repository setting **Automatically delete head branches**, which must stay on.
-- If a merged branch is still there, delete it. If you can't, tell Brendan that the setting may be off.
+- If a merged branch is still there, delete it. If you can't, tell the owner that the setting may be off.
 - Give GitHub the reviewed commit's SHA, so it refuses the merge if anything changed:
 
   ```sh
-  gh api -X PUT repos/RBOrtmann/one-thing/pulls/NUMBER/merge -f merge_method=squash -f sha=REVIEWED_SHA
+  gh api -X PUT repos/{owner}/{repo}/pulls/NUMBER/merge -f merge_method=squash -f sha=REVIEWED_SHA
   ```
 
 - Never push straight to `main`, force-push it, or skip a failing check.

@@ -130,7 +130,7 @@ describe("releases", () => {
   });
 
   test("name the last one, on the day it was there", () => {
-    const early = published("a", "2027-W01", "2027-01-05T15:00:00Z", "https://soundcloud.com/merco/one");
+    const early = published("a", "2027-W01", "2027-01-05T15:00:00Z", "https://soundcloud.com/example-artist/one");
     const late = published("b", "2027-W02", "2027-01-15T03:00:00Z", "https://open.spotify.com/track/2");
     expect(look(early, late)).toEqual({
       last: { title: "Night Drive", on: "2027-01-14", url: "https://open.spotify.com/track/2" }, onSoundCloudThisMonth: true,
@@ -139,7 +139,7 @@ describe("releases", () => {
   });
 
   test.each([
-    ["https://soundcloud.com/merco/one", true],
+    ["https://soundcloud.com/example-artist/one", true],
     ["https://on.soundcloud.com/abc", true],
     ["HTTPS://SoundCloud.com", true],
     ["https://notsoundcloud.com/one", false],
@@ -150,14 +150,14 @@ describe("releases", () => {
   });
 
   test("count in the month their week belongs to, like Ableton weeks", () => {
-    const url = "https://soundcloud.com/merco/one";
+    const url = "https://soundcloud.com/example-artist/one";
     // W53 of 2026 has its Thursday in December, and W04 of 2027 in January.
     expect(look(published("a", "2026-W53", "2027-01-02T15:00:00Z", url)).onSoundCloudThisMonth).toBe(false);
     expect(look(published("a", "2027-W04", "2027-01-31T15:00:00Z", url)).onSoundCloudThisMonth).toBe(true);
   });
 
   test("don't include links that prove something else", () => {
-    const handle = published("a", "2027-W01", "2027-01-05T15:00:00Z", "https://soundcloud.com/merco", { kind: "release_setup" });
+    const handle = published("a", "2027-W01", "2027-01-05T15:00:00Z", "https://soundcloud.com/example-artist", { kind: "release_setup" });
     expect(look(handle)).toEqual({ last: null, onSoundCloudThisMonth: false });
   });
 });

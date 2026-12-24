@@ -48,11 +48,11 @@ test("publishing a track shows it as the last release, and finishes the roadmap'
   await page.getByRole("button", { name: /Publish “Night Drive”/ }).click();
   const opened = page.getByRole("dialog", { name: "Publish “Night Drive”" });
   await expect(opened).toContainText("Also finishes “Make a short original from scratch, rough edges allowed” and “Publish the short original on SoundCloud” on the roadmap.");
-  await opened.getByRole("textbox", { name: /link/i }).fill("https://soundcloud.com/merco/night-drive");
+  await opened.getByRole("textbox", { name: /link/i }).fill("https://soundcloud.com/example-artist/night-drive");
   await opened.getByRole("button", { name: "Complete" }).click();
   await expect(page.getByRole("heading", { name: "This week is won." })).toBeVisible();
   await expect(page.getByText("Posted on SoundCloud in January")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Night Drive, January 5, 2027" })).toHaveAttribute("href", "https://soundcloud.com/merco/night-drive");
+  await expect(page.getByRole("link", { name: "Night Drive, January 5, 2027" })).toHaveAttribute("href", "https://soundcloud.com/example-artist/night-drive");
   await expect(current(page)).toContainText("Which track are you finishing?");
   await request.post("/test/clock?now=2028-03-07T15:00:00Z");
   await page.reload();

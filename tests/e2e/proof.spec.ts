@@ -109,7 +109,7 @@ test("coming back to the page keeps files that were added", async ({ page, reque
 });
 
 test("a setup objective can be completed with a written finding", async ({ page }) => {
-  const item = await open(page, "Open each artist called Merco");
+  const item = await open(page, "Open each artist with my name");
   await item.getByLabel(/what you found or decided/).fill("Two of them stopped releasing in 2019.");
   await item.getByRole("button", { name: "Complete" }).click();
   await expect(page.getByRole("heading", { name: "This week is won." })).toBeVisible();
@@ -172,7 +172,7 @@ test("completing a form kept from last week still says what happened", async ({ 
   await page.goto("/");
   await request.post("/test/clock?now=2027-01-17T15:00:00Z");
   await page.reload();
-  const title = "Open each artist called Merco";
+  const title = "Open each artist with my name";
   await card(page, title).click();
   const item = opened(page, title);
   await item.getByLabel(/what you found or decided/).fill("Two of them.");
@@ -191,10 +191,10 @@ test("what I completed last week isn't announced again in the new week", async (
   await won.getByRole("button", { name: "Complete" }).click();
   await expect(page.getByRole("heading", { name: "This week is won." })).toBeFocused();
   await card(page, "Release setup").click();
-  const extra = opened(page, "Open each artist called Merco");
+  const extra = opened(page, "Open each artist with my name");
   await extra.getByLabel(/what you found or decided/).fill("Two of them.");
   await extra.getByRole("button", { name: "Complete" }).click();
-  await expect(card(page, "Open each artist called Merco")).toContainText("Completed");
+  await expect(card(page, "Open each artist with my name")).toContainText("Completed");
 
   await request.post("/test/clock?now=2027-01-11T15:00:00Z");
   await page.evaluate("window.dispatchEvent(new Event('focus'))");
@@ -222,7 +222,7 @@ test("winning floods the window with orange, then leaves the week usable", async
   await expect(flood).toBeVisible();
   await expect(flood).toBeHidden();
   await card(page, "Release setup").click();
-  await expect(opened(page, "Open each artist called Merco")).toBeVisible();
+  await expect(opened(page, "Open each artist with my name")).toBeVisible();
 });
 
 test("with reduced motion, a win shows no flood", async ({ page }) => {

@@ -8,7 +8,7 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 2 | [React and TypeScript](#2-react-and-typescript) | Accepted |
 | 3 | [Ports and adapters](#3-ports-and-adapters) | Accepted |
 | 4 | [Cloudflare for hosting](#4-cloudflare-for-hosting) | Accepted |
-| 5 | [Dropbox for proof files](#5-dropbox-for-proof-files) | Accepted, pending a playback test |
+| 5 | [Dropbox for proof files](#5-dropbox-for-proof-files) | Accepted |
 | 6 | [Strict TypeScript, with 7 and 6 side by side](#6-strict-typescript-with-7-and-6-side-by-side) | Accepted |
 | 7 | [A Claude connector that can't complete objectives](#7-a-claude-connector-that-cant-complete-objectives) | Accepted, pending a Claude Duet test |
 | 8 | [Agents review and merge routine changes](#8-agents-review-and-merge-routine-changes) | Accepted |
@@ -17,6 +17,7 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 11 | [Hono for the API](#11-hono-for-the-api) | Accepted |
 | 12 | [Cut-paper prints instead of dark studio hardware](#12-cut-paper-prints-instead-of-dark-studio-hardware) | Accepted |
 | 13 | [A track's steps are ordinary objectives](#13-a-tracks-steps-are-ordinary-objectives) | Accepted |
+| 14 | [The same SQL for SQLite and D1](#14-the-same-sql-for-sqlite-and-d1) | Accepted |
 
 ## 1. One web app for Mac and iPhone
 
@@ -55,6 +56,10 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 **Why:** I already pay for it, it has plenty of space, and many renders are already there.
 
 **Trade-off:** it adds sign-in tokens and a separate service to the playback path.
+
+**Tested on December 24, 2026,** with a throwaway page on Cloudflare and one of my own tracks. A 39 MB WAV played in Safari on my iPhone, and three skips each landed within about a tenth of a second. The first part of the file arrived in about half a second. Not tested yet: the app installed on the Home Screen.
+
+The Dropbox file picker worked on the iPhone too, but asking Dropbox to save from the picker's link (`save_url`) failed with `not_found` the one time it was tried, for a reason I don't know. Downloading the link and uploading the copy worked, so the app will do that.
 
 **Revisit if:** playing or seeking on the iPhone is unreliable. Cloudflare R2 would replace it.
 
@@ -121,3 +126,15 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 **Trade-off:** the four steps are the same for every track. A roadmap step finished this way has no completion of its own, so the history shows the track's step instead.
 
 **Revisit if:** tracks need steps of their own, or a roadmap step gets finished by a track I didn't mean to count.
+
+## 14. The same SQL for SQLite and D1
+
+**Why:** D1 is SQLite, so both adapters share their tables, commands and row checks. A fix or a new column reaches both, and moving data from the Mac to Cloudflare needs no conversion.
+
+- **Saving:** D1 can't pause between reading the version and writing. Each save is one all-or-nothing batch that starts with a command that fails if the version changed.
+- **Upgrading:** D1 can't store SQLite's `user_version`, so a table named `upgrades` records which upgrades have run. The app applies missing ones when it starts.
+- **Testing:** the shared contract tests run against D1 in Miniflare, Cloudflare's local runtime. It is used only by the tests.
+
+**Trade-off:** the SQL must stay within what both support.
+
+**Revisit if:** the app moves to PostgreSQL.

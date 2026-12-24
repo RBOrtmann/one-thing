@@ -47,7 +47,7 @@ const completion = (id: string, completedAt = "2027-01-06T20:00:00.123Z"): Compl
     { type: "audio", file, originalName: "Night drive.mp3", size: 1234, waveform: [0, 50, 100] },
     { type: "archive", file, originalName: "racks.zip", size: 99, entries: ["Bass.adg", "Lead/Öne.adv"] },
     { type: "document", file, originalName: "cover.png", size: 1 },
-    { type: "link", url: must(parseWebLink("https://soundcloud.com/merco/one")) },
+    { type: "link", url: must(parseWebLink("https://soundcloud.com/example-artist/one")) },
     { type: "note", text: "Went with the second one" },
   ],
 });

@@ -146,8 +146,8 @@ describe("Ableton weeks", () => {
 });
 
 test("web links must be http or https", () => {
-  expect(parseWebLink("https://soundcloud.com/merco/sketch").ok).toBe(true);
-  for (const bad of ["javascript:alert(1)", "soundcloud.com/merco", "https://", "https://me@evil.com", "https://a b.com"]) {
+  expect(parseWebLink("https://soundcloud.com/example-artist/sketch").ok).toBe(true);
+  for (const bad of ["javascript:alert(1)", "soundcloud.com/example-artist", "https://", "https://me@evil.com", "https://a b.com"]) {
     expect(parseWebLink(bad)).toEqual({ ok: false, error: { code: "invalid_link" } });
   }
 });

@@ -1,0 +1,78 @@
+/** Each entry upgrades the database by one version. Never edit one that has been released: add another. */
+export const migrations: readonly string[] = [
+  `
+  CREATE TABLE owners (id TEXT NOT NULL PRIMARY KEY, version INTEGER NOT NULL) STRICT;
+  CREATE TABLE milestones (
+    owner_id TEXT NOT NULL, id TEXT NOT NULL, title TEXT NOT NULL, note TEXT, position INTEGER NOT NULL,
+    PRIMARY KEY (owner_id, id)
+  ) STRICT;
+  CREATE TABLE objectives (
+    owner_id TEXT NOT NULL, id TEXT NOT NULL, title TEXT NOT NULL, kind TEXT NOT NULL, size TEXT NOT NULL,
+    accepted_proofs TEXT NOT NULL, counts_as_ableton INTEGER NOT NULL, progress TEXT NOT NULL, optional INTEGER NOT NULL,
+    milestone_id TEXT, prerequisites TEXT NOT NULL, position INTEGER NOT NULL,
+    PRIMARY KEY (owner_id, id),
+    FOREIGN KEY (owner_id, milestone_id) REFERENCES milestones (owner_id, id)
+  ) STRICT;
+  CREATE TABLE weeks (
+    owner_id TEXT NOT NULL, id TEXT NOT NULL, menu TEXT NOT NULL, offered TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('open', 'won', 'missed')), won_by TEXT,
+    PRIMARY KEY (owner_id, id),
+    FOREIGN KEY (owner_id, won_by) REFERENCES completions (owner_id, id) DEFERRABLE INITIALLY DEFERRED,
+    CHECK ((status = 'won') = (won_by IS NOT NULL))
+  ) STRICT;
+  CREATE TABLE completions (
+    owner_id TEXT NOT NULL, id TEXT NOT NULL, week_id TEXT NOT NULL, objective_id TEXT NOT NULL, title TEXT NOT NULL,
+    kind TEXT NOT NULL, counts_as_ableton INTEGER NOT NULL, completed_at TEXT NOT NULL, note TEXT, proofs TEXT NOT NULL,
+    PRIMARY KEY (owner_id, id),
+    FOREIGN KEY (owner_id, week_id) REFERENCES weeks (owner_id, id),
+    FOREIGN KEY (owner_id, objective_id) REFERENCES objectives (owner_id, id)
+  ) STRICT;
+  `,
+  `
+  CREATE TABLE uploads (
+    owner_id TEXT NOT NULL, file TEXT NOT NULL, proof TEXT NOT NULL, PRIMARY KEY (owner_id, file)
+  ) STRICT;
+  `,
+  // Tracks. Also moves the first SoundCloud release to the front of a roadmap that was loaded before it moved.
+  // Titles, progress and history stay as they are.
+  `
+  CREATE TABLE tracks (
+    owner_id TEXT NOT NULL, id TEXT NOT NULL, title TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('original', 'remix')),
+    status TEXT NOT NULL CHECK (status IN ('current', 'set_aside', 'released')),
+    PRIMARY KEY (owner_id, id)
+  ) STRICT;
+  CREATE UNIQUE INDEX one_current_track ON tracks (owner_id) WHERE status = 'current';
+  ALTER TABLE objectives ADD COLUMN track_id TEXT;
+  ALTER TABLE objectives ADD COLUMN track_step TEXT;
+  UPDATE objectives SET track_step = CASE id
+    WHEN 'short-original' THEN 'arrange'
+    WHEN 'publish-short-original' THEN 'publish'
+    WHEN 'complete-arrangement' THEN 'arrange'
+    WHEN 'mix-original' THEN 'mix'
+    WHEN 'export-master' THEN 'master'
+  END;
+  UPDATE milestones SET position = CASE id WHEN 'publish-on-soundcloud' THEN 1 ELSE 2 END
+    WHERE id IN ('publish-on-soundcloud', 'become-releasable');
+  UPDATE objectives SET milestone_id = 'become-releasable' WHERE id = 'refresh-soundcloud';
+  UPDATE objectives SET position = CASE id
+    WHEN 'short-original' THEN 1
+    WHEN 'publish-short-original' THEN 2
+    WHEN 'artist-name' THEN 3
+    WHEN 'soundcloud-profile' THEN 4
+    WHEN 'artist-email' THEN 5
+    WHEN 'check-spotify-names' THEN 6
+    WHEN 'search-name' THEN 7
+    WHEN 'claim-handles' THEN 8
+    WHEN 'compare-distributors' THEN 9
+    WHEN 'create-distributor-account' THEN 10
+    WHEN 'save-covers' THEN 11
+    WHEN 'pick-colors' THEN 12
+    WHEN 'text-logo' THEN 13
+    WHEN 'texture-photos' THEN 14
+    WHEN 'make-profile-images' THEN 15
+    WHEN 'shortlist-designers' THEN 16
+    WHEN 'refresh-soundcloud' THEN 17
+  END
+    WHERE id IN ('short-original', 'publish-short-original', 'artist-name', 'soundcloud-profile', 'artist-email', 'check-spotify-names', 'search-name', 'claim-handles', 'compare-distributors', 'create-distributor-account', 'save-covers', 'pick-colors', 'text-logo', 'texture-photos', 'make-profile-images', 'shortlist-designers', 'refresh-soundcloud');
+  `,
+];

@@ -61,7 +61,7 @@ describe("starting a track", () => {
     await start("  Night   Drive ");
     expect(await titles()).toEqual([
       "Arrange “Night Drive” from start to end", "Start a new 8-bar idea", "Open an old project and bounce it",
-      "Open each artist called Merco on Spotify, and note their genre and whether they are still releasing",
+      "Open each artist with my name on Spotify, and note their genre and whether they are still releasing",
     ]);
   });
 
@@ -120,13 +120,13 @@ describe("finishing a track", () => {
     const publish = "Publish “Night Drive”";
     const { objective } = await find(publish);
     must(await completeWithProof(deps, owner, {
-      objectiveId: objective.id, note: "", proofs: [{ type: "link", url: "https://soundcloud.com/merco/night-drive" }],
+      objectiveId: objective.id, note: "", proofs: [{ type: "link", url: "https://soundcloud.com/example-artist/night-drive" }],
     }));
     expect(await progressOf("publish-short-original")).toBe("done");
     const now = await look();
     expect(now.tracks).toEqual([]);
     expect(now.releases).toEqual({
-      last: { title: "Night Drive", on: "2027-01-12", url: "https://soundcloud.com/merco/night-drive" }, onSoundCloudThisMonth: true,
+      last: { title: "Night Drive", on: "2027-01-12", url: "https://soundcloud.com/example-artist/night-drive" }, onSoundCloudThisMonth: true,
     });
     expect(await chooseTrack(deps, owner, track)).toEqual({ ok: false, error: { code: "track_unknown" } });
 

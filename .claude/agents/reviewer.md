@@ -35,7 +35,7 @@ Post one comment on the pull request:
 ```text
 Verdict: PASS | CHANGES NEEDED
 Commit: <full SHA>
-Needs Brendan's approval: no | yes, because <item from docs/workflow.md>
+Needs the owner's approval: no | yes, because <item from docs/workflow.md>
 
 Problems
 1. <file:line> What goes wrong, when, and how you confirmed it.

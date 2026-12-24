@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** planned, except the checks, the domain rules, the use cases for the current week, tracks, proof and history, the local SQLite repository and file storage, and the API and web app that run on one computer. Update this page in the same pull request as any change to the structure.
+> **Status:** planned, except the checks, the domain rules, the use cases for the current week, tracks, proof and history, the local SQLite repository and file storage, and the API and web app that run on one computer. The D1 and Dropbox adapters are built and tested, but nothing uses them yet. Update this page in the same pull request as any change to the structure.
 
 ## Overview
 
@@ -42,7 +42,7 @@ Rounded shapes are ports. The API, the MCP server and Cron Triggers are entry po
 | Scheduler | Cron Triggers | Called directly | Any job runner |
 | Clock | System clock | Fake clock | |
 
-The same contract tests run against the local and production versions of Repository and ProofStorage. They are in [`repository-contract.ts`](../packages/adapters/test/repository-contract.ts) and [`proof-storage-contract.ts`](../packages/adapters/test/proof-storage-contract.ts). For now, only the SQLite and local disk versions run them.
+The same contract tests run against the local and production versions of Repository and ProofStorage. They are in [`repository-contract.ts`](../packages/adapters/test/repository-contract.ts) and [`proof-storage-contract.ts`](../packages/adapters/test/proof-storage-contract.ts). D1 runs them in Cloudflare's local runtime. Dropbox runs them against [a stand-in](../packages/adapters/test/fake-dropbox.ts), so its first use with the real service still needs a check by hand. Both adapters are built, but nothing uses them until the app is hosted.
 
 A use case reads everything for one owner at once, together with a version number, and saves all its changes together. If anything else was saved in between, nothing is written, and the use case decides again from fresh records. This keeps two open windows from overwriting each other.
 
@@ -114,7 +114,7 @@ An upload is a file that has been stored and checked, and is waiting to be used.
 
 A track's remaining steps are ordinary one-time objectives, so the menu, swaps, proof and history treat them like any other. A roadmap objective has a `trackStep` but no track when a track's step can finish it. The database allows one current track for each owner. Which steps are done, the last release and this month's SoundCloud post are worked out from objectives and completions, not stored.
 
-A milestone's status (done, current or later) is worked out from its objectives instead of being stored, so the two can't disagree. In SQLite, a week's menu, everything it has offered and a completion's proofs are stored as JSON lists inside their own row, because they are always read and written together. Each row is checked with Zod before it becomes a domain object. Every record also has an `ownerId`, so support for more users would not need a redesign.
+A milestone's status (done, current or later) is worked out from its objectives instead of being stored, so the two can't disagree. In SQLite and D1, a week's menu, everything it has offered and a completion's proofs are stored as JSON lists inside their own row, because they are always read and written together. Each row is checked with Zod before it becomes a domain object. Every record also has an `ownerId`, so support for more users would not need a redesign.
 
 ## Attaching proof from Dropbox
 
@@ -129,13 +129,14 @@ sequenceDiagram
     App->>DBX: Open Chooser
     DBX-->>App: Short-lived direct link
     App->>API: Attach link to objective
-    API->>DBX: Save a copy in the app folder
-    DBX-->>API: Copy finished
+    API->>DBX: Download from the link
+    DBX-->>API: File content
+    API->>DBX: Upload a copy to the app folder
     API->>DB: Save proof and completion
     API-->>App: Week status
 ```
 
-The app keeps its own copy, so moving or deleting the original does not break the history. Uploaded files go to the same app folder through the API.
+**Planned.** The app keeps its own copy, so moving or deleting the original does not break the history. Uploaded files go to the same app folder through the API.
 
 ## Uploading proof
 
@@ -177,7 +178,9 @@ sequenceDiagram
     API-->>Phone: Partial content
 ```
 
-Partial requests make seeking work. This path is the riskiest part of the design, so it is tested with a real file before the adapter is built. Cloudflare R2 is the fallback.
+Partial requests make seeking work. This path was the riskiest part of the design, so it was [tested with a real file](decisions/README.md#5-dropbox-for-proof-files) before the adapter was built. Cloudflare R2 remains the fallback.
+
+Files are sent to Dropbox in parts of 8 MB, so a large one never has to fit in memory. Dropbox shows a file only after its last part, so an upload that breaks off leaves nothing behind.
 
 ## Running on one computer
 

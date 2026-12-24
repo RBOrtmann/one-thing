@@ -17,7 +17,7 @@ test("shows the week, its menu, the Ableton count and the year", async ({ page }
 
 test("swaps an objective, using only the keyboard", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /Open each artist called Merco/ }).press("Enter");
+  await page.getByRole("button", { name: /Open each artist with my name/ }).press("Enter");
   await page.getByRole("button", { name: "Swap" }).press("Enter");
   const dialog = page.getByRole("dialog", { name: "Swap for" });
   await expect(dialog.getByRole("button", { name: /Claim matching handles/ })).toBeVisible();
@@ -26,7 +26,7 @@ test("swaps an objective, using only the keyboard", async ({ page }) => {
   await expect(dialog).toBeHidden();
   const menu = page.getByLabel("This week’s menu");
   await expect(menu).toContainText("Claim matching handles");
-  await expect(menu).not.toContainText("Merco");
+  await expect(menu).not.toContainText("Open each artist with my name");
   const swappedIn = page.getByRole("dialog", { name: /Claim matching handles/ });
   await expect(swappedIn).toBeFocused();
   await page.keyboard.press("Escape");

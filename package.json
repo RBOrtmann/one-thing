@@ -27,6 +27,7 @@
     "@typescript/native": "npm:typescript@~7.1",
     "eslint": "10.17.0",
     "mermaid": "13.0.0",
+    "miniflare": "5.20261217.1",
     "typescript": "npm:@typescript/typescript6@~6.0",
     "typescript-eslint": "8.77.0",
     "vitest": "5.1.2"

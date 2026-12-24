@@ -15,6 +15,8 @@ export type UploadState =
 
 export type Upload = { readonly id: number; readonly source: File; readonly state: UploadState };
 
+const helpedByRetry: ReadonlySet<string> = new Set(["unreachable", "server_error", "changed_elsewhere", "signed_out"]);
+
 /** Sends each file on its own, so one that fails doesn't affect the others. */
 export function useUploads() {
   const [uploads, setUploads] = useState<readonly Upload[]>([]);
@@ -48,7 +50,7 @@ export function useUploads() {
     );
     running.current.delete(id);
     if (!answer.ok) {
-      const canRetry = answer.error === "unreachable" || answer.error === "server_error" || answer.error === "changed_elsewhere";
+      const canRetry = helpedByRetry.has(answer.error);
       change({ type: "failed", error: answer.error, canRetry });
       return;
     }

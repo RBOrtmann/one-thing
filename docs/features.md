@@ -1,6 +1,6 @@
 # Features
 
-> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen, following a track, the release status, uploading proof, completing an objective, history with playback, the roadmap page and the phone view are built, and work on one computer. Reminders, Dropbox and opening the app on the iPhone are still planned.
+> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen, following a track, the release status, uploading proof, completing an objective, history with playback, the roadmap page and the phone view are built, and work on one computer. Reminders, picking from Dropbox and opening the app on the iPhone are still planned.
 
 ## The weekly loop
 
@@ -189,5 +189,7 @@ Through the [Claude connector](claude-connector.md), Claude can describe the wee
 | Attach proof and complete objectives | Yes | No |
 | Name, change or rename a track | Yes | No |
 | Edit the menu and roadmap | Yes | No |
+
+Online, the app asks me to sign in. Once that runs out, the next thing the app tries, such as opening a page or playing a sound, shows "You are signed out" with a button to sign in again. What was already on the page stays. An open objective or dialog covers that line until it closes. Pressing something in it that needs the server shows "You are signed out. Reload the page to sign in." there. Signing in reloads the page, so files that were being added have to be added again. Tests: [an expired sign-in](../tests/e2e/signed-out.spec.ts).
 
 The app leaves these controls out on a device without a mouse or trackpad. That keeps the phone simple. It isn't a security measure, because whoever signs in is me either way.

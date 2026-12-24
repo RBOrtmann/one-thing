@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "../api.ts";
 
 export type Track = { readonly file: string; readonly name: string; readonly week: string };
 
@@ -45,6 +46,8 @@ export function usePlayer(): Player {
       },
       error: () => {
         change({ status: "failed" });
+        // A player doesn't say why it failed. If the sign-in expired, any request finds out, and the page says so.
+        void api.roadmap();
       },
       loadedmetadata: () => {
         if (startAt.current !== null && Number.isFinite(audio.duration)) audio.currentTime = startAt.current * audio.duration;

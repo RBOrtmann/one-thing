@@ -1,0 +1,21 @@
+// How Cloudflare runs the online version. `npx wrangler deploy` reads this. See docs/going-online.md.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "one-thing",
+  "main": "apps/api/src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "build": { "command": "npm run build" },
+  // Cloudflare sends the web app's files itself. Only /api reaches the code.
+  "assets": {
+    "directory": "apps/web/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api", "/api/*"]
+  },
+  // Cloudflare makes this database on the first deployment, and keeps it linked after that.
+  "d1_databases": [{ "binding": "DB" }],
+  "workers_dev": true,
+  // Every address needs its own sign-in rule, so there is only one.
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "send_metrics": false
+}

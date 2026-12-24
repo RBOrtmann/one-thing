@@ -115,7 +115,8 @@ export function createApi(deps: ProofDependencies & TrackDependencies, identity:
     return sendFile(deps, proof, context.req.header("Range"));
   });
 
-  api.notFound((context) => refuse(context, "not_found"));
+  // A route, because an app that includes this one would ignore its notFound handler.
+  api.all("*", (context) => refuse(context, "not_found"));
   api.onError((error, context) => {
     console.error(error);
     return refuse(context, "server_error");

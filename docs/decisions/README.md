@@ -19,6 +19,7 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 13 | [A track's steps are ordinary objectives](#13-a-tracks-steps-are-ordinary-objectives) | Accepted |
 | 14 | [The same SQL for SQLite and D1](#14-the-same-sql-for-sqlite-and-d1) | Accepted |
 | 15 | [Check Cloudflare's signature in the app](#15-check-cloudflares-signature-in-the-app) | Accepted |
+| 16 | [Wrangler for deploying](#16-wrangler-for-deploying) | Accepted |
 
 ## 1. One web app for Mac and iPhone
 
@@ -92,7 +93,7 @@ The Dropbox file picker worked on the iPhone too, but asking Dropbox to save fro
 
 **Why:** npm comes with Node, and Node 22 can run TypeScript files by removing the types. The packages need no build step of their own, so there is less to configure and nothing to keep in sync.
 
-**Trade-off:** imports must include the `.ts` ending, and Node 22.18 or later is required.
+**Trade-off:** imports must include the `.ts` ending, and Node 22.19 or later is required.
 
 **Revisit if:** a package is published, or the workspace grows enough to need cached builds.
 
@@ -150,3 +151,14 @@ The Dropbox file picker worked on the iPhone too, but asking Dropbox to save fro
 **Trade-off:** that code guards everything, so any change to it needs careful review.
 
 **Revisit if:** the app gets real accounts, or needs another kind of token. Then use a library such as `jose`.
+
+## 16. Wrangler for deploying
+
+**Why:** Cloudflare's own command line tool reads one file, [`wrangler.jsonc`](../../wrangler.jsonc), bundles the code and sends it together with the web app. The tests run the bundle it makes, so what is tested is what goes online. It is a development tool and never part of the app.
+
+- **Nothing personal in the file:** the email address, keys and time zone are secrets in Cloudflare. Cloudflare creates the database on the first deployment, so its ID isn't in the file either. Someone else could deploy their own copy without changing anything.
+- **Not `cf`:** Cloudflare now recommends its newer tool for new projects. Wrangler is still supported, and it is what Cloudflare runs when it deploys from GitHub.
+
+**Trade-off:** one more development tool to keep updated, at the same version as Miniflare.
+
+**Revisit if:** Cloudflare stops supporting Wrangler.

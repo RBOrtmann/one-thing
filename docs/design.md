@@ -72,6 +72,12 @@ Choosing a track above the weeks shows its versions, oldest step first, with a b
 
 A phone or tablet shows everything and changes nothing. Buttons to complete, swap, edit, upload or choose a track are left out, and an open objective says "Complete this on your Mac." The app decides by whether the device has a mouse or trackpad, so a narrow window on the Mac keeps its buttons.
 
+## Signed out
+
+<img src="images/signed-out-iphone.png" width="320" alt="This week on an iPhone after the sign-in expired: the words You are signed out and a Sign in button above the week's heading, Ableton count and yearly squares">
+
+Only the online version asks for a sign-in. When it runs out, a line with a Sign in button appears at the top of the page, above whatever was already there, and stays in view while the page scrolls. An open objective or dialog covers it until it closes, and shows its own message once something pressed in it is refused. A page that opens after that shows only the line.
+
 ## Navigation
 
 ```mermaid
@@ -103,6 +109,10 @@ The tokens are defined in [`styles.css`](../apps/web/src/styles.css), with Tailw
 **Drawings:** 14 cut-paper drawings and a record, with ink speckles for shading. Every objective in the starter roadmap has one chosen for it in [`prints.ts`](../apps/web/src/prints.ts). Each step of a track has one too. Any other objective added later gets the one for its kind. Prints shown together get different colors, until all four are used.
 
 The drawings are made by [`draw-prints.ts`](../scripts/draw-prints.ts). Change them there and run `npm run prints`, instead of editing `prints.svg`.
+
+<img src="../apps/web/public/icon-180.png" width="90" alt="The app's icon: one six-sided piece of orange paper with ink speckles and a black shadow, on cream">
+
+**Icon:** one piece of orange paper, the same mark as beside the name. The same script draws it for the Home Screen and the Dock.
 
 **Motion:**
 

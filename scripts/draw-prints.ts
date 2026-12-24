@@ -1,6 +1,7 @@
-// Draws the cut-paper prints for apps/web/src/prints.svg. Change a drawing here, then run `npm run prints`.
+// Draws the cut-paper prints for apps/web/src/prints.svg, and the app's icons. Change a drawing here, then run `npm run prints`.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { chromium } from "@playwright/test";
 
 type Point = readonly [x: number, y: number];
 type Shape = readonly Point[];
@@ -328,3 +329,18 @@ writeFileSync(
   join(import.meta.dirname, "../apps/web/src/prints.svg"),
   `<svg xmlns="http://www.w3.org/2000/svg">\n${symbols.join("\n")}\n<symbol id="disc" viewBox="0 0 200 200">${disc()}</symbol>\n</svg>\n`,
 );
+
+/** The app's mark on the Home Screen and in the Dock: one piece of orange paper. Phones round the corners themselves. */
+const mark: Shape = [[112, 60], [290, 82], [352, 206], [274, 338], [124, 346], [50, 196]];
+const icon = [
+  cut([[0, 0], [400, 0], [400, 400], [0, 400]], "#ebe0cc"),
+  cut(mark.map(([x, y]) => [x + 10, y + 13]), ink),
+  speckled(mark, flame, 900, 50, 2.6),
+].join("");
+const browser = await chromium.launch();
+for (const size of [180, 512]) {
+  const page = await browser.newPage({ viewport: { width: size, height: size } });
+  await page.setContent(`<style>body{margin:0}svg{display:block}</style><svg width="${size}" height="${size}" viewBox="0 0 400 400">${icon}</svg>`);
+  await page.screenshot({ path: join(import.meta.dirname, `../apps/web/public/icon-${size}.png`) });
+}
+await browser.close();

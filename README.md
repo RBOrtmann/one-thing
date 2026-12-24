@@ -2,7 +2,7 @@
 
 A personal app for making steady progress toward releasing music. Each week offers a short menu of objectives. Finish one, attach proof, and the week is won.
 
-> **Status:** build steps 1 and 2 are done. The app works on one computer, from the weekly menu to playing back what I made. Step 3 has started: a track played from Dropbox on my iPhone, the roadmap page and phone view are built, and the online version runs in tests but isn't online yet.
+> **Status:** build steps 1 and 2 are done. The app works on one computer, from the weekly menu to playing back what I made. Step 3 has started: a track played from Dropbox on my iPhone, the roadmap page and phone view are built, and the online version is ready to deploy but isn't online yet.
 
 ![The This week screen on a Mac, with the track being finished, four objectives as colored prints and a square for each week of the year](docs/images/this-week-mac.png)
 
@@ -21,6 +21,7 @@ A personal app for making steady progress toward releasing music. Each week offe
 | [Features](docs/features.md) | What the app does, and the rules behind it |
 | [Design](docs/design.md) | Screens, visual language and accessibility |
 | [Architecture](docs/architecture.md) | Structure, data model, hosting and security |
+| [Going online](docs/going-online.md) | How to put it on Cloudflare and install it on an iPhone |
 | [Claude connector](docs/claude-connector.md) | How Claude and Claude Duet could work with the app |
 | [TypeScript guide](docs/typescript.md) | Coding rules, and what enforces them |
 | [Workflow](docs/workflow.md) | How changes are checked, reviewed and merged |
@@ -40,7 +41,7 @@ React, TypeScript, Vite, Tailwind CSS and shadcn/ui, with a small API on Cloudfl
 
 ## Running it
 
-The app works on one computer. Install Node 22.18 or later, then:
+The app works on one computer. Install Node 22.19 or later, then:
 
 ```sh
 npm install
@@ -72,5 +73,5 @@ npm run check
 | `npm test` | Runs the tests |
 | `npm run e2e` | Builds the app and tests it in a browser |
 | `npm run docs:check` | Checks documentation links and draws every diagram |
-| `npm run prints` | Draws the pictures on the prints again |
+| `npm run prints` | Draws the pictures on the prints and the app's icon again |
 | `npm run screenshots` | Takes the pictures of built screens used in the documentation |

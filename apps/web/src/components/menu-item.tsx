@@ -10,8 +10,9 @@ import { Facts } from "./facts.tsx";
 import { ObjectivePage } from "./objective-page.tsx";
 import { ProofForm } from "./proof-form.tsx";
 import { RenameDialog } from "./rename-dialog.tsx";
+import { Seal } from "./seal.tsx";
 import { SwapDialog } from "./swap-dialog.tsx";
-import { tilt } from "./tilt.ts";
+import { useTilt } from "./use-tilt.ts";
 
 type Props = {
   readonly item: ObjectiveView;
@@ -40,6 +41,7 @@ const drops = ["12px", "0px", "2px", "14px"];
 export function MenuItem(props: Props) {
   const { item, week, print, place, isCompleted, alsoFinishes, isOnMenu, isOpen, origin, onOpen, onClose, onSwapped, onCompleted, reload } = props;
   const card = useRef<HTMLButtonElement>(null);
+  const { print: hanging, ...tilt } = useTilt();
   const wasOpen = useRef(isOpen);
   useEffect(() => {
     if (wasOpen.current && !isOpen) card.current?.focus({ preventScroll: true });
@@ -57,19 +59,19 @@ export function MenuItem(props: Props) {
         type="button"
         aria-haspopup="dialog"
         onClick={(event) => {
-          onOpen(pointOf(event, event.currentTarget.querySelector(".print") ?? event.currentTarget));
+          onOpen(pointOf(event, hanging.current ?? event.currentTarget));
         }}
         {...tilt}
         className="block w-full animate-deal text-left"
         style={{
           animationDelay: `${place * 90}ms`,
-          // Set here and not on the print, because tilting sets these on the print and removes them again.
           "--turn": turns[place % turns.length],
           "--drop": drops[place % drops.length],
         }}
       >
-        <span className={`print block ${groundLook[print.ground]}`}>
+        <span ref={hanging} className={`print relative block ${groundLook[print.ground]}`}>
           <Drawing name={print.drawing} />
+          {isCompleted && <Seal />}
         </span>
         <span className="grid gap-2.5 px-1 pt-6">
           <span className="text-[19px] leading-[1.14] font-extrabold tracking-[-0.025em] text-balance">{item.title}</span>

@@ -221,11 +221,43 @@ test("with reduced motion, objectives open and close at once", async ({ page }) 
 
 test("a print tilts toward the mouse, and goes back to how it hung", async ({ page }) => {
   await page.goto("/");
-  const print = page.getByRole("button", { name: /Start a new 8-bar idea/ }).locator(".print");
-  const place = () => print.evaluate((node) => getComputedStyle(node).transform);
+  const card = page.getByRole("button", { name: /Start a new 8-bar idea/ });
+  const place = () => card.locator(".print").evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).toFloat64Array().join());
+  const distance = (one: string, other: string) => {
+    const others = other.split(",").map(Number);
+    return Math.max(...one.split(",").map((each, index) => Math.abs(Number(each) - (others[index] ?? 0))));
+  };
   const resting = await place();
-  await print.hover({ position: { x: 20, y: 20 } });
-  await expect.poll(place).not.toBe(resting);
+  await card.hover({ position: { x: 20, y: 20 } });
+  await expect.poll(async () => distance(await place(), resting)).toBeGreaterThan(0.05);
   await page.mouse.move(0, 0);
-  await expect.poll(place).toBe(resting);
+  await expect.poll(async () => distance(await place(), resting)).toBeLessThan(0.001);
+});
+
+test("a print glides back when the mouse leaves partway, without a jump", async ({ page }) => {
+  await page.goto("/");
+  const card = page.getByRole("button", { name: /Start a new 8-bar idea/ });
+  await card.evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
+  const steps = card.locator(".print").evaluate(async (node) => {
+    const tilt = () => Number.parseFloat(getComputedStyle(node).getPropertyValue("--lift") || "0");
+    const seen: { readonly time: number; readonly lift: number }[] = [];
+    const start = performance.now();
+    while (performance.now() - start < 1500) {
+      const time = await new Promise<number>((resolve) => requestAnimationFrame(resolve));
+      seen.push({ time, lift: tilt() });
+    }
+    return seen;
+  });
+  await card.hover({ position: { x: 20, y: 20 } });
+  await page.waitForTimeout(120);
+  await page.mouse.move(0, 0);
+  const seen = await steps;
+  expect(Math.max(...seen.map(({ lift }) => lift))).toBeGreaterThan(0.2);
+  expect(seen.at(-1)?.lift).toBeLessThan(0.01);
+  // The spring's top speed is stiffness / e, about 6 a second. A jump would be far quicker.
+  for (const [index, { time, lift }] of seen.entries()) {
+    const before = seen[index - 1];
+    if (before === undefined) continue;
+    expect(Math.abs(lift - before.lift)).toBeLessThan(0.02 + (Math.max(time - before.time, 17) / 1000) * 7);
+  }
 });

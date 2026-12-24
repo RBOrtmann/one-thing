@@ -184,12 +184,13 @@ Files are sent to Dropbox in parts of 8 MB, so a large one never has to fit in m
 
 ## Running online
 
-This is built and tested in Cloudflare's local runtime, but not deployed. [`worker.ts`](../apps/api/src/worker.ts) is the entry point.
+This is built and tested in Cloudflare's local runtime, but not deployed. [`worker.ts`](../apps/api/src/worker.ts) is the entry point, [`wrangler.jsonc`](../wrangler.jsonc) says how Cloudflare runs it, and [Going online](going-online.md) lists the steps.
 
-- Cloudflare will serve the web app's files itself, and send only `/api` to the Worker.
+- Cloudflare serves the web app's files itself, and sends only `/api` to the Worker. The files are the same for everyone and hold no personal data.
 - The Worker refuses everyone but me, brings the D1 database up to date, loads the starter roadmap into an empty one, then answers with the same API as on one computer.
-- `scripts/build-worker.ts` bundles it into one file. Code that needs Node, for SQLite and local files, has its own entry, `@one-thing/adapters/local`, so it can't end up in the bundle.
+- Wrangler bundles it into one file. Code that needs Node, for SQLite and local files, has its own entry, `@one-thing/adapters/local`, so it can't end up in the bundle.
 - A Worker has 128 MB of memory. An uploaded ZIP can be 90 MB, so the app reads only the list of files at its end.
+- Once a sign-in expires, Cloudflare answers the web app's requests itself. The web app marks them with `X-Requested-With`, so the answer is a plain refusal instead of a redirect it can't follow, and then it offers to sign in again.
 - Dropbox may ask the app to slow down. The app waits up to 30 seconds and tries again, at most three times.
 
 ## Running on one computer

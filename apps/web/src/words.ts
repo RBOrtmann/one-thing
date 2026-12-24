@@ -127,7 +127,7 @@ export function errorText(error: ErrorCode | "unreachable"): string {
     case "proof_type_not_accepted":
       return "This objective doesn't accept that kind of proof.";
     case "signed_out":
-      return "You are signed out. Reload the page to sign in.";
+      return "You are signed out. Sign in from another tab, then try again here.";
     case "title_required":
       return "Write a title first.";
     case "title_too_long":

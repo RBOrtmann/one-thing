@@ -1,14 +1,18 @@
+import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { promisify } from "node:util";
 import { Miniflare, Response as RuntimeResponse, type RequestInit } from "miniflare";
 import { afterAll, beforeAll, expect, test } from "vitest";
+import { unstable_readConfig } from "wrangler";
 import { FakeAccess } from "../../../packages/adapters/test/fake-access.ts";
 import { FakeDropbox } from "../../../packages/adapters/test/fake-dropbox.ts";
-import { buildWorker } from "../../../scripts/build-worker.ts";
 import { ErrorView, FileView, HistoryView, ThisWeekView } from "../src/contract.ts";
 
-// The real bundle in Cloudflare's own local runtime, with its D1. Dropbox and Cloudflare's sign-in are stand-ins.
+// What `wrangler deploy` would send, in Cloudflare's own local runtime, with its D1. Dropbox and Cloudflare's sign-in are stand-ins.
+const root = join(import.meta.dirname, "../../..");
+const { assets, compatibility_date: compatibilityDate } = unstable_readConfig({ config: join(root, "wrangler.jsonc") });
 const folder = mkdtempSync(join(tmpdir(), "one-thing-worker-"));
 const access = new FakeAccess();
 const dropbox = new FakeDropbox();
@@ -16,7 +20,8 @@ const running: Miniflare[] = [];
 let script: string;
 
 beforeAll(async () => {
-  script = readFileSync(await buildWorker(folder), "utf8");
+  await promisify(execFile)("npx", ["wrangler", "deploy", "--dry-run", "--outdir", folder], { cwd: root });
+  script = readFileSync(join(folder, "worker.js"), "utf8");
 }, 60_000);
 afterAll(async () => {
   await Promise.all(running.map((each) => each.dispose()));
@@ -33,7 +38,13 @@ function start(token: string | null, settings: Record<string, string> = {}) {
     workers: [{
       config: {
         name: "one-thing",
-        compatibilityDate: "2026-12-01",
+        compatibilityDate: compatibilityDate ?? "",
+        assets: {
+          directory: join(root, assets?.directory ?? ""),
+          hasUserWorker: true,
+          notFoundHandling: assets?.not_found_handling ?? "none",
+          runWorkerFirst: assets?.run_worker_first ?? false,
+        },
         manifest: { mainModule: "worker.js", modulesRoot: folder, modules: { "worker.js": { type: "esm", contents: script } } },
         env: {
           ...Object.fromEntries(Object.entries(env).map(([name, value]) => [name, { type: "text" as const, value }])),
@@ -101,7 +112,7 @@ test.each<[string, () => Promise<string | null>]>([
 ])("refuses everything if %s", async (_, token) => {
   const { request, tables } = start(await token());
   const calls = dropbox.calls.length;
-  for (const path of ["/api/this-week", "/api/history", "/api/files/some-file", "/anything"]) {
+  for (const path of ["/api/this-week", "/api/history", "/api/files/some-file", "/api/anything"]) {
     // A header or cookie without a signature doesn't help.
     const response = await request(path, {
       headers: { "Cf-Access-Authenticated-User-Email": "owner@example.com", Cookie: "CF_Authorization=a.b.c" },
@@ -110,6 +121,18 @@ test.each<[string, () => Promise<string | null>]>([
   }
   expect(dropbox.calls).toHaveLength(calls);
   expect(await tables()).toEqual([]);
+}, 30_000);
+
+test("sends the web app for every page, and never in place of the API", async () => {
+  const { request } = start(await access.token());
+  for (const path of ["/", "/history", "/roadmap"]) {
+    const page = await request(path, { headers: { "Sec-Fetch-Mode": "navigate" } });
+    expect([page.status, page.headers.get("X-Frame-Options"), await page.text()]).toEqual([200, "DENY", expect.stringContaining("<title>One Thing</title>")]);
+  }
+  const manifest = await request("/manifest.webmanifest");
+  expect(await manifest.json()).toMatchObject({ start_url: "/", display: "standalone" });
+  const unknown = await request("/api/anything", { headers: { "Sec-Fetch-Mode": "navigate" } });
+  expect([unknown.status, ErrorView.parse(await unknown.json()).error]).toEqual([404, "not_found"]);
 }, 30_000);
 
 test("refuses to run with a setting missing, and doesn't say which", async () => {

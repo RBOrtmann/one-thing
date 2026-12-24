@@ -1,0 +1,86 @@
+# Going online
+
+> **Status:** planned. The settings and code are ready and tested on a computer, but these steps have not been followed on the real services yet.
+
+This puts the app on Cloudflare, keeps its files in Dropbox, and installs it on an iPhone. It needs a Cloudflare account and a Dropbox account. Nothing personal goes into the repository: the settings live in Cloudflare as secrets.
+
+```mermaid
+flowchart LR
+    A[Dropbox app] --> B[First deployment]
+    B --> C[Sign-in rule]
+    C --> D[Settings]
+    D --> E[Install on the iPhone]
+```
+
+Until the sign-in rule and the settings are in place, the API refuses every request and creates no data.
+
+## 1. Dropbox
+
+1. In the [Dropbox App Console](https://www.dropbox.com/developers/apps), create an app with **Scoped access** and **App folder**. The app can then see only its own folder.
+2. On the **Permissions** tab, turn on `files.content.write` and `files.content.read`, then submit.
+3. Copy the **App key** from the **Settings** tab.
+4. Make up a random text of 43 to 128 letters and numbers, such as with `openssl rand -hex 32`. Open this address with both filled in, allow access, and copy the code Dropbox shows:
+
+   ```text
+   https://www.dropbox.com/oauth2/authorize?client_id=APP_KEY&response_type=code&token_access_type=offline&code_challenge_method=plain&code_challenge=RANDOM_TEXT
+   ```
+
+5. Trade the code for a refresh token. It is the `refresh_token` in the answer. Keep it private, because it opens the app's folder.
+
+   ```sh
+   curl https://api.dropboxapi.com/oauth2/token \
+     -d grant_type=authorization_code -d code=CODE -d client_id=APP_KEY -d code_verifier=RANDOM_TEXT
+   ```
+
+## 2. First deployment
+
+```sh
+npm install
+npx wrangler login
+npx wrangler deploy
+```
+
+This builds the app, creates its database, and prints its address. Wrangler may write the database's ID into `wrangler.jsonc`. Undo that change, because Cloudflare remembers it.
+
+## 3. Sign-in
+
+1. In the Cloudflare dashboard, open the Worker and turn on **Cloudflare Access** for all of its traffic.
+2. Allow only your own email address.
+3. Set the session to one month, so the phone rarely asks.
+4. Copy the application's **Audience (AUD) tag**.
+
+## 4. Settings
+
+Run `npx wrangler secret put NAME` for each one, and paste its value when asked:
+
+| Name | Value |
+| --- | --- |
+| `ACCESS_TEAM` | Your Cloudflare team's address, such as `https://example.cloudflareaccess.com`, with no slash at the end |
+| `ACCESS_AUDIENCE` | The Audience tag from step 3 |
+| `OWNER_EMAIL` | The address you sign in with |
+| `DROPBOX_APP_KEY` | The App key from step 1 |
+| `DROPBOX_REFRESH_TOKEN` | The refresh token from step 1 |
+| `TIME_ZONE` | Your time zone, such as `America/New_York`. It decides when a week starts |
+
+## 5. Check it
+
+- Open the address in a private window. It has to ask you to sign in.
+- Sign in. This week's menu appears.
+- `curl -i ADDRESS/api/this-week` has to answer with a redirect to the sign-in page or a refusal, never with data.
+- Upload a short sound on the Mac, complete something with it, then play it on the iPhone and skip to the middle.
+
+## 6. Install it on the iPhone
+
+1. Open the address in Safari and sign in.
+2. Tap **Share**, then **Add to Home Screen**.
+3. Open it from the Home Screen. It may ask you to sign in once more, because iOS keeps this separate from Safari.
+
+On the Mac, open the address in Safari and choose **File**, then **Add to Dock**.
+
+## Deploying changes
+
+Connect the repository on the Worker's **Settings** page, under **Builds**, with `npx wrangler deploy` as the deploy command and builds for other branches turned off. Every merge to `main` then goes online by itself, so protect `main` first, as [Workflow](workflow.md#enforcement) describes.
+
+## Moving data from one computer
+
+Planned. The online version uses the same tables and file names as the version on one computer, so nothing has to be converted. The data has to be copied before the app is used online, because the two don't stay in step afterward.

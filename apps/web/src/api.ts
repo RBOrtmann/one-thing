@@ -8,12 +8,20 @@ export type Answer<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly error: ErrorCode | "unreachable" };
 
+/** Without this, Cloudflare answers an expired sign-in by sending the request to its sign-in page, which fails. */
+const background = { "X-Requested-With": "XMLHttpRequest" };
+/** Cloudflare's own answer, which isn't JSON, or the API's. */
+const signedOut = 401;
+
 async function send<T>(schema: z.ZodType<T>, path: string, method = "GET", body?: unknown): Promise<Answer<T>> {
   try {
     const response = await fetch(`/api${path}`, {
       method,
-      ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+      ...(body === undefined
+        ? { headers: background }
+        : { headers: { ...background, "Content-Type": "application/json" }, body: JSON.stringify(body) }),
     });
+    if (response.status === signedOut) return { ok: false, error: "signed_out" };
     const answer: unknown = await response.json();
     return response.ok
       ? { ok: true, value: schema.parse(answer) }
@@ -37,6 +45,10 @@ function upload(file: File, onProgress: (share: number) => void, signal: AbortSi
     request.addEventListener("error", fail);
     request.addEventListener("abort", fail);
     request.addEventListener("load", () => {
+      if (request.status === signedOut) {
+        resolve({ ok: false, error: "signed_out" });
+        return;
+      }
       try {
         const answer: unknown = JSON.parse(request.responseText);
         resolve(
@@ -53,6 +65,7 @@ function upload(file: File, onProgress: (share: number) => void, signal: AbortSi
       request.abort();
     });
     request.open("POST", `/api/uploads?name=${encodeURIComponent(file.name)}`);
+    for (const [name, value] of Object.entries(background)) request.setRequestHeader(name, value);
     request.setRequestHeader("Content-Type", "application/octet-stream");
     request.send(file);
   });

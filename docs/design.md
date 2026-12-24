@@ -104,6 +104,10 @@ The tokens are defined in [`styles.css`](../apps/web/src/styles.css), with Tailw
 
 The drawings are made by [`draw-prints.ts`](../scripts/draw-prints.ts). Change them there and run `npm run prints`, instead of editing `prints.svg`.
 
+<img src="../apps/web/public/icon-180.png" width="90" alt="The app's icon: one six-sided piece of orange paper with ink speckles and a black shadow, on cream">
+
+**Icon:** one piece of orange paper, the same mark as beside the name. The same script draws it for the Home Screen and the Dock.
+
 **Motion:**
 
 | When | What moves |

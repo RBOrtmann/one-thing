@@ -79,7 +79,11 @@ On the Mac, open the address in Safari and choose **File**, then **Add to Dock**
 
 ## Deploying changes
 
-Connect the repository on the Worker's **Settings** page, under **Builds**, with `npx wrangler deploy` as the deploy command and builds for other branches turned off. Every merge to `main` then goes online by itself, so protect `main` first, as [Workflow](workflow.md#enforcement) describes.
+1. On the Worker's **Settings** page, under **Builds**, choose **Connect** and pick the repository.
+2. Keep `main` as the branch and `npx wrangler deploy` as the deploy command. Leave the build command empty, because deploying already builds the app.
+3. Under **Previews Base**, turn off **Builds for Preview branches**. They start turned on, and would put unfinished work online at addresses of its own.
+
+Connecting doesn't deploy anything by itself. The next change to `main` does. From then on, every merge to `main` goes online by itself, so protect `main` first, as [Workflow](workflow.md#enforcement) describes.
 
 ## Moving data from one computer
 

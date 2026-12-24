@@ -18,7 +18,7 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 12 | [Cut-paper prints instead of dark studio hardware](#12-cut-paper-prints-instead-of-dark-studio-hardware) | Accepted |
 | 13 | [A track's steps are ordinary objectives](#13-a-tracks-steps-are-ordinary-objectives) | Accepted |
 | 14 | [The same SQL for SQLite and D1](#14-the-same-sql-for-sqlite-and-d1) | Accepted |
-| 15 | [Cloudflare confirms the sign-in](#15-cloudflare-confirms-the-sign-in) | Accepted |
+| 15 | [Check Cloudflare's signature in the app](#15-check-cloudflares-signature-in-the-app) | Accepted |
 
 ## 1. One web app for Mac and iPhone
 
@@ -140,12 +140,13 @@ The Dropbox file picker worked on the iPhone too, but asking Dropbox to save fro
 
 **Revisit if:** the app moves to PostgreSQL.
 
-## 15. Cloudflare confirms the sign-in
+## 15. Check Cloudflare's signature in the app
 
-**Why:** Cloudflare tells the Worker about a sign-in through `ctx.access`, which it sets only after checking the token itself. A visitor can't forge it with a header or cookie. Cloudflare [recommends this](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/) over checking the token in the app, which would need a library or hand-written cryptography.
+**Why:** Cloudflare Access adds a signed token to every request. The Worker checks the signature with Cloudflare's public keys, then the team, the app, the dates and my email address. A mistake in the Access rules, or a way around them, still doesn't let anyone else in.
 
-The Worker still compares the app and the email address with its own settings, so a mistake in the Access rules doesn't let anyone else in.
+- **Not `ctx.access`:** Cloudflare can also tell the Worker who signed in, without a token. It [doesn't do that](https://developers.cloudflare.com/workers/configuration/cloudflare-access/#ctxaccess-limitations) for a Worker that also serves a website's files, as this one will.
+- **No library:** the browser-standard Web Crypto does the cryptography. The code around it is about 60 lines, and accepts only the one signing method that Cloudflare uses.
 
-**Trade-off:** it works only on Cloudflare.
+**Trade-off:** that code guards everything, so any change to it needs careful review.
 
-**Revisit if:** the app moves to another host, or gets real accounts.
+**Revisit if:** the app gets real accounts, or needs another kind of token. Then use a library such as `jose`.

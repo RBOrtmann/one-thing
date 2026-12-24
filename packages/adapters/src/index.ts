@@ -1,4 +1,5 @@
 // Runs anywhere, so nothing here may import from Node. See local.ts for what does.
+export * from "./access.ts";
 export * from "./archive.ts";
 export * from "./clock.ts";
 export * from "./d1-repository.ts";

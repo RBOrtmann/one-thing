@@ -1,6 +1,6 @@
 // The online version, for Cloudflare Workers. Cloudflare serves the web app itself and sends only /api here.
 import {
-  D1Repository, DropboxProofStorage, listArchive, randomIds, seedRoadmap, systemClock, TimeZoneText, type D1,
+  AccessSignIn, D1Repository, DropboxProofStorage, listArchive, randomIds, seedRoadmap, systemClock, TimeZoneText, type D1,
 } from "@one-thing/adapters";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -9,7 +9,9 @@ import type { ErrorCode } from "./contract.ts";
 import { onlyOwner } from "./owner.ts";
 
 export const Settings = z.object({
-  /** Which Cloudflare Access application guards this app. */
+  /** Where my Cloudflare team signs in. */
+  ACCESS_TEAM: z.url({ protocol: /^https$/ }),
+  /** The tag of the Cloudflare Access application that guards this app. */
   ACCESS_AUDIENCE: z.string().min(1),
   /** The one address that may use the app. */
   OWNER_EMAIL: z.email(),
@@ -19,18 +21,18 @@ export const Settings = z.object({
 });
 type Environment = z.input<typeof Settings> & { readonly DB: D1 };
 
-/** Cloudflare sets `access` only after checking the visitor's sign-in itself, so it can't be forged in a header. */
-type Visit = { readonly access?: { readonly aud: string; getIdentity(): Promise<unknown> } };
-const Visitor = z.object({ email: z.string() });
-
+// Kept between requests, so only the first one has to fetch keys and open the database.
+let signIn: AccessSignIn | null = null;
 let app: Hono | null = null;
 
 export default {
-  async fetch(request: Request, environment: Environment, visit: Visit): Promise<Response> {
+  async fetch(request: Request, environment: Environment): Promise<Response> {
     try {
       const settings = Settings.parse(environment);
       // This comes first, so a stranger never reaches the data.
-      if (!(await isOwner(visit, settings))) return refuse("signed_out", 401);
+      signIn ??= new AccessSignIn({ team: settings.ACCESS_TEAM, audience: settings.ACCESS_AUDIENCE });
+      const email = await signIn.emailFrom(request);
+      if (email?.toLowerCase() !== settings.OWNER_EMAIL.toLowerCase()) return refuse("signed_out", 401);
       app ??= await open(environment.DB, settings);
       return await app.fetch(request);
     } catch (error) {
@@ -39,12 +41,6 @@ export default {
     }
   },
 };
-
-async function isOwner({ access }: Visit, settings: z.output<typeof Settings>): Promise<boolean> {
-  if (access?.aud !== settings.ACCESS_AUDIENCE) return false;
-  const visitor = Visitor.safeParse(await access.getIdentity());
-  return visitor.success && visitor.data.email.toLowerCase() === settings.OWNER_EMAIL.toLowerCase();
-}
 
 async function open(db: D1, settings: z.output<typeof Settings>): Promise<Hono> {
   const repository = await D1Repository.open(db);

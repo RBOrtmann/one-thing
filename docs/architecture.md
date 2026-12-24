@@ -172,7 +172,7 @@ sequenceDiagram
     participant API
     participant DBX as Dropbox
     Phone->>API: Request part of a file
-    API->>API: Check the Access sign-in
+    API->>API: Check the Access token
     API->>DBX: Fetch that part
     DBX-->>API: Audio bytes
     API-->>Phone: Partial content
@@ -206,7 +206,7 @@ This is built and tested in Cloudflare's local runtime, but not deployed. [`work
 
 This describes the hosted version, planned for step 3.
 
-- Cloudflare Access allows only my email address. The Worker checks again on every request, before it touches any data: Cloudflare must have [confirmed the sign-in](decisions/README.md#15-cloudflare-confirms-the-sign-in), for this app and for my address. My address is a setting, not part of the code.
+- Cloudflare Access allows only my email address. The Worker checks the Access token itself on every request, before it touches any data: [Cloudflare must have signed it](decisions/README.md#15-check-cloudflares-signature-in-the-app), for this app and for my address. My address is a setting, not part of the code.
 - The Dropbox app has access to its own folder only. Its refresh token is a server secret.
 - Proof files have no public links.
 - Secrets never enter the repository.

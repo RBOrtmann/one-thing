@@ -1,6 +1,6 @@
 # Going online
 
-> **Status:** planned. The settings and code are ready and tested on a computer, but these steps have not been followed on the real services yet.
+> **Status:** in progress. The Dropbox app, the sign-in rule, the settings and the connection to GitHub are in place on the real services. They were set up through Cloudflare's API and a test page, so the commands below have not been tried there, and neither have the first deployment and the iPhone steps.
 
 This puts the app on Cloudflare, keeps its files in Dropbox, and installs it on an iPhone. It needs a Cloudflare account and a Dropbox account. Nothing personal goes into the repository: the settings live in Cloudflare as secrets.
 
@@ -79,12 +79,14 @@ On the Mac, open the address in Safari and choose **File**, then **Add to Dock**
 
 ## Deploying changes
 
+Once this is connected, every merge to `main` goes online by itself. Protect `main` first, as [Workflow](workflow.md#enforcement) describes. GitHub does this for a public repository, or for a private one on a paid plan. Without it, nothing but care stops a mistaken push from going online.
+
 1. On the Worker's **Settings** page, under **Builds**, choose **Connect** and pick the repository.
 2. Keep `main` as the branch and `npx wrangler deploy` as the deploy command. Leave the build command empty, because deploying already builds the app.
-3. Under **Previews Base**, turn off **Builds for Preview branches**. They start turned on, and would put unfinished work online at addresses of its own.
+3. Under **Previews Base**, turn off **Builds for Preview branches**. They start turned on. This app has no preview addresses, so those builds would only use up build time.
 
-Connecting doesn't deploy anything by itself. The next change to `main` does. From then on, every merge to `main` goes online by itself, so protect `main` first, as [Workflow](workflow.md#enforcement) describes.
+Connecting doesn't deploy anything by itself. The next change to `main` does.
 
 ## Moving data from one computer
 
-Planned. The online version uses the same tables and file names as the version on one computer, so nothing has to be converted. The data has to be copied before the app is used online, because the two don't stay in step afterward.
+There is no command for this yet. It was done by hand once. The online version uses the same tables and file names as the version on one computer, so nothing has to be converted. The data has to be copied before the app is used online, because the two don't stay in step afterward.

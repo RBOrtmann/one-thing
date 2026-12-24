@@ -76,7 +76,7 @@ A phone or tablet shows everything and changes nothing. Buttons to complete, swa
 
 <img src="images/signed-out-iphone.png" width="320" alt="This week on an iPhone after the sign-in expired: the words You are signed out and a Sign in button above the week's prints">
 
-Only the online version asks for a sign-in. When it runs out, a line with a Sign in button appears at the top of the page, above whatever was already there, and stays in view while the page scrolls. A page that opens after that shows only the line.
+Only the online version asks for a sign-in. When it runs out, a line with a Sign in button appears at the top of the page, above whatever was already there, and stays in view while the page scrolls. An open objective or dialog covers it, and says in its own words to reload the page. A page that opens after that shows only the line.
 
 ## Navigation
 

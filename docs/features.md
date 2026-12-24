@@ -190,6 +190,6 @@ Through the [Claude connector](claude-connector.md), Claude can describe the wee
 | Name, change or rename a track | Yes | No |
 | Edit the menu and roadmap | Yes | No |
 
-Online, the app asks me to sign in. Once that runs out, the next thing the app tries, such as opening a page or playing a sound, shows "You are signed out" with a button to sign in again. What was already on the page stays. Signing in reloads the page, so files that were being added have to be added again. Tests: [an expired sign-in](../tests/e2e/signed-out.spec.ts).
+Online, the app asks me to sign in. Once that runs out, the next thing the app tries, such as opening a page or playing a sound, shows "You are signed out" with a button to sign in again. What was already on the page stays. An open objective or dialog covers that line, so it shows "You are signed out. Reload the page to sign in." itself. Signing in reloads the page, so files that were being added have to be added again. Tests: [an expired sign-in](../tests/e2e/signed-out.spec.ts).
 
 The app leaves these controls out on a device without a mouse or trackpad. That keeps the phone simple. It isn't a security measure, because whoever signs in is me either way.

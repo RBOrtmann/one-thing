@@ -111,6 +111,14 @@ try {
     await screen.screenshot({ path: join(images, name), fullPage: true });
   }
 
+  await touch.goto(url);
+  await touch.getByRole("list", { name: "This week’s menu" }).waitFor();
+  await touch.route("**/api/**", (route) => route.fulfill({ status: 401 }));
+  await touch.evaluate("window.dispatchEvent(new Event('focus'))");
+  await touch.getByRole("button", { name: "Sign in" }).waitFor();
+  await settle();
+  await touch.screenshot({ path: join(images, "signed-out-iphone.png") });
+
   await page.request.post(`${url}/test/clock?now=2027-01-12T15:00:00Z`);
   await completeWith(page.request, "audio", [sound("Night drive mix 1.wav", swell)]);
   await page.goto(`${url}/history`);

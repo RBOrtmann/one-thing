@@ -72,6 +72,12 @@ Choosing a track above the weeks shows its versions, oldest step first, with a b
 
 A phone or tablet shows everything and changes nothing. Buttons to complete, swap, edit, upload or choose a track are left out, and an open objective says "Complete this on your Mac." The app decides by whether the device has a mouse or trackpad, so a narrow window on the Mac keeps its buttons.
 
+## Signed out
+
+<img src="images/signed-out-iphone.png" width="320" alt="This week on an iPhone after the sign-in expired: the words You are signed out and a Sign in button above the week's prints">
+
+Only the online version asks for a sign-in. When it runs out, a line with a Sign in button appears at the top of the page, above whatever was already there, and stays in view while the page scrolls. A page that opens after that shows only the line.
+
 ## Navigation
 
 ```mermaid

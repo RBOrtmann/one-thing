@@ -3,6 +3,7 @@ import {
   type StartTrackInput,
 } from "@one-thing/api/contract";
 import type { z } from "zod";
+import { noteSignedOut } from "./signed-out.ts";
 
 export type Answer<T> =
   | { readonly ok: true; readonly value: T }
@@ -21,6 +22,7 @@ async function send<T>(schema: z.ZodType<T>, path: string, method = "GET", body?
         ? { headers: background }
         : { headers: { ...background, "Content-Type": "application/json" }, body: JSON.stringify(body) }),
     });
+    noteSignedOut(response.status === signedOut);
     if (response.status === signedOut) return { ok: false, error: "signed_out" };
     const answer: unknown = await response.json();
     return response.ok
@@ -45,6 +47,7 @@ function upload(file: File, onProgress: (share: number) => void, signal: AbortSi
     request.addEventListener("error", fail);
     request.addEventListener("abort", fail);
     request.addEventListener("load", () => {
+      noteSignedOut(request.status === signedOut);
       if (request.status === signedOut) {
         resolve({ ok: false, error: "signed_out" });
         return;

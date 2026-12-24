@@ -1,6 +1,8 @@
 import { HistoryPage } from "./components/history-page.tsx";
 import { RoadmapPage } from "./components/roadmap-page.tsx";
+import { SignedOut } from "./components/signed-out.tsx";
 import { ThisWeekPage } from "./components/this-week-page.tsx";
+import { useSignedOut } from "./signed-out.ts";
 
 const pages = [
   { path: "/", name: "This week", Page: ThisWeekPage },
@@ -10,6 +12,7 @@ const pages = [
 
 export function App() {
   const current = pages.find((each) => each.path === window.location.pathname) ?? pages[0];
+  const isSignedOut = useSignedOut();
   return (
     <div className="mx-auto flex min-h-dvh max-w-[1280px] flex-col px-5 pb-9 sm:px-14">
       <header className="-mx-5 flex flex-wrap items-center gap-x-8 px-5 py-2.5 max-sm:on-ink max-sm:bg-ink max-sm:text-paper sm:mx-0 sm:px-0 sm:py-[22px]">
@@ -33,6 +36,7 @@ export function App() {
           })}
         </nav>
       </header>
+      {isSignedOut && <SignedOut />}
       <current.Page />
     </div>
   );

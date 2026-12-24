@@ -20,7 +20,9 @@ const running: Miniflare[] = [];
 let script: string;
 
 beforeAll(async () => {
-  await promisify(execFile)("npx", ["wrangler", "deploy", "--dry-run", "--outdir", folder], { cwd: root });
+  await promisify(execFile)("npx", ["wrangler", "deploy", "--dry-run", "--outdir", folder], {
+    cwd: root, env: { ...process.env, WRANGLER_SEND_METRICS: "false" },
+  });
   script = readFileSync(join(folder, "worker.js"), "utf8");
 }, 60_000);
 afterAll(async () => {
@@ -112,7 +114,7 @@ test.each<[string, () => Promise<string | null>]>([
 ])("refuses everything if %s", async (_, token) => {
   const { request, tables } = start(await token());
   const calls = dropbox.calls.length;
-  for (const path of ["/api/this-week", "/api/history", "/api/files/some-file", "/api/anything"]) {
+  for (const path of ["/api", "/api/this-week", "/api/history", "/api/files/some-file", "/api/anything"]) {
     // A header or cookie without a signature doesn't help.
     const response = await request(path, {
       headers: { "Cf-Access-Authenticated-User-Email": "owner@example.com", Cookie: "CF_Authorization=a.b.c" },
@@ -131,8 +133,10 @@ test("sends the web app for every page, and never in place of the API", async ()
   }
   const manifest = await request("/manifest.webmanifest");
   expect(await manifest.json()).toMatchObject({ start_url: "/", display: "standalone" });
-  const unknown = await request("/api/anything", { headers: { "Sec-Fetch-Mode": "navigate" } });
-  expect([unknown.status, ErrorView.parse(await unknown.json()).error]).toEqual([404, "not_found"]);
+  for (const path of ["/api", "/api/anything"]) {
+    const unknown = await request(path, { headers: { "Sec-Fetch-Mode": "navigate" } });
+    expect([unknown.status, ErrorView.parse(await unknown.json()).error]).toEqual([404, "not_found"]);
+  }
 }, 30_000);
 
 test("refuses to run with a setting missing, and doesn't say which", async () => {

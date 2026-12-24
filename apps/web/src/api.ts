@@ -1,6 +1,6 @@
 import {
-  CompletedView, Done, ErrorView, FileView, HistoryView, RoadmapView, SwapOptionsView, ThisWeekView, type CompleteInput, type ErrorCode,
-  type StartTrackInput,
+  CompletedView, Done, ErrorView, FileView, HistoryView, PickerView, RoadmapView, SwapOptionsView, ThisWeekView, type CompleteInput, type ErrorCode,
+  type PickInput, type StartTrackInput,
 } from "@one-thing/api/contract";
 import type { z } from "zod";
 import { noteSignedOut } from "./signed-out.ts";
@@ -74,8 +74,22 @@ function upload(file: File, onProgress: (share: number) => void, signal: AbortSi
   });
 }
 
+/** The content of a stored file, or null if it can't be fetched. */
+async function content(file: string): Promise<ArrayBuffer | null> {
+  try {
+    const response = await fetch(`/api/files/${encodeURIComponent(file)}`, { headers: background });
+    return response.ok ? await response.arrayBuffer() : null;
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
+
 export const api = {
   upload,
+  content,
+  picker: () => send(PickerView, "/picker"),
+  pick: (input: PickInput) => send(FileView, "/uploads/picked", "POST", input),
   roadmap: () => send(RoadmapView, "/roadmap"),
   history: () => send(HistoryView, "/history"),
   complete: (input: CompleteInput) => send(CompletedView, "/completions", "POST", input),

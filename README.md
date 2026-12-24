@@ -2,17 +2,17 @@
 
 A personal app for making steady progress toward releasing music. Each week offers a short menu of objectives. Finish one, attach proof, and the week is won.
 
-> **Status:** build steps 1 and 2 are done. The app works on one computer, from the weekly menu to playing back what I made. Step 3 has started: a track played from Dropbox on my iPhone, the roadmap page and phone view are built, and the online version is ready to deploy but isn't online yet.
+> **Status:** build steps 1 and 2 are done. Step 3 is nearly done: the app is online, plays sounds from my iPhone's Home Screen, and takes proof from either device. Picking files from the real Dropbox still has to be tried.
 
 ![The This week screen on a Mac, with the track being finished, four objectives as colored prints and a square for each week of the year](docs/images/this-week-mac.png)
 
 ## How it works
 
 1. On Monday, the app proposes 3 to 5 objectives: time in Ableton, release setup, or something that takes 20 minutes.
-2. On the Mac, I attach proof by picking a render from Dropbox or uploading files.
+2. I attach proof by picking a render from Dropbox, uploading files or photos, or adding a link or note.
 3. One completed objective wins the week. At least two weeks a month must be won in Ableton.
 4. I name one track to finish, and its next step stays on the menu until it is released.
-5. On the iPhone, I can review objectives and play back what I made.
+5. On the iPhone, I can complete objectives and play back what I made.
 
 ## Documentation
 
@@ -28,7 +28,7 @@ A personal app for making steady progress toward releasing music. Each week offe
 | [Decisions](docs/decisions/README.md) | Why the main choices were made |
 | [Specification](SPEC.md) | Full v1 scope, build order and definition of done |
 
-## Planned stack
+## Stack
 
 React, TypeScript, Vite, Tailwind CSS and shadcn/ui, with a small API on Cloudflare Workers. Data lives in Cloudflare D1, and proof files live in Dropbox. Tests use Vitest and Playwright.
 
@@ -41,7 +41,7 @@ React, TypeScript, Vite, Tailwind CSS and shadcn/ui, with a small API on Cloudfl
 
 ## Running it
 
-The app works on one computer. Install Node 22.19 or later, then:
+The app also works on one computer, without Cloudflare or Dropbox. Install Node 22.19 or later, then:
 
 ```sh
 npm install

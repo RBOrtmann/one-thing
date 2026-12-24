@@ -1,5 +1,6 @@
 import type { ByteRange, Bytes, FileRef, ProofStorage } from "@one-thing/domain";
 import { z } from "zod";
+import { toStream } from "./streams.ts";
 
 export type DropboxSettings = {
   readonly appKey: string;
@@ -10,8 +11,6 @@ export type DropboxSettings = {
 type Options = {
   readonly fetch?: typeof fetch;
   readonly now?: () => number;
-  /** How much of a file is sent at a time, and so how much is held in memory. */
-  readonly partSize?: number;
   readonly wait?: (seconds: number) => Promise<void>;
 };
 
@@ -29,40 +28,38 @@ export class DropboxProofStorage implements ProofStorage {
   readonly #settings: DropboxSettings;
   readonly #fetch: typeof fetch;
   readonly #now: () => number;
-  readonly #partSize: number;
   readonly #wait: (seconds: number) => Promise<void>;
   #token: { readonly value: string; readonly until: number } | null = null;
 
   constructor(
     settings: DropboxSettings,
-    { fetch: send = (...input) => fetch(...input), now = Date.now, partSize = 8 * 1024 * 1024, wait = waitFor }: Options = {},
+    { fetch: send = (...input) => fetch(...input), now = Date.now, wait = waitFor }: Options = {},
   ) {
     this.#settings = settings;
     this.#fetch = send;
     this.#now = now;
-    this.#partSize = partSize;
     this.#wait = wait;
   }
 
-  /** Dropbox shows the file only after the last request, so a save that breaks off leaves nothing. */
-  async save(file: FileRef, content: Bytes): Promise<void> {
-    const commit = { path: pathOf(file), mode: "add", mute: true };
-    let cursor: { readonly session_id: string; readonly offset: number } | null = null;
-    for await (const { part, isLast } of inParts(content, this.#partSize)) {
-      if (cursor === null) {
-        if (isLast) {
-          await this.#content("files/upload", commit, part);
-          return;
-        }
-        const started = await this.#content("files/upload_session/start", {}, part);
-        cursor = { session_id: Session.parse(await started.json()).session_id, offset: part.length };
-      } else {
-        await (isLast
-          ? this.#content("files/upload_session/finish", { cursor, commit }, part)
-          : this.#content("files/upload_session/append_v2", { cursor }, part));
-        cursor = { session_id: cursor.session_id, offset: cursor.offset + part.length };
-      }
-    }
+  /**
+   * Dropbox shows the file only after the last request, so a save that breaks off leaves nothing. That request is also
+   * the one Dropbox may be too busy for when several files arrive at once, and it can be sent again.
+   */
+  async save(file: FileRef, content: Bytes, size: number): Promise<void> {
+    const started = await this.#fetch("https://content.dropboxapi.com/2/files/upload_session/start", streaming({
+      method: "POST",
+      headers: { ...contentHeaders({}), Authorization: `Bearer ${await this.#accessToken()}` },
+      body: toStream(content),
+    }));
+    if (started.status === 401) this.#token = null;
+    if (!started.ok) throw await problem(started);
+    const { session_id } = Session.parse(await started.json());
+    // Dropbox refuses this if it didn't get exactly `size` bytes.
+    const finished = await this.#send(
+      "https://content.dropboxapi.com/2/files/upload_session/finish",
+      contentHeaders({ cursor: { session_id, offset: size }, commit: { path: pathOf(file), mode: "add", mute: true } }),
+    );
+    if (!finished.ok) throw await problem(finished);
   }
 
   async read(file: FileRef, range?: ByteRange): Promise<Bytes | null> {
@@ -87,17 +84,7 @@ export class DropboxProofStorage implements ProofStorage {
     if (!answer.ok && !(await isMissing(answer))) throw await problem(answer);
   }
 
-  async #content(endpoint: string, details: object, body: Uint8Array<ArrayBuffer>): Promise<Response> {
-    const answer = await this.#send(
-      `https://content.dropboxapi.com/2/${endpoint}`,
-      { "Dropbox-API-Arg": JSON.stringify(details), "Content-Type": "application/octet-stream" },
-      body,
-    );
-    if (!answer.ok) throw await problem(answer);
-    return answer;
-  }
-
-  async #send(url: string, headers: Record<string, string>, body?: string | Uint8Array<ArrayBuffer>): Promise<Response> {
+  async #send(url: string, headers: Record<string, string>, body?: string): Promise<Response> {
     const attempt = async (): Promise<Response> =>
       this.#fetch(url, {
         method: "POST",
@@ -138,6 +125,13 @@ export class DropboxProofStorage implements ProofStorage {
 /** A FileRef has only letters, digits, dashes and underscores, so it can't point outside the folder. */
 const pathOf = (file: FileRef): string => `/proof/${file}`;
 
+const contentHeaders = (details: object): Record<string, string> => ({
+  "Dropbox-API-Arg": JSON.stringify(details), "Content-Type": "application/octet-stream",
+});
+
+/** Node needs to be told that the answer comes only after everything was sent. Cloudflare ignores it. */
+const streaming = (request: RequestInit): RequestInit & { duplex: "half" } => ({ ...request, duplex: "half" });
+
 async function isMissing(answer: Response): Promise<boolean> {
   if (answer.status !== 409) return false;
   const failure = Failure.safeParse(await answer.clone().json());
@@ -146,25 +140,4 @@ async function isMissing(answer: Response): Promise<boolean> {
 
 async function problem(answer: Response): Promise<Error> {
   return new Error(`Dropbox answered ${answer.status}: ${(await answer.text()).slice(0, 200)}`);
-}
-
-/** Splits content into parts of exactly `size` bytes, except for the last. Empty content is one empty part. */
-async function* inParts(content: Bytes, size: number): AsyncGenerator<{ part: Uint8Array<ArrayBuffer>; isLast: boolean }> {
-  let part = new Uint8Array(size);
-  let filled = 0;
-  for await (const chunk of content) {
-    let rest = chunk;
-    while (rest.length > 0) {
-      if (filled === size) {
-        yield { part, isLast: false };
-        part = new Uint8Array(size);
-        filled = 0;
-      }
-      const taken = rest.subarray(0, size - filled);
-      part.set(taken, filled);
-      filled += taken.length;
-      rest = rest.subarray(taken.length);
-    }
-  }
-  yield { part: part.slice(0, filled), isLast: true };
 }

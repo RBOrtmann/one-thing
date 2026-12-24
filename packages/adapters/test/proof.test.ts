@@ -1,9 +1,9 @@
 import { zipSync } from "fflate";
-import { createReadStream, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  completeWithProof, findFile, getHistory, getThisWeek, uploadFile, uploadLimit, type Bytes, type FileProof,
+  completeWithProof, copyPickedFile, findFile, getHistory, getThisWeek, pickedLimit, uploadFile, uploadLimit, type Bytes, type FileProof,
   type ProofDependencies, type ProofInput, type Waveform,
 } from "@one-thing/domain";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
@@ -16,7 +16,7 @@ const owner = OwnerIdText.parse("me");
 const stranger = OwnerIdText.parse("someone-else");
 const id = (text: string) => ObjectiveIdText.parse(text);
 const root = mkdtempSync(join(tmpdir(), "one-thing-proof-"));
-const fixture = (name: string): Bytes => createReadStream(join(import.meta.dirname, "fixtures", name));
+const fixture = (name: string): Uint8Array => readFileSync(join(import.meta.dirname, "fixtures", name));
 let clock: FakeClock;
 let deps: ProofDependencies;
 let folder: string;
@@ -36,13 +36,21 @@ afterAll(() => {
   rmSync(root, { recursive: true });
 });
 
-const upload = (name = "sketch.mp3", content: Bytes = bytes("ID3 and then", " some sound")) =>
-  uploadFile(deps, owner, { name, content });
+const upload = (name = "sketch.mp3", content: string | Uint8Array = "ID3 and then some sound") => {
+  const whole = Buffer.from(content);
+  return uploadFile(deps, owner, { name, size: whole.length, content: inPieces(whole) });
+};
 const asProof = (each: FileProof, waveform: Waveform | null = null): ProofInput => ({ type: "upload", file: each.file, waveform });
 const complete = (objective: string, proofs: readonly ProofInput[], note = "") =>
   completeWithProof(deps, owner, { objectiveId: id(objective), proofs, note });
-const content = async function* (whole: Uint8Array): Bytes {
-  yield await Promise.resolve(whole);
+const inPieces = async function* (whole: Uint8Array): AsyncGenerator<Uint8Array> {
+  for (let at = 0; at < whole.length; at += 8) yield await Promise.resolve(whole.subarray(at, at + 8));
+};
+/** A sound of this many bytes. */
+const sized = async function* (size: number): AsyncGenerator<Uint8Array> {
+  const chunk = Buffer.alloc(1_000_000, "x");
+  yield* bytes("ID3");
+  for (let left = size - 3; left > 0; left -= chunk.length) yield await Promise.resolve(chunk.subarray(0, left));
 };
 /** Makes something else get saved in between, the next `times` times that anything is saved. */
 const interrupt = (times: number) => {
@@ -81,40 +89,40 @@ describe("uploading", () => {
     });
   });
 
-  test("recognizes a file that arrives one byte at a time", async () => {
-    expect((await upload("a.wav", bytes(...Array.from("RIFF1234WAVEfmt ")))).ok).toBe(true);
-    expect((await upload("a.mp3", bytes("I", "D", "3"))).ok).toBe(true);
-  });
-
-  test.each<[string, string, () => Bytes, string]>([
-    ["an unknown type", "song.als", () => bytes("anything at all"), "file_type_not_accepted"],
-    ["content that doesn't match its name", "song.mp3", () => bytes("<html>not a song</html>"), "file_type_not_accepted"],
-    ["an empty file", "song.mp3", () => bytes(), "file_empty"],
-    ["a damaged ZIP", "racks.zip", () => bytes("PK\u0003\u0004 but nothing else"), "archive_unreadable"],
-    ["a ZIP with nothing in it", "racks.zip", () => content(zipSync({ "Racks/": new Uint8Array() })), "file_empty"],
-    ["a missing name", "  ", () => bytes("ID3"), "file_name_invalid"],
+  test.each<[string, string, string | Uint8Array, string]>([
+    ["an unknown type", "song.als", "anything at all", "file_type_not_accepted"],
+    ["content that doesn't match its name", "song.mp3", "<html>not a song</html>", "file_type_not_accepted"],
+    ["an empty file", "song.mp3", "", "file_empty"],
+    ["a damaged ZIP", "racks.zip", "PK\u0003\u0004 but nothing else", "archive_unreadable"],
+    ["a ZIP with nothing in it", "racks.zip", zipSync({ "Racks/": new Uint8Array() }), "file_empty"],
+    ["a missing name", "  ", "ID3", "file_name_invalid"],
   ])("refuses %s and keeps nothing", async (_name, name, content, code) => {
-    expect(await upload(name, content())).toEqual(failure(code));
+    expect(await upload(name, content)).toEqual(failure(code));
     expect(readdirSync(folder)).toEqual([]);
     expect((await deps.repository.read(owner)).uploads).toEqual([]);
   });
 
-  test("accepts exactly the limit, and stops reading as soon as a file is over it", async () => {
-    const chunk = Buffer.alloc(1_000_000, "x");
-    let sent = 0;
-    const sized = async function* (size: number) {
-      yield* bytes("ID3 and more bytes");
-      for (sent = 18; sent < size; ) {
-        const next = chunk.subarray(0, size - sent);
-        sent += next.length;
-        yield await Promise.resolve(next);
-      }
-    };
-    expect(must(await upload("limit.mp3", sized(uploadLimit))).size).toBe(uploadLimit);
-    expect(await upload("over.mp3", sized(uploadLimit + 1))).toEqual(failure("file_too_large"));
-    expect(await upload("huge.mp3", sized(uploadLimit * 100))).toEqual(failure("file_too_large"));
-    expect(sent).toBeLessThan(uploadLimit + 3_000_000);
+  test("accepts exactly the limit, and refuses a larger file before reading it", async () => {
+    const send = (size: number, content: Bytes) => uploadFile(deps, owner, { name: "limit.mp3", size, content });
+    expect(must(await send(uploadLimit, sized(uploadLimit))).size).toBe(uploadLimit);
+    const unread = sized(uploadLimit + 1);
+    expect(await send(uploadLimit + 1, unread)).toEqual(failure("file_too_large"));
+    expect((await unread.next()).done).toBe(false);
     expect(readdirSync(folder)).toHaveLength(1);
+  });
+
+  test("keeps nothing if the storage fails while the file is checked", async () => {
+    const { storage } = deps;
+    deps = {
+      ...deps,
+      storage: {
+        save: (...input) => storage.save(...input),
+        read: () => Promise.reject(new Error("busy")),
+        remove: (file) => storage.remove(file),
+      },
+    };
+    await expect(upload()).rejects.toThrow("busy");
+    expect(readdirSync(folder)).toEqual([]);
   });
 
   test("handles several at once", async () => {
@@ -131,6 +139,24 @@ describe("uploading", () => {
     expect(await upload("unlucky.mp3")).toEqual(failure("changed_elsewhere"));
     expect(readdirSync(folder)).toHaveLength(1);
     expect((await deps.repository.read(owner)).uploads).toHaveLength(1);
+  });
+});
+
+describe("copying a picked file", () => {
+  const copy = (name: string, picked: { size: number; content: Bytes } | null) =>
+    copyPickedFile({ ...deps, pickedFiles: { open: () => Promise.resolve(picked) } }, owner, { name, link: "https://example.com" });
+
+  test("keeps a copy that can be larger than an upload", async () => {
+    const proof = must(await copy("master.mp3", { size: pickedLimit, content: sized(pickedLimit) }));
+    expect(proof).toMatchObject({ type: "audio", originalName: "master.mp3", size: pickedLimit });
+    expect(await findFile(deps, owner, proof.file)).toEqual(proof);
+  });
+
+  test("refuses one that is too large, has expired or isn't what its name says, and keeps nothing", async () => {
+    expect(await copy("a.mp3", { size: pickedLimit + 1, content: sized(3) })).toEqual(failure("picked_file_too_large"));
+    expect(await copy("a.mp3", null)).toEqual(failure("picked_link_expired"));
+    expect(await copy("a.wav", { size: 3, content: sized(3) })).toEqual(failure("file_type_not_accepted"));
+    expect(readdirSync(folder)).toEqual([]);
   });
 });
 

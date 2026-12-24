@@ -44,7 +44,7 @@ const find = async (title: string) => {
   return found;
 };
 const finishSound = async (title: string) => {
-  const file = must(await uploadFile(deps, owner, { name: "a.mp3", content: bytes("ID3 and then", " some sound") }));
+  const file = must(await uploadFile(deps, owner, { name: "a.mp3", size: 3, content: bytes("ID3") }));
   const { objective } = await find(title);
   return must(await completeWithProof(deps, owner, {
     objectiveId: objective.id, note: "", proofs: [{ type: "upload", file: file.file, waveform: null }],

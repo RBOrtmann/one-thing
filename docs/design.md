@@ -13,6 +13,7 @@ The app should feel like a set of cut-paper prints pinned to warm paper: bold, h
 - Under them, one more shape shows whether this month has its SoundCloud post, and a line links to the last release.
 - The strip above the prints names the track being finished. A shape for each step turns orange once it is behind me. Without a track, it asks which one I'm finishing.
 - The year is a sheet of paper squares, one per week. An orange square is a week won, and this week has an outline.
+- A completed objective's print fades to `off`, so what is left to do stands out. An orange frame, a seal with a check, and the word "Completed" show that it is done, not unavailable. It can still be opened.
 - In an Ableton-only week, a line above the menu explains why. A month that will end short says so under the counter.
 - In a narrow window the prints form one column.
 
@@ -27,7 +28,7 @@ Clicking a print opens the objective. Its color spreads from the click until it 
 
 Completing an objective that wins the week floods the window with orange, starting from the button. The orange then shrinks into this week's square:
 
-![This week screen after winning: the heading says This week is won, one Ableton shape is orange, and the year is above the prints with this week's square filled in](images/won-mac.png)
+![This week screen after winning: the heading says This week is won, one Ableton shape is orange, the year is above the prints with this week's square filled in, and the completed print is faded, with an orange frame and a seal with a check](images/won-mac.png)
 
 Changing the track opens a dialog. It lists the ones set aside, then asks for a name, the next step and whether it is an original:
 
@@ -74,8 +75,8 @@ flowchart LR
 | `paper` | `#ebe0cc` | Page background, dialogs and fields |
 | `ink` | `#17140f` | Text, outlines, main buttons and the player |
 | `muted` | `#5c5344` | Secondary text on `paper` |
-| `off` | `#d3c4a5` | Weeks and Ableton shapes not won |
-| `flame` | `#f0481e` | Weeks won, playback position, current page |
+| `off` | `#d3c4a5` | Weeks and Ableton shapes not won, and completed prints |
+| `flame` | `#f0481e` | Weeks won, completed objectives, playback position, current page |
 | `ember` | `#d63a0f` | The orange word in a large heading, where `flame` is too light to read |
 | `teal`, `marigold`, `pink`, `olive` | `#3f8fa3`, `#e9a820`, `#ef9bb5`, `#8c9636` | The prints |
 
@@ -92,7 +93,7 @@ The drawings are made by [`draw-prints.ts`](../scripts/draw-prints.ts). Change t
 | When | What moves |
 | --- | --- |
 | The week opens | The prints are dealt in from the right |
-| The mouse is over a print | It tilts toward the pointer |
+| The mouse is over a print | It tilts toward the pointer. It follows on a spring that never overshoots, and glides back when the mouse leaves |
 | Scrolling in a narrow window | Prints curve away at the top and bottom, in browsers with scroll-driven animations |
 | An objective opens or closes | A circle of its color grows from the click, or shrinks back |
 | A week is won | The orange flood. This is the biggest one, and only a win gets it |

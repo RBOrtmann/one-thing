@@ -35,6 +35,9 @@ test("completes an objective with an uploaded sound, and lights the week", async
   await expect(page.getByRole("heading", { level: 1, name: "This week is won." })).toBeFocused();
   await expect(page.getByText("Week 1, this week, won")).toBeAttached();
   await expect(card(page, "Start a new 8-bar idea")).toContainText("Completed");
+  // The drawing, and the seal that only a completed print gets.
+  await expect(card(page, "Start a new 8-bar idea").locator(".print svg")).toHaveCount(2);
+  await expect(page.locator(".print svg")).toHaveCount(5);
   await expect(page.getByRole("main").getByText("1 of 2 Ableton weeks in January")).toBeVisible();
 });
 

@@ -1,5 +1,5 @@
 import type { SpinnersView } from "@one-thing/api/contract";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Answer } from "../api.ts";
 import { LoadFailed } from "./load-failed.tsx";
 import { Spinner } from "./spinner.tsx";
@@ -7,26 +7,36 @@ import { Spinner } from "./spinner.tsx";
 /** Two spinners that choose for me when I have no idea what to make. */
 export function SpinPage() {
   const [answer, setAnswer] = useState<Answer<SpinnersView> | null>(null);
+  const latest = useRef(0);
   const load = useCallback(async () => {
-    setAnswer(await api.spinners());
+    latest.current += 1;
+    const request = latest.current;
+    const next = await api.spinners();
+    // Answers can arrive out of order.
+    if (request === latest.current) setAnswer(next);
+    return next;
   }, []);
   useEffect(() => {
     void load();
     // A page left open overnight has new spins in the morning. If that can't be checked, what is shown stays.
     const refresh = async () => {
-      if (document.visibilityState !== "visible") return;
+      const request = latest.current;
       const next = await api.spinners();
-      if (next.ok) setAnswer(next);
+      if (next.ok && request === latest.current) setAnswer(next);
     };
-    const onVisible = () => void refresh();
-    document.addEventListener("visibilitychange", onVisible);
+    const onReturn = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("focus", onReturn);
     return () => {
-      document.removeEventListener("visibilitychange", onVisible);
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("focus", onReturn);
     };
   }, [load]);
 
   if (answer === null) return null;
-  if (!answer.ok) return <LoadFailed error={answer.error} retry={load} />;
+  if (!answer.ok) return <LoadFailed error={answer.error} retry={() => load().then(() => undefined)} />;
   return (
     <main className="mt-5">
       <h1 className="headline text-[clamp(50px,7.4vw,96px)]">

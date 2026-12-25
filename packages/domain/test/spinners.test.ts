@@ -33,7 +33,9 @@ beforeEach(() => {
   picks = [];
 });
 
-const edit = (type: SpinnerType, ideas: readonly string[], twists: readonly string[]) => editSpinner(deps, owner, type, { ideas, twists });
+const edit = async (type: SpinnerType, ideas: readonly string[], twists: readonly string[]) =>
+  editSpinner(deps, owner, type, { ideas, twists }, (await look(type)).lists);
+const saved = (type: SpinnerType) => records.spinners.find((each) => each.type === type)?.lists;
 const look = async (type: SpinnerType) => {
   const found = (await getSpinners(deps, owner)).find((each) => each.type === type);
   if (found === undefined) throw new Error("No spinner");
@@ -69,6 +71,13 @@ describe("spinning", () => {
     expect(await look("loop")).toMatchObject({ spin: second, left: 0 });
   });
 
+  test("a second spin doesn't repeat the first after only its capitals changed", async () => {
+    must(await edit("loop", ["Trap", "House"], ["Mono", "No hi-hats"]));
+    expect(must(await spin(deps, owner, "loop"))).toMatchObject({ idea: "Trap", twist: "Mono" });
+    must(await edit("loop", ["trap", "House"], ["mono", "No hi-hats"]));
+    expect(must(await spin(deps, owner, "loop"))).toMatchObject({ idea: "House", twist: "No hi-hats" });
+  });
+
   test("the two spinners don't use up each other's spins", async () => {
     await spin(deps, owner, "loop");
     await spin(deps, owner, "loop");
@@ -100,13 +109,13 @@ describe("spinning", () => {
 describe("the lists", () => {
   test("start with the app's own, for as long as I haven't changed them", async () => {
     await spin(deps, owner, "loop");
-    expect((await look("loop")).lists).toBe(starterLists.loop);
+    expect((await look("loop")).lists.twists).toEqual(starterLists.loop.twists);
     expect(records.spinners[0]?.lists).toBeNull();
   });
 
   test("are tidied: spaces, blank lines and repeats go", async () => {
     must(await edit("loop", ["  Deep   house , 120 - 124 ", "", "deep house, 100", "Trap,140", "Rap"], ["No hats", "no hats", "Mono"]));
-    expect((await look("loop")).lists).toEqual({
+    expect(saved("loop")).toEqual({
       ideas: [
         { name: "Deep house", tempo: { slowest: 120, fastest: 124 } },
         { name: "Trap", tempo: { slowest: 140, fastest: 140 } },
@@ -118,7 +127,7 @@ describe("the lists", () => {
 
   test("only read a tempo after a comma, so names can hold numbers", async () => {
     must(await edit("sound", ["Pad from a Juno 106", "Sub, like an 808", "Chord, short", "Kick – 90–95", "Bell, 90–95 bpm"], ["a", "b"]));
-    expect((await look("sound")).lists.ideas.map((each) => [each.name, each.tempo?.fastest ?? null])).toEqual([
+    expect(saved("sound")?.ideas.map((each) => [each.name, each.tempo?.fastest ?? null])).toEqual([
       ["Pad from a Juno 106", null], ["Sub, like an 808", null], ["Chord, short", null], ["Kick – 90–95", null], ["Bell", 95],
     ]);
   });
@@ -136,11 +145,27 @@ describe("the lists", () => {
     expect(records.spinners).toEqual([]);
   });
 
+  test("refuse an entry that would be too long once it is shown again", async () => {
+    expect(await edit("loop", [`${"x".repeat(entryLimit - 4)},140`, "House"], ["a", "b"])).toEqual({ ok: false, error: { code: "entry_too_long" } });
+    must(await edit("loop", [`${"x".repeat(entryLimit - 5)},140`, "House"], ["a", "b"]));
+    must(await edit("loop", [...(await look("loop")).lists.ideas, "Trap"], ["a", "b"]));
+  });
+
+  test("aren't replaced if they changed elsewhere in the meantime, but saving the same twice is fine", async () => {
+    const before = (await look("loop")).lists;
+    const mine = { ideas: ["Trap", "House"], twists: ["a", "b"] };
+    must(await editSpinner(deps, owner, "loop", mine, before));
+    must(await editSpinner(deps, owner, "loop", mine, before));
+    expect(await editSpinner(deps, owner, "loop", { ...mine, twists: ["c", "d"] }, before)).toEqual({ ok: false, error: { code: "changed_elsewhere" } });
+    expect((await look("loop")).lists).toEqual(mine);
+  });
+
   test.each(["loop", "sound"] as const)("the app's own for %s pass the same checks", async (type) => {
     const { ideas, twists } = starterLists[type];
     const lines = ideas.map(({ name, tempo }) => (tempo === null ? name : `${name}, ${tempo.slowest}-${tempo.fastest}`));
-    must(await edit(type, lines, twists));
-    expect((await look(type)).lists).toEqual(starterLists[type]);
+    expect((await look(type)).lists).toEqual({ ideas: lines, twists });
+    must(await edit(type, [...lines, "One more"], twists));
+    expect(saved(type)).toEqual({ ideas: [...ideas, { name: "One more", tempo: null }], twists });
     expect(ideas.every((each) => (each.tempo === null) === (type === "sound"))).toBe(true);
   });
 });

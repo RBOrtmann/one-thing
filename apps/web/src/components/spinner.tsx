@@ -1,6 +1,6 @@
-import type { SpinnerType, SpinnerView } from "@one-thing/api/contract";
+import type { SpinnersView, SpinnerType, SpinnerView } from "@one-thing/api/contract";
 import { useEffect, useRef, useState } from "react";
-import { api } from "../api.ts";
+import { api, type Answer } from "../api.ts";
 import { ended, prefersStill } from "../motion.ts";
 import type { Ground } from "../prints.ts";
 import { errorText, fullDayName } from "../words.ts";
@@ -8,7 +8,7 @@ import { Button } from "./button.tsx";
 import { Drawing, groundLook } from "./drawing.tsx";
 import { SpinnerDialog } from "./spinner-dialog.tsx";
 
-type Props = { readonly spinner: SpinnerView; readonly reload: () => Promise<void> };
+type Props = { readonly spinner: SpinnerView; readonly reload: () => Promise<Answer<SpinnersView>> };
 
 const looks: Readonly<Record<SpinnerType, { readonly name: string; readonly about: string; readonly ground: Ground }>> = {
   loop: { name: "Loop", about: "A genre, a tempo and a twist, for 8 bars.", ground: "marigold" },
@@ -20,21 +20,25 @@ const slice = 360 / 12;
 
 /** One wheel, what it landed on, and the lists it picks from. */
 export function Spinner({ spinner, reload }: Props) {
-  const { type, ideas, spin, today, left } = spinner;
+  const { type, spin, today } = spinner;
   const { name, about, ground } = looks[type];
   const wheel = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const result = useRef<HTMLDivElement>(null);
   const angle = useRef(0);
-  /** The name that is passing by while the wheel turns. */
-  const [passing, setPassing] = useState<string | null>(null);
+  /** The spinner as it was when the wheel started, so nothing gives away the result before it stops. */
+  const [turning, setTurning] = useState<SpinnerView | null>(null);
+  /** The name that is passing by. */
+  const [passing, setPassing] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const isTurning = passing !== null;
+  const isTurning = turning !== null;
+  const { left } = turning ?? spinner;
 
   // The names go by fast at first, then slower, like the wheel.
   useEffect(() => {
-    if (!isTurning || prefersStill()) return;
+    if (turning === null || prefersStill()) return;
+    const { ideas } = turning;
     const started = performance.now();
     let timer = 0;
     const next = () => {
@@ -45,7 +49,7 @@ export function Spinner({ spinner, reload }: Props) {
     return () => {
       window.clearTimeout(timer);
     };
-  }, [isTurning, ideas]);
+  }, [turning]);
 
   const turn = async () => {
     if (wheel.current === null || prefersStill()) return;
@@ -59,16 +63,19 @@ export function Spinner({ spinner, reload }: Props) {
   };
   const ask = async () => {
     const answer = await api.spin(type);
-    // A refusal can mean that it was spun in another window, so what is shown is out of date.
-    if (answer.ok || answer.error === "no_spins_left") await reload();
-    return answer;
+    // Also after a failure. It may have been spun in another window, or been saved without its answer reaching me.
+    const fresh = await reload();
+    if (answer.ok || answer.error === "no_spins_left") return answer;
+    const isSaved = fresh.ok && fresh.value.spinners.some((each) => each.type === type && each.left < left);
+    return isSaved ? { ok: true as const } : answer;
   };
   const start = async () => {
     if (isTurning) return;
     setProblem(null);
     setPassing("");
+    setTurning(spinner);
     const [answer] = await Promise.all([ask(), turn()]);
-    setPassing(null);
+    setTurning(null);
     if (!answer.ok) setProblem(errorText(answer.error));
     // The button says something else now, or is gone. The result takes the focus, unless I moved on.
     else if (document.activeElement === button.current || document.activeElement === document.body) {

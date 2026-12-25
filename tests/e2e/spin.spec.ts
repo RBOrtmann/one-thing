@@ -70,6 +70,62 @@ test("shows the spin from another window when there are none left", async ({ pag
   await expect(loop(page)).toContainText("That’s the one.");
 });
 
+test("offers new spins when I come back the next day, without a reload", async ({ page, request }) => {
+  for (let count = 0; count < 2; count += 1) await request.post("/api/spins", { data: { type: "loop" } });
+  await page.goto("/spin");
+  await expect(loop(page)).toContainText("That’s the one.");
+  await request.post("/test/clock?now=2027-01-06T15:00:00Z");
+  await page.evaluate("window.dispatchEvent(new Event('focus'))");
+  await expect(loop(page).getByRole("button", { name: "Spin for a loop" })).toBeVisible();
+});
+
+test("shows a spin whose answer got lost, instead of using up the next one", async ({ page }) => {
+  await page.goto("/spin");
+  await page.route("**/api/spins", async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  await loop(page).getByRole("button", { name: "Spin for a loop" }).click();
+  await expect(loop(page).getByRole("button", { name: "Spin again for a loop" })).toBeVisible();
+  await expect(loop(page).getByText(/BPM$/)).toBeVisible();
+  await expect(loop(page).getByRole("alert")).toHaveCount(0);
+});
+
+test("a slow check from before a spin doesn't take its result away", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/spin");
+  let release = (): void => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/spinners", async (route) => {
+    const response = await route.fetch();
+    await held;
+    await route.fulfill({ response });
+  }, { times: 1 });
+  const old = page.waitForRequest("**/api/spinners");
+  await page.evaluate("window.dispatchEvent(new Event('focus'))");
+  const request = await old;
+  await loop(page).getByRole("button", { name: "Spin for a loop" }).click();
+  await expect(loop(page).getByText(/BPM$/)).toBeVisible();
+  release();
+  await (await request.response())?.finished();
+  await expect(loop(page).getByText(/BPM$/)).toBeVisible();
+  await expect(loop(page).getByRole("button", { name: "Spin again for a loop" })).toBeVisible();
+});
+
+test("doesn't overwrite lists that were changed on another device", async ({ page, context }) => {
+  await page.goto("/spin");
+  await loop(page).getByRole("button", { name: "Edit the loop lists" }).click();
+  const other = await context.newPage();
+  await other.goto("/spin");
+  await shortLists(other);
+  const dialog = page.getByRole("dialog", { name: "Edit loop lists" });
+  await dialog.getByRole("textbox", { name: "Twists" }).fill("a\nb");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("Something changed in another window");
+});
+
 test.describe("on an iPhone", () => {
   test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
 

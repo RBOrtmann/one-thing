@@ -198,7 +198,9 @@ export type SpinnerView = z.infer<typeof SpinnerView>;
 export const SpinnersView = z.object({ spinners: z.array(SpinnerView) });
 export type SpinnersView = z.infer<typeof SpinnersView>;
 export const SpinInput = z.object({ type: SpinnerType });
-export const SpinnerListsInput = z.object({ ideas: z.array(z.string()), twists: z.array(z.string()) });
+const ListText = z.object({ ideas: z.array(z.string()), twists: z.array(z.string()) });
+/** Both lists, and what they were when I started editing. */
+export const SpinnerListsInput = ListText.extend({ before: ListText });
 export type SpinnerListsInput = z.infer<typeof SpinnerListsInput>;
 
 export const ErrorCode = z.enum([

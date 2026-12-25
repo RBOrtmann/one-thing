@@ -171,7 +171,7 @@ export function createApi(deps: ApiDependencies, identity: Identity, picker: Pic
     const type = SpinnerType.safeParse(context.req.param("type"));
     const input = SpinnerListsInput.safeParse(await body(context));
     if (!type.success || !input.success) return refuse(context, "invalid_request");
-    const result = await editSpinner(deps, context.get("owner"), type.data, input.data);
+    const result = await editSpinner(deps, context.get("owner"), type.data, input.data, input.data.before);
     return result.ok ? context.json({ done: true }) : refuse(context, result.error.code);
   });
 
@@ -376,10 +376,7 @@ function spinnersView(spinners: readonly SpinnerOverview[]): SpinnersView {
   return {
     spinners: spinners.map(({ type, lists, spin: last, today, left }) => ({
       type,
-      ideas: lists.ideas.map(({ name, tempo }) => {
-        if (tempo === null) return name;
-        return `${name}, ${tempo.slowest === tempo.fastest ? tempo.slowest : `${tempo.slowest}-${tempo.fastest}`}`;
-      }),
+      ideas: [...lists.ideas],
       twists: [...lists.twists],
       spin: last === null ? null : { day: last.day, idea: last.idea, tempo: last.tempo, twist: last.twist },
       today,

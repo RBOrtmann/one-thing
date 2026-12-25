@@ -34,9 +34,12 @@ export type Spinner = {
   readonly spin: Spin | null;
 };
 
+/** Lists as lines of text, which is how they are edited. */
+export type ListText = { readonly ideas: readonly string[]; readonly twists: readonly string[] };
+
 export type SpinnerOverview = {
   readonly type: SpinnerType;
-  readonly lists: SpinnerLists;
+  readonly lists: ListText;
   readonly spin: Spin | null;
   /** The day it is, to tell whether the latest spin is from today. */
   readonly today: LocalDate;
@@ -50,7 +53,7 @@ export type ListError = {
   readonly code: "entry_too_long" | "invalid_tempo" | "list_too_long" | "list_too_short";
 };
 
-/** Longest entry, in characters. */
+/** Longest entry, in characters, with its tempo. */
 export const entryLimit = 80;
 export const listLimit = 200;
 /** With fewer, a second spin could only repeat the first. */
@@ -62,7 +65,7 @@ export async function getSpinners(deps: Dependencies, owner: OwnerId): Promise<r
   const today = localDateAt(deps.clock.now(), deps.timeZone);
   return spinnerTypes.map((type) => {
     const { lists, spin: last } = spinnerOf(spinners, owner, type);
-    return { type, lists: lists ?? starterLists[type], spin: last, today, left: spinsLeft(last, today) };
+    return { type, lists: textOf(lists ?? starterLists[type]), spin: last, today, left: spinsLeft(last, today) };
   });
 }
 
@@ -77,33 +80,57 @@ export function spin(
     const today = localDateAt(deps.clock.now(), deps.timeZone);
     if (spinsLeft(spinner.spin, today) === 0) return fail({ code: "no_spins_left" });
     const { ideas, twists } = spinner.lists ?? starterLists[type];
-    const idea = pick(deps.random, ideas, (each) => each.name === spinner.spin?.idea);
+    const idea = pick(deps.random, ideas, (each) => keyOf(each.name) === keyOf(spinner.spin?.idea ?? ""));
     const value: Spin = {
       day: today,
       idea: idea.name,
       tempo: idea.tempo === null ? null : idea.tempo.slowest + deps.random.below(idea.tempo.fastest - idea.tempo.slowest + 1),
-      twist: pick(deps.random, twists, (each) => each === spinner.spin?.twist),
+      twist: pick(deps.random, twists, (each) => keyOf(each) === keyOf(spinner.spin?.twist ?? "")),
       isRespin: spinner.spin?.day === today,
     };
     return ok({ value, changes: { spinners: [{ ...spinner, spin: value }] } });
   });
 }
 
-/** Replaces both lists of a spinner. Each entry is a line of text, and a tempo can follow an idea after a comma. */
+/**
+ * Replaces both lists of a spinner. Each entry is a line of text, and a tempo can follow an idea after a comma.
+ * `before` is what was there when I started, so changes made elsewhere in the meantime aren't lost.
+ */
 export async function editSpinner(
   deps: Dependencies,
   owner: OwnerId,
   type: SpinnerType,
-  input: { readonly ideas: readonly string[]; readonly twists: readonly string[] },
+  input: ListText,
+  before: ListText,
 ): Promise<Result<null, ListError | Changed>> {
-  const ideas = readList(input.ideas, readIdea, (each) => each.name);
+  const ideas = readList(input.ideas, readIdea, (each) => each.name, lineOf);
   if (!ideas.ok) return ideas;
-  const twists = readList(input.twists, ok, (each) => each);
+  const twists = readList(input.twists, ok, (each) => each, (each) => each);
   if (!twists.ok) return twists;
   const lists: SpinnerLists = { ideas: ideas.value, twists: twists.value };
-  return update<null, Changed>(deps, owner, ({ spinners }) =>
-    ok({ value: null, changes: { spinners: [{ ...spinnerOf(spinners, owner, type), lists }] } }),
-  );
+  return update<null, Changed>(deps, owner, ({ spinners }) => {
+    const spinner = spinnerOf(spinners, owner, type);
+    const current = textOf(spinner.lists ?? starterLists[type]);
+    // Saving twice comes to the same, also when the answer to the first time got lost.
+    if (isSame(current, textOf(lists))) return ok({ value: null, changes: null });
+    if (!isSame(current, before)) return fail({ code: "changed_elsewhere" });
+    return ok({ value: null, changes: { spinners: [{ ...spinner, lists }] } });
+  });
+}
+
+/** Capitals don't make an entry a different one. */
+const keyOf = (name: string): string => name.toLowerCase();
+
+function lineOf({ name, tempo }: Idea): string {
+  if (tempo === null) return name;
+  return `${name}, ${tempo.slowest === tempo.fastest ? tempo.slowest : `${tempo.slowest}-${tempo.fastest}`}`;
+}
+
+const textOf = ({ ideas, twists }: SpinnerLists): ListText => ({ ideas: ideas.map(lineOf), twists });
+
+function isSame(one: ListText, other: ListText): boolean {
+  const matches = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((line, index) => line === b[index]);
+  return matches(one.ideas, other.ideas) && matches(one.twists, other.twists);
 }
 
 const spinnerOf = (spinners: readonly Spinner[], owner: OwnerId, type: SpinnerType): Spinner =>
@@ -126,15 +153,17 @@ function readList<T>(
   lines: readonly string[],
   read: (line: string) => Result<T, ListError>,
   nameOf: (entry: T) => string,
+  /** The line it is shown as later, which has to fit too. */
+  textFor: (entry: T) => string,
 ): Result<NonEmpty<T>, ListError> {
   const entries = new Map<string, T>();
   for (const line of lines) {
     const text = line.trim().replaceAll(/\s+/g, " ");
     if (text === "") continue;
-    if (text.length > entryLimit) return fail({ code: "entry_too_long" });
     const entry = read(text);
     if (!entry.ok) return entry;
-    const key = nameOf(entry.value).toLowerCase();
+    if (textFor(entry.value).length > entryLimit) return fail({ code: "entry_too_long" });
+    const key = keyOf(nameOf(entry.value));
     if (!entries.has(key)) entries.set(key, entry.value);
   }
   const list = [...entries.values()];

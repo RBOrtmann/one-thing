@@ -197,7 +197,8 @@ The Spin page chooses something to make when I have no idea where to start.
 - The first spin of a day doesn't repeat the last one either. An earlier day's result stays on the page, with its date, until I spin again. Older ones aren't kept.
 - Both devices show the same result, because it is saved.
 - **Edit lists** changes the genres, sounds, twists and limits as plain text, one per line. A comma and a tempo can end a line, as in `UK garage, 130-134` or `House, 124`. A genre without one comes up without a tempo.
-- Blank lines and repeats are left out. Each list needs at least 2 lines and can have 200, of up to 80 characters each. A tempo has to be between 40 and 300.
+- If the lists changed on another device while I was editing, saving is refused, so neither change is lost without a word.
+- Blank lines and repeats are left out, whatever their capitals. Each list needs at least 2 lines and can have 200, of up to 80 characters each, tempo included. A tempo has to be between 40 and 300.
 - Until I edit a spinner's lists, it uses [the app's own](../packages/domain/src/starter-spinners.ts). They lean toward where rap, pop and electronic music meet. The tempos are common ones, not rules.
 - A spin isn't an objective and wins nothing by itself. What comes of it can be proof for an Ableton objective.
 

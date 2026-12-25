@@ -5,7 +5,7 @@ import { errorText } from "../words.ts";
 import { Button } from "./button.tsx";
 import { Dialog } from "./dialog.tsx";
 
-type Props = { readonly spinner: SpinnerView; readonly onClose: () => void; readonly reload: () => Promise<void> };
+type Props = { readonly spinner: SpinnerView; readonly onClose: () => void; readonly reload: () => Promise<unknown> };
 
 const words: Readonly<Record<SpinnerType, { readonly title: string; readonly about: string; readonly ideas: string; readonly twists: string }>> = {
   loop: {
@@ -21,13 +21,15 @@ const words: Readonly<Record<SpinnerType, { readonly title: string; readonly abo
 export function SpinnerDialog({ spinner, onClose, reload }: Props) {
   const field = useId();
   const { title, about, ...labels } = words[spinner.type];
+  /** What I started from, even if the page behind this gets newer lists. */
+  const [before] = useState({ ideas: spinner.ideas, twists: spinner.twists });
   const [lists, setLists] = useState({ ideas: spinner.ideas.join("\n"), twists: spinner.twists.join("\n") });
   const [problem, setProblem] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const save = async () => {
     setIsSaving(true);
-    const answer = await api.editSpinner(spinner.type, { ideas: lists.ideas.split("\n"), twists: lists.twists.split("\n") });
+    const answer = await api.editSpinner(spinner.type, { ideas: lists.ideas.split("\n"), twists: lists.twists.split("\n"), before });
     if (answer.ok) {
       await reload();
       onClose();

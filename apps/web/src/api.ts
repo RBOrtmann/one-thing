@@ -1,6 +1,6 @@
 import {
   CompletedView, Done, ErrorView, FileView, HistoryView, PickerView, RoadmapView, SwapOptionsView, ThisWeekView, type CompleteInput, type ErrorCode,
-  type PickInput, type StartTrackInput,
+  type ObjectiveInput, type OrderInput, type PickInput, type StartTrackInput,
 } from "@one-thing/api/contract";
 import type { z } from "zod";
 import { noteSignedOut } from "./signed-out.ts";
@@ -98,6 +98,10 @@ export const api = {
   swapOptions: (id: string) => send(SwapOptionsView, `/menu/${encodeURIComponent(id)}/options`),
   swap: (replaced: string, replacement: string) => send(Done, "/menu/swap", "POST", { replaced, replacement }),
   rename: (id: string, title: string) => send(Done, `/objectives/${encodeURIComponent(id)}`, "PATCH", { title }),
+  addObjective: (input: ObjectiveInput) => send(Done, "/objectives", "POST", input),
+  editObjective: (id: string, input: ObjectiveInput) => send(Done, `/objectives/${encodeURIComponent(id)}`, "PUT", input),
+  setRemoved: (id: string, removed: boolean) => send(Done, `/objectives/${encodeURIComponent(id)}/removed`, "PUT", { removed }),
+  reorder: (input: OrderInput) => send(Done, "/roadmap/order", "PUT", input),
   startTrack: (input: StartTrackInput) => send(Done, "/tracks", "POST", input),
   chooseTrack: (id: string | null) => send(Done, "/tracks/current", "PUT", { id }),
   renameTrack: (id: string, title: string) => send(Done, `/tracks/${encodeURIComponent(id)}`, "PATCH", { title }),

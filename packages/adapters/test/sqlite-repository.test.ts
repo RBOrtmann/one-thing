@@ -36,6 +36,7 @@ function makeOld(path: string): void {
     DROP TABLE tracks;
     ALTER TABLE objectives DROP COLUMN track_id;
     ALTER TABLE objectives DROP COLUMN track_step;
+    ALTER TABLE objectives DROP COLUMN removed;
     UPDATE milestones SET position = 1 WHERE id = 'become-releasable';
     UPDATE milestones SET position = 2 WHERE id = 'publish-on-soundcloud';
     UPDATE objectives SET position = position - 2 WHERE id IN (${setup});

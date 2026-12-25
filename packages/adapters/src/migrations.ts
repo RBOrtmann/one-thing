@@ -75,4 +75,8 @@ export const migrations: readonly string[] = [
   END
     WHERE id IN ('short-original', 'publish-short-original', 'artist-name', 'soundcloud-profile', 'artist-email', 'check-spotify-names', 'search-name', 'claim-handles', 'compare-distributors', 'create-distributor-account', 'save-covers', 'pick-colors', 'text-logo', 'texture-photos', 'make-profile-images', 'shortlist-designers', 'refresh-soundcloud');
   `,
+  // An objective taken off the roadmap is kept, so it can be put back and history can still point to it.
+  `
+  ALTER TABLE objectives ADD COLUMN removed INTEGER NOT NULL DEFAULT 0;
+  `,
 ];

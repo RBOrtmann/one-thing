@@ -63,13 +63,18 @@ Choosing a track above the weeks shows its versions, oldest step first, with a b
 - Every other stage is a strip that opens to show its steps. A finished stage has an orange shape beside its count.
 - A step that has to wait says what for. Done steps have an orange shape, like the steps of a track.
 - The Ableton objectives for any week are below the stages.
-- Edit rewords a step. Done steps can't be edited, because history keeps its wording.
+- Edit opens everything about an objective, with Remove beside it. Done steps can't be edited, because history keeps its wording.
+- Add and Reorder are under each list. Reorder replaces the Edit buttons with arrows, which work with a thumb, a mouse and the keyboard, until the order is saved.
+- After something is removed, a black line at the bottom of the window offers to put it back. Later it can be found under "Removed", the last strip on the page, which is there only when it holds something.
+
+![Edit objective dialog over the dimmed roadmap: a title, the stage it belongs to, the kind of work, two checkboxes, what it waits for, and Save, Cancel and Remove buttons](images/edit-objective-mac.png)
 
 ## On the iPhone
 
-<img src="images/roadmap-iphone.png" width="320" alt="Roadmap on an iPhone: the current stage as a yellow sheet, then the closed strips, with no Edit buttons">
+<img src="images/roadmap-iphone.png" width="320" alt="Roadmap on an iPhone: the current stage as a yellow sheet, then the closed strips, with Edit, Add and Reorder buttons">
+<img src="images/reorder-iphone.png" width="320" alt="Reordering a stage on an iPhone: an up and a down arrow beside each step, with Save order and Cancel buttons below">
 
-A phone or tablet shows everything and can complete objectives. Buttons to swap, edit or choose a track are left out. The app decides by whether the device has a mouse or trackpad, so a narrow window on the Mac keeps its buttons.
+A phone or tablet shows everything, can complete objectives and can change the roadmap. On the weekly screen, buttons to swap, edit or choose a track are left out. The app decides by whether the device has a mouse or trackpad, so a narrow window on the Mac keeps its buttons.
 
 <img src="images/complete-iphone.png" width="320" alt="Completing an objective on an iPhone: three uploaded photos in a list, a note field, and the buttons Add photos or files, Pick from Dropbox and Complete">
 
@@ -90,7 +95,7 @@ flowchart LR
     W --> T[Current track, Mac only, built]
     W --> P[Attach proof, built]
     H --> D[Proof and player, built]
-    R --> E[Edit objectives, Mac only, built]
+    R --> E[Add, edit, remove and reorder objectives, built]
 ```
 
 ## Visual language

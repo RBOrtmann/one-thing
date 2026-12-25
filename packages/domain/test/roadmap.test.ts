@@ -1,7 +1,9 @@
 import { expect, test } from "vitest";
-import { roadmapOf, type Objective } from "../src/index.ts";
+import { roadmapOf as overview, type Milestone, type Objective } from "../src/index.ts";
 import { milestone, objective, objectiveId, setup } from "./build.ts";
 
+const roadmapOf = (roadmap: { milestones: readonly Milestone[]; objectives: readonly Objective[] }) =>
+  overview({ removed: [], ...roadmap });
 const first = milestone("first", 1);
 const second = milestone("second", 2);
 const third = milestone("third", 3);
@@ -48,4 +50,12 @@ test("lists what can be done any week apart, and leaves out the steps of a track
   const { stages, anyWeek } = roadmapOf({ milestones: [first], objectives: [anytime, mix, done, sooner] });
   expect(anyWeek.map((each) => each.id)).toEqual(["sooner", "anytime"]);
   expect(stages.flatMap((each) => each.steps.map(({ objective: { id } }) => id))).toEqual(["done"]);
+});
+
+test("names the steps something was set to wait for, without what is no longer a step", () => {
+  const anytime = objective("anytime", { progress: "repeatable" });
+  const last = step("last", second, 9, { prerequisites: [done.id, open.id, anytime.id, objectiveId("removed")] });
+  const { stages, removed } = overview({ milestones: [first, second], objectives: [done, open, anytime, last], removed: [later] });
+  expect(stages[1]?.steps.at(-1)?.prerequisites).toEqual(["done", "open"]);
+  expect(removed).toEqual([later]);
 });

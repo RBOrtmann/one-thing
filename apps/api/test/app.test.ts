@@ -124,3 +124,46 @@ test("sends the roadmap, with what each step waits for", async () => {
   expect(stages[1]?.steps.filter((each) => each.isOptional).map((each) => each.objective.id)).toEqual(["shortlist-designers"]);
   expect(anyWeek).toHaveLength(10);
 });
+
+describe("editing the roadmap", () => {
+  const roadmap = async () => RoadmapView.parse(await (await api.request("/roadmap")).json());
+  const stickers = {
+    title: "Print stickers", size: "tiny", acceptedProofs: ["document", "note"],
+    place: { type: "stage", milestoneId: "collect-earnings", kind: "release_setup", optional: true, prerequisites: ["join-pro"] },
+  };
+  const steps = async () => (await roadmap()).stages.find((each) => each.id === "collect-earnings")?.steps ?? [];
+
+  test("adds, edits, moves, removes and puts back", async () => {
+    expect((await api.request("/objectives", send("POST", stickers))).status).toBe(200);
+    const added = (await steps()).at(-1);
+    const id = added?.objective.id ?? "";
+    expect(added).toMatchObject({ objective: { title: "Print stickers", size: "tiny" }, isOptional: true, prerequisites: ["join-pro"] });
+
+    expect((await api.request(`/objectives/${id}`, send("PUT", { ...stickers, title: "Print posters" }))).status).toBe(200);
+    const order = [id, ...(await steps()).map((each) => each.objective.id).filter((each) => each !== id)];
+    expect((await api.request("/roadmap/order", send("PUT", { stage: "collect-earnings", objectives: order }))).status).toBe(200);
+    expect((await steps())[0]?.objective).toMatchObject({ id, title: "Print posters" });
+
+    expect((await api.request(`/objectives/${id}/removed`, send("PUT", { removed: true }))).status).toBe(200);
+    expect((await roadmap()).removed.map((each) => each.id)).toEqual([id]);
+    expect((await api.request(`/objectives/${id}/removed`, send("PUT", { removed: false }))).status).toBe(200);
+    expect((await steps())[0]?.objective.id).toBe(id);
+  });
+
+  test.each([
+    ["no proof", "POST", "/objectives", { ...stickers, acceptedProofs: [] }, 400, "invalid_request"],
+    ["an unknown kind of proof", "POST", "/objectives", { ...stickers, acceptedProofs: ["video"] }, 400, "invalid_request"],
+    ["a place that isn't one", "PUT", "/objectives/join-pro", { ...stickers, place: { type: "someday" } }, 400, "invalid_request"],
+    ["an unknown stage", "POST", "/objectives", { ...stickers, place: { ...stickers.place, milestoneId: "x" } }, 404, "stage_unknown"],
+    ["waiting for itself", "PUT", "/objectives/join-pro", stickers, 400, "waits_in_circle"],
+    ["editing what is done", "PUT", "/objectives/artist-name", stickers, 409, "objective_done"],
+    ["an old order", "PUT", "/roadmap/order", { stage: "collect-earnings", objectives: ["join-pro"] }, 409, "changed_elsewhere"],
+    ["removing without saying so", "PUT", "/objectives/join-pro/removed", {}, 400, "invalid_request"],
+  ])("refuses %s", async (_, method, path, input, status, error) => {
+    expect(await refusal(await api.request(path, send(method, input)))).toEqual([status, error]);
+  });
+
+  test("refuses a request that a form on another website could send", async () => {
+    expect(await refusal(await api.request("/objectives", send("POST", stickers, "text/plain")))).toEqual([400, "invalid_request"]);
+  });
+});

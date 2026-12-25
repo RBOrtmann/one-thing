@@ -99,7 +99,7 @@ function menuChange(state: State, tracks: readonly Track[], objectives: readonly
   const track = currentTrack(tracks);
   const step = track === null ? undefined : available.find((each) => each.trackId === track.id);
   const covered = roadmapStepsCovered(tracks, { objectives, milestones });
-  const before = menuObjectives(week, objectives);
+  const before = menuObjectives(week, { objectives, removed: state.removed });
   const isOpen = (each: Objective): boolean =>
     each.progress !== "done" && completionIn(week, each.id, completions) === undefined;
   const isStale = (each: Objective): boolean => each.trackId !== null && each.trackId !== track?.id && isOpen(each);

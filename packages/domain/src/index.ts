@@ -1,6 +1,7 @@
 export * from "./ableton-minimum.ts";
 export * from "./calendar.ts";
 export * from "./complete.ts";
+export * from "./edit-roadmap.ts";
 export * from "./files.ts";
 export * from "./history.ts";
 export * from "./ids.ts";

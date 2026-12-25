@@ -1,7 +1,7 @@
 import type { MenuMode } from "./ableton-minimum.ts";
 import type { WeekId } from "./calendar.ts";
 import type { ObjectiveId } from "./ids.ts";
-import { milestoneStatuses, type Milestone, type Objective } from "./objective.ts";
+import { byRoadmapOrder, milestoneStatuses, type Milestone, type Objective } from "./objective.ts";
 import { fail, ok, type Result } from "./result.ts";
 import { offerableObjectives, roadmapStepsCovered, type Track } from "./track.ts";
 
@@ -70,6 +70,7 @@ export function proposeMenu(
   const stageOf = (each: Objective): number =>
     (each.milestoneId === null ? undefined : stage.get(each.milestoneId)) ?? Number.MAX_SAFE_INTEGER;
 
+  const inOrder = byRoadmapOrder(milestones);
   const available = offerableObjectives(objectives, tracks);
   const covered = roadmapStepsCovered(tracks, request);
   const pool = available
@@ -78,7 +79,7 @@ export function proposeMenu(
       (a, b) =>
         (lastOffered.get(a.id) ?? "").localeCompare(lastOffered.get(b.id) ?? "") ||
         Number(a.optional) - Number(b.optional) ||
-        a.position - b.position,
+        inOrder(a, b),
     );
 
   const chosen: Objective[] = [];

@@ -132,17 +132,18 @@ export function readRecords(owner: OwnerId): readonly Statement[] {
     readVersion(owner),
     ...[
       "SELECT * FROM milestones WHERE owner_id = ? ORDER BY position",
-      "SELECT * FROM objectives WHERE owner_id = ? ORDER BY position",
+      "SELECT * FROM objectives WHERE owner_id = ? AND removed = 0 ORDER BY position",
       "SELECT * FROM weeks WHERE owner_id = ? ORDER BY id",
       "SELECT * FROM completions WHERE owner_id = ? ORDER BY completed_at, rowid",
       "SELECT * FROM tracks WHERE owner_id = ? ORDER BY rowid",
       "SELECT proof FROM uploads WHERE owner_id = ? ORDER BY rowid",
+      "SELECT * FROM objectives WHERE owner_id = ? AND removed = 1 ORDER BY position",
     ].map((sql) => ({ sql, values: [owner] })),
   ];
 }
 
 export function recordsFrom(answers: readonly (readonly unknown[])[]): Records {
-  const [owners = [], milestones = [], objectives = [], weeks = [], completions = [], tracks = [], uploads = []] = answers;
+  const [owners = [], milestones = [], objectives = [], weeks = [], completions = [], tracks = [], uploads = [], removed = []] = answers;
   return {
     version: versionFrom(owners),
     milestones: milestones.map((row) => MilestoneRow.parse(row)),
@@ -151,6 +152,7 @@ export function recordsFrom(answers: readonly (readonly unknown[])[]): Records {
     completions: completions.map((row) => CompletionRow.parse(row)),
     tracks: tracks.map((row) => TrackRow.parse(row)),
     uploads: uploads.map((row) => UploadRow.parse(row)),
+    removed: removed.map((row) => ObjectiveRow.parse(row)),
   };
 }
 
@@ -162,7 +164,7 @@ export function insertRoadmap(owner: OwnerId, roadmap: Roadmap): readonly Statem
       sql: "INSERT INTO milestones (owner_id, id, title, note, position) VALUES (?, ?, ?, ?, ?)",
       values: [owner, each.id, each.title, each.note, each.position],
     })),
-    ...roadmap.objectives.map((each) => saveObjective(owner, each)),
+    ...roadmap.objectives.map((each) => saveObjective(owner, each, false)),
   ];
 }
 
@@ -175,7 +177,8 @@ export function saveChanges(owner: OwnerId, changes: Changes): readonly Statemen
               ON CONFLICT (owner_id, id) DO UPDATE SET title = excluded.title, kind = excluded.kind, status = excluded.status`,
       values: [owner, each.id, each.title, each.kind, each.status],
     })),
-    ...(changes.objectives ?? []).map((each) => saveObjective(owner, each)),
+    ...(changes.objectives ?? []).map((each) => saveObjective(owner, each, false)),
+    ...(changes.removed ?? []).map((each) => saveObjective(owner, each, true)),
     ...(changes.weeks ?? []).map((each) => ({
       sql: `INSERT INTO weeks (owner_id, id, menu, offered, status, won_by) VALUES (?, ?, ?, ?, ?, ?)
               ON CONFLICT DO UPDATE SET menu = excluded.menu, offered = excluded.offered, status = excluded.status,
@@ -195,19 +198,20 @@ export function saveChanges(owner: OwnerId, changes: Changes): readonly Statemen
   ];
 }
 
-function saveObjective(owner: OwnerId, each: Objective): Statement {
+function saveObjective(owner: OwnerId, each: Objective, isRemoved: boolean): Statement {
   return {
     sql: `INSERT INTO objectives (owner_id, id, title, kind, size, accepted_proofs, counts_as_ableton, progress, optional,
-            milestone_id, prerequisites, position, track_id, track_step) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            milestone_id, prerequisites, position, track_id, track_step, removed)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT DO UPDATE SET title = excluded.title, kind = excluded.kind, size = excluded.size,
               accepted_proofs = excluded.accepted_proofs, counts_as_ableton = excluded.counts_as_ableton,
               progress = excluded.progress, optional = excluded.optional, milestone_id = excluded.milestone_id,
               prerequisites = excluded.prerequisites, position = excluded.position, track_id = excluded.track_id,
-              track_step = excluded.track_step`,
+              track_step = excluded.track_step, removed = excluded.removed`,
     values: [
       owner, each.id, each.title, each.kind, each.size, JSON.stringify(each.acceptedProofs), Number(each.countsAsAbleton),
       each.progress, Number(each.optional), each.milestoneId, JSON.stringify(each.prerequisites), each.position,
-      each.trackId, each.trackStep,
+      each.trackId, each.trackStep, Number(isRemoved),
     ],
   };
 }

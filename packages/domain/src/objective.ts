@@ -22,7 +22,7 @@ export type Objective = {
   readonly optional: boolean;
   readonly milestoneId: MilestoneId | null;
   readonly prerequisites: readonly ObjectiveId[];
-  /** Order within the roadmap. */
+  /** Order within its stage, or among the ones that belong to none. */
   readonly position: number;
   /** The track this is a step of, or null if it belongs to no track. */
   readonly trackId: TrackId | null;
@@ -46,6 +46,14 @@ export function availableObjectives(objectives: readonly Objective[]): readonly 
   return objectives.filter(
     (each) => each.progress !== "done" && !each.prerequisites.some((required) => unfinished.has(required)),
   );
+}
+
+/** Sorts by stage, then by place within it. What belongs to no stage comes last. */
+export function byRoadmapOrder(milestones: readonly Milestone[]): (a: Objective, b: Objective) => number {
+  const stages = new Map(milestones.map((each) => [each.id, each.position]));
+  const stageOf = (each: Objective): number =>
+    (each.milestoneId === null ? undefined : stages.get(each.milestoneId)) ?? Number.MAX_SAFE_INTEGER;
+  return (a, b) => stageOf(a) - stageOf(b) || a.position - b.position;
 }
 
 /** A milestone is done when its required objectives are. The first one that isn't done is current. */

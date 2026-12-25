@@ -26,9 +26,9 @@ The MCP server calls the same use cases as the web app. It cannot skip a rule, b
 | `get_history` | Returns past weeks, with proof names but no files | No |
 | `get_roadmap` | Returns stages, progress and what comes next | No |
 | `swap_objective` | Replaces a menu item, within the menu rules | Yes |
-| `add_objective` | Adds an idea to the objective list | Yes |
+| `add_objective` | Adds an objective to the roadmap, by the same rules as the app | Yes |
 
-**Completing an objective is not a tool.** Attaching proof is the point of the app, so it stays with me in the app. The connector also can't delete anything or edit history.
+**Completing an objective is not a tool.** Attaching proof is the point of the app, so it stays with me in the app. The connector also can't remove anything or edit history.
 
 ## What I could ask
 

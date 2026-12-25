@@ -22,6 +22,7 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 16 | [Wrangler for deploying](#16-wrangler-for-deploying) | Accepted |
 | 17 | [A public repository](#17-a-public-repository) | Accepted |
 | 18 | [Files are passed on first and checked after](#18-files-are-passed-on-first-and-checked-after) | Accepted |
+| 19 | [Edit the roadmap in the app, and keep what is removed](#19-edit-the-roadmap-in-the-app-and-keep-what-is-removed) | Accepted |
 
 ## 1. One web app for Mac and iPhone
 
@@ -180,3 +181,15 @@ The Dropbox file picker worked on the iPhone too, but asking Dropbox to save fro
 **Trade-off:** a refused file is in the app's Dropbox folder for a moment. A file can't be sent again by itself if Dropbox is busy at the start, so I press Retry. A picked file can be 150 MB at most, because Dropbox takes no more in one request.
 
 **Revisit if:** I need to pick larger files, or the app moves to a paid plan.
+
+## 19. Edit the roadmap in the app, and keep what is removed
+
+**Why:** a roadmap only fits one person if they can change it. A form in the app shows what each choice means and checks it at once. Importing a file would need a format to learn, and its own error messages.
+
+- **Removing hides:** completions point to their objective, so deleting one would break history. A column marks it as removed instead, which also makes a wrong tap harmless.
+- **A floor for the menu:** three Ableton objectives for any week, one of them tiny, are enough for a valid menu in every kind of week. Without them, a Monday could come with nothing to offer.
+- **Order within a stage:** a position only has to be right within its own stage, so adding or moving one objective doesn't renumber the rest.
+
+**Trade-off:** an older version of the app can't open the database after this upgrade, so going back means restoring a backup.
+
+**Revisit if:** other people use the app. They could start from a template, tick what they have already done, and edit it from there with the same form. Stages would then need editing too.

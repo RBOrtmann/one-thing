@@ -21,11 +21,13 @@ flowchart LR
         UC --> STORE([ProofStorage])
         UC --> NOTE([Notifier])
         UC --> CLOCK([Clock])
+        UC --> RANDOM([Random])
     end
     REPO --> D1[(Cloudflare D1)]
     STORE --> DBX[(Dropbox app folder)]
     NOTE --> PUSH[Web push]
     CLOCK --> SYS[System clock]
+    RANDOM --> NUM[System random numbers]
 ```
 
 Rounded shapes are ports. The API, the MCP server and Cron Triggers are entry points, and none of them contains rules. The [Claude connector](claude-connector.md) page describes the MCP server. `ProofPicker` has two halves: Dropbox's file picker runs [in the browser](../apps/web/src/dropbox-picker.ts), and the server opens the link it gives through the `PickedFiles` port.
@@ -41,6 +43,7 @@ Rounded shapes are ports. The API, the MCP server and Cron Triggers are entry po
 | Notifier | Web push | In-memory | APNs, email |
 | Scheduler | Cron Triggers | Called directly | Any job runner |
 | Clock | System clock | Fake clock | |
+| Random | System random numbers | The same, and fixed picks in the domain tests | |
 
 The same contract tests run against the local and production versions of Repository and ProofStorage. They are in [`repository-contract.ts`](../packages/adapters/test/repository-contract.ts) and [`proof-storage-contract.ts`](../packages/adapters/test/proof-storage-contract.ts). D1 runs them in Cloudflare's local runtime. Dropbox runs them against [a stand-in](../packages/adapters/test/fake-dropbox.ts), so a change to how it is used still needs a check by hand with the real service. Only the Worker uses these two.
 
@@ -105,11 +108,18 @@ erDiagram
         string entries "ZIP only"
         string waveform "audio only"
     }
+    SPINNER {
+        string type "loop, sound"
+        string lists "mine, or empty for the app's own"
+        string spin "the latest one"
+    }
     UPLOAD {
         string file
         string proof "what the server found"
     }
 ```
+
+A spinner stands on its own: nothing else refers to it. It has a record only once I spin it or edit its lists. A spin is a copy of what came up, so editing the lists doesn't change it.
 
 An upload is a file that has been stored and checked, and is waiting to be used. Completing an objective with it turns it into proof. The server remembers what it found, so the browser only sends back the file's ID. Uploads that are never used stay on disk for now.
 

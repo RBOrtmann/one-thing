@@ -1,11 +1,17 @@
 import type { OwnerId } from "./ids.ts";
 import type { Milestone, Objective } from "./objective.ts";
 import type { FileProof } from "./proof.ts";
+import type { Spinner } from "./spinners.ts";
 import type { Track } from "./track.ts";
 import type { Completion, Week } from "./week.ts";
 
 export interface Clock {
   now(): Date;
+}
+
+export interface Random {
+  /** A whole number from 0 up to, but not including, `count`. */
+  below(count: number): number;
 }
 
 export type Roadmap = {
@@ -29,6 +35,8 @@ export type Records = Roadmap & {
   readonly tracks: readonly Track[];
   /** Uploaded files that aren't part of a completion yet. */
   readonly uploads: readonly FileProof[];
+  /** Only the ones that have been spun or edited. */
+  readonly spinners: readonly Spinner[];
 };
 
 /** Records to add or replace. A completion can only be added, and takes its files out of the uploads. */
@@ -41,6 +49,7 @@ export type Changes = {
   readonly tracks?: readonly Track[];
   readonly completion?: Completion;
   readonly upload?: FileProof;
+  readonly spinners?: readonly Spinner[];
 };
 
 /** Stores everything except proof files. It holds no rules: the use cases decide what to save. */

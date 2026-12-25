@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
-  localDateAt, monthOf, nextWeek, parseTimeZone, parseWeekId, weekAt, weekDays, weeksBetween, weeksInMonth, weeksInYear,
+  localDateAt, monthOf, nextWeek, parseLocalDate, parseTimeZone, parseWeekId, weekAt, weekDays, weeksBetween, weeksInMonth, weeksInYear,
   type CompletionId, type WeekId,
 } from "../src/index.ts";
 import { completionId, week, zone } from "./build.ts";
@@ -94,4 +94,10 @@ test("a completion ID can't be used as a week ID", () => {
   // @ts-expect-error -- proves the two kinds of ID can't be mixed up
   const wrong: WeekId = id;
   expect(wrong).toBe("c1");
+});
+
+test.each([
+  ["2027-01-05", true], ["2028-02-29", true], ["2027-02-29", false], ["2027-13-01", false], ["2027-1-5", false], ["today", false],
+])("reads %s as a day: %s", (text, isDay) => {
+  expect(parseLocalDate(text).ok).toBe(isDay);
 });

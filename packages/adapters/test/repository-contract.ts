@@ -1,6 +1,6 @@
 import {
-  parseCompletionId, parseFileRef, parseObjectiveId, parseOwnerId, parseTrackId, parseWebLink, parseWeekId, type Completion, type FileProof, type Objective, type Repository,
-  type Result, type Track, type Week,
+  parseCompletionId, parseFileRef, parseLocalDate, parseObjectiveId, parseOwnerId, parseTrackId, parseWebLink, parseWeekId, type Completion, type FileProof, type Objective, type Repository,
+  type Result, type Spinner, type SpinnerLists, type Track, type Week,
 } from "@one-thing/domain";
 import { beforeEach, describe, expect, test } from "vitest";
 import { seedRoadmap } from "../src/index.ts";
@@ -73,7 +73,7 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
         milestones: roadmap.milestones.toReversed(),
         objectives: roadmap.objectives.toReversed(),
       });
-      expect(await other.read(owner)).toEqual({ ...roadmap, version, weeks: [], completions: [], tracks: [], uploads: [], removed: [] });
+      expect(await other.read(owner)).toEqual({ ...roadmap, version, weeks: [], completions: [], tracks: [], uploads: [], removed: [], spinners: [] });
     });
 
     test("adds a roadmap once, so a restart doesn't undo edits", async () => {
@@ -85,7 +85,7 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
 
     test("keeps owners apart", async () => {
       await repository.save(owner, version, { weeks: [week] });
-      expect(await repository.read(stranger)).toMatchObject({ milestones: [], objectives: [], weeks: [], completions: [], tracks: [], uploads: [], removed: [] });
+      expect(await repository.read(stranger)).toMatchObject({ milestones: [], objectives: [], weeks: [], completions: [], tracks: [], uploads: [], removed: [], spinners: [] });
       const theirs = { ...idea, ownerId: stranger, title: "Theirs" };
       await repository.addRoadmap(stranger, { milestones: [], objectives: [theirs] });
       expect((await repository.read(stranger)).objectives).toEqual([theirs]);
@@ -118,6 +118,20 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
       expect(saved.tracks).toEqual([track("b", "set_aside"), track("a", "current")]);
       expect(saved.objectives.at(-1)).toEqual(step);
       expect((await repository.read(stranger)).tracks).toEqual([]);
+    });
+
+    test("saves a spinner's lists and latest spin, each of which can be missing", async () => {
+      const day = must(parseLocalDate("2027-01-05"));
+      const spin = { day, idea: "Trap", tempo: 140, twist: "No hi-hats", isRespin: false };
+      const lists: SpinnerLists = { ideas: [{ name: "Trap", tempo: { slowest: 130, fastest: 150 } }, { name: "Rap", tempo: null }], twists: ["Mono"] };
+      const loop: Spinner = { type: "loop", ownerId: owner, lists: null, spin };
+      const sound: Spinner = { type: "sound", ownerId: owner, lists, spin: null };
+      await repository.save(owner, version, { spinners: [sound, loop] });
+      expect((await repository.read(owner)).spinners).toEqual([loop, sound]);
+      expect((await repository.read(stranger)).spinners).toEqual([]);
+      const changed: Spinner = { ...loop, lists, spin: { ...spin, tempo: null, isRespin: true } };
+      await repository.save(owner, version + 1, { spinners: [changed] });
+      expect((await repository.read(owner)).spinners).toEqual([changed, sound]);
     });
 
     test("refuses a second current track", async () => {

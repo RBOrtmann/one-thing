@@ -319,16 +319,30 @@ function disc(): string {
   ].join("");
 }
 
+/** The wheel that turns on the Spin page. Its slices are equal, so it can stop on any of them. */
+function wheel(): string {
+  const slices = 12;
+  const rim = (index: number, radius: number): Point => {
+    const angle = (2 * Math.PI * (index - 0.5)) / slices - Math.PI / 2;
+    return [200 + radius * Math.cos(angle), 200 + radius * Math.sin(angle)];
+  };
+  return [
+    cut(blob(200, 200, 196, 24, 0.012), ink),
+    ...Array.from({ length: slices }, (_, index) =>
+      speckled([[200, 200], rim(index, 181), rim(index + 1, 181)], [cream, flame, pink, teal][index % 4] ?? cream, 90, (index * 360) / slices - 90, 2.2),
+    ),
+    ...Array.from({ length: slices }, (_, index) => strip(outline([[200, 200], rim(index, 181)]), ink, 4)),
+    cut(blob(200, 200, 38, 10, 0.04), ink), speckled(blob(200, 200, 24, 9, 0.04), marigold, 40, 50, 2),
+  ].join("");
+}
+
 const drawings = {
   cassette, plug, module, lens, metronome, keys, headphones, scissors, faders, record, screwdriver, brush, pen, megaphone,
 };
 const symbols = Object.entries(drawings).map(
   ([name, draw]) => `<symbol id="${name}" viewBox="0 0 400 480" overflow="visible">${draw()}</symbol>`,
 );
-writeFileSync(
-  join(import.meta.dirname, "../apps/web/src/prints.svg"),
-  `<svg xmlns="http://www.w3.org/2000/svg">\n${symbols.join("\n")}\n<symbol id="disc" viewBox="0 0 200 200">${disc()}</symbol>\n</svg>\n`,
-);
+const plate = disc();
 
 /** The app's mark on the Home Screen and in the Dock: one piece of orange paper. Phones round the corners themselves. */
 const mark: Shape = [[112, 60], [290, 82], [352, 206], [274, 338], [124, 346], [50, 196]];
@@ -337,6 +351,11 @@ const icon = [
   cut(mark.map(([x, y]) => [x + 10, y + 13]), ink),
   speckled(mark, flame, 900, 50, 2.6),
 ].join("");
+// The wheel comes last, because each drawing continues the random sequence of the one before.
+writeFileSync(
+  join(import.meta.dirname, "../apps/web/src/prints.svg"),
+  `<svg xmlns="http://www.w3.org/2000/svg">\n${symbols.join("\n")}\n<symbol id="disc" viewBox="0 0 200 200">${plate}</symbol>\n<symbol id="wheel" viewBox="0 0 400 400">${wheel()}</symbol>\n</svg>\n`,
+);
 const browser = await chromium.launch();
 for (const size of [180, 512]) {
   const page = await browser.newPage({ viewport: { width: size, height: size } });

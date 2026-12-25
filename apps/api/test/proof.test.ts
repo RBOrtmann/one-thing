@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FakeClock, listArchive, OwnerIdText, randomIds, seedRoadmap, TimeZoneText } from "@one-thing/adapters";
+import { FakeClock, listArchive, OwnerIdText, randomIds, seedRoadmap, systemRandom, TimeZoneText } from "@one-thing/adapters";
 import { LocalProofStorage, SqliteRepository } from "@one-thing/adapters/local";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { createApi } from "../src/app.ts";
@@ -21,7 +21,7 @@ beforeEach(async () => {
   await repository.addRoadmap(owner, seedRoadmap(owner));
   await repository.addRoadmap(stranger, seedRoadmap(stranger));
   const deps = {
-    repository, listArchive, ids: randomIds,
+    repository, listArchive, ids: randomIds, random: systemRandom,
     storage: new LocalProofStorage(folder),
     clock: new FakeClock("2027-01-05T15:00:00Z"),
     timeZone: TimeZoneText.parse("America/New_York"),

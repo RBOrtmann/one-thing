@@ -103,6 +103,8 @@ export function errorText(error: ErrorCode | "unreachable"): string {
       return "That swap would leave the menu without something it needs. Pick another.";
     case "changed_elsewhere":
       return "Something changed in another window. Reload the page and try again.";
+    case "entry_too_long":
+      return "One of the lines is over 80 characters. Shorten it.";
     case "file_empty":
       return "There is nothing in this file.";
     case "file_name_invalid":
@@ -115,6 +117,14 @@ export function errorText(error: ErrorCode | "unreachable"): string {
       return `This file is over ${sizeText(pickedLimit)}. Export an MP3, or split the ZIP.`;
     case "picked_link_expired":
       return "Dropbox no longer offers this file. Remove it, then pick it again.";
+    case "invalid_tempo":
+      return "One of the tempos can't be right. Write it as 130-134, slowest first, between 40 and 300.";
+    case "list_too_long":
+      return "Keep each list to 200 lines or fewer.";
+    case "list_too_short":
+      return "Keep at least two different lines in each list, so a second spin can bring something new.";
+    case "no_spins_left":
+      return "You have used both spins for today. Come back tomorrow.";
     case "invalid_link":
       return "Paste the full link, starting with https:// or http://.";
     case "note_too_long":

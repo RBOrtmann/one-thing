@@ -34,6 +34,7 @@ function makeOld(path: string): void {
     'make-profile-images', 'shortlist-designers'`;
   db.exec(`
     DROP TABLE tracks;
+    DROP TABLE spinners;
     ALTER TABLE objectives DROP COLUMN track_id;
     ALTER TABLE objectives DROP COLUMN track_step;
     ALTER TABLE objectives DROP COLUMN removed;

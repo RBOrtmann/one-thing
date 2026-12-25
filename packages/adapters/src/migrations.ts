@@ -79,4 +79,11 @@ export const migrations: readonly string[] = [
   `
   ALTER TABLE objectives ADD COLUMN removed INTEGER NOT NULL DEFAULT 0;
   `,
+  // The spinners. A row appears once one is spun or edited. Its lists stay empty while the app's own are used.
+  `
+  CREATE TABLE spinners (
+    owner_id TEXT NOT NULL, type TEXT NOT NULL CHECK (type IN ('loop', 'sound')), lists TEXT, spin TEXT,
+    PRIMARY KEY (owner_id, type)
+  ) STRICT;
+  `,
 ];

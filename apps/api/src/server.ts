@@ -1,7 +1,7 @@
 // Runs the app on my own computer. See README.md.
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { listArchive, randomIds, systemClock, TimeZoneText } from "@one-thing/adapters";
+import { listArchive, randomIds, systemClock, systemRandom, TimeZoneText } from "@one-thing/adapters";
 import { LocalProofStorage, SqliteRepository } from "@one-thing/adapters/local";
 import { z } from "zod";
 import { createLocalApp, listen } from "./local.ts";
@@ -22,6 +22,7 @@ const app = await createLocalApp({
   storage: new LocalProofStorage(join(folder, "proof")),
   listArchive,
   ids: randomIds,
+  random: systemRandom,
   clock: systemClock,
   timeZone: config.ONE_THING_TIME_ZONE,
 });

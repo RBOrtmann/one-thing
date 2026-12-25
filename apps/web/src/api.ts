@@ -1,6 +1,6 @@
 import {
-  CompletedView, Done, ErrorView, FileView, HistoryView, PickerView, RoadmapView, SwapOptionsView, ThisWeekView, type CompleteInput, type ErrorCode,
-  type ObjectiveInput, type OrderInput, type PickInput, type StartTrackInput,
+  CompletedView, Done, ErrorView, FileView, HistoryView, PickerView, RoadmapView, SpinnersView, SwapOptionsView, ThisWeekView, type CompleteInput, type ErrorCode,
+  type ObjectiveInput, type OrderInput, type PickInput, type SpinnerListsInput, type SpinnerType, type StartTrackInput,
 } from "@one-thing/api/contract";
 import type { z } from "zod";
 import { noteSignedOut } from "./signed-out.ts";
@@ -92,6 +92,9 @@ export const api = {
   picker: () => send(PickerView, "/picker"),
   pick: (input: PickInput, signal: AbortSignal) => send(FileView, "/uploads/picked", "POST", input, signal),
   roadmap: () => send(RoadmapView, "/roadmap"),
+  spinners: () => send(SpinnersView, "/spinners"),
+  spin: (type: SpinnerType) => send(Done, "/spins", "POST", { type }),
+  editSpinner: (type: SpinnerType, input: SpinnerListsInput) => send(Done, `/spinners/${type}`, "PUT", input),
   history: () => send(HistoryView, "/history"),
   complete: (input: CompleteInput) => send(CompletedView, "/completions", "POST", input),
   thisWeek: () => send(ThisWeekView, "/this-week"),

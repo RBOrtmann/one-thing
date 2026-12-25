@@ -38,6 +38,16 @@
 }
 
 @layer base {
+  /* The height of the tabs at the bottom of a narrow window, with the strip an iPhone keeps for its home indicator. */
+  :root {
+    --tabs: 0px;
+    scroll-padding-bottom: var(--tabs);
+  }
+  @media (width < 40rem) {
+    :root {
+      --tabs: calc(64px + env(safe-area-inset-bottom));
+    }
+  }
   html:has([data-objective="open"]) {
     overflow: hidden;
   }
@@ -57,7 +67,7 @@
   }
 }
 
-/* Muted text on the black player and the black header of a narrow window. */
+/* Muted text on the black player, and on the black tabs of a narrow window. */
 @utility on-ink {
   --color-muted: #b9ad94;
 }

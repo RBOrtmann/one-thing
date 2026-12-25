@@ -35,8 +35,6 @@ test("a sound uploaded on the Mac plays on an iPhone-sized screen", async ({ pag
   await player(phone).getByRole("button", { name: "Pause Night drive.mp3" }).tap();
   await expect(week.getByRole("button", { name: "Play Night drive.mp3" })).toBeVisible();
 
-  const box = await player(phone).boundingBox();
-  expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(iPhone.viewport.height);
   expect(await phone.evaluate("document.documentElement.scrollWidth")).toBe(iPhone.viewport.width);
   await context.close();
 });

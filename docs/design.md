@@ -40,7 +40,7 @@ Swapping opens a dialog that lists only what fits:
 
 ## History, on the iPhone
 
-<img src="images/history-iphone.png" width="320" alt="History on a narrow screen: a print with a record behind it, a waveform played halfway, and a player fixed at the bottom">
+<img src="images/history-iphone.png" width="320" alt="History on a narrow screen: a print with a record behind it, a waveform played halfway, and a player fixed above the tabs at the bottom">
 
 - Each completed objective keeps its drawing. If it has sounds, a record sits behind the print, and slides out and spins while one plays.
 - Audio proof appears as a waveform and plays in place. The waveform is also the slider.
@@ -65,7 +65,7 @@ Choosing a track above the weeks shows its versions, oldest step first, with a b
 - The Ableton objectives for any week are below the stages.
 - Edit opens everything about an objective, with Remove beside it. Done steps can't be edited, because history keeps its wording.
 - Add and Reorder are under each list. Reorder replaces the Edit buttons with arrows, which work with a thumb, a mouse and the keyboard, until the order is saved.
-- After something is removed, a black line at the bottom of the window offers to put it back. Later it can be found under "Removed", the last strip on the page, which is there only when it holds something.
+- After something is removed, a black line at the bottom of the window, above the tabs on a phone, offers to put it back. Later it can be found under "Removed", the last strip on the page, which is there only when it holds something.
 
 ![Edit objective dialog over the dimmed roadmap: a title, the stage it belongs to, the kind of work, two checkboxes, what it waits for, and Save, Cancel and Remove buttons](images/edit-objective-mac.png)
 
@@ -78,7 +78,7 @@ Choosing a track above the weeks shows its versions, oldest step first, with a b
 - The main button says "Spin", then "Spin again". After the second spin it is gone, and a line says the result stands until tomorrow.
 - A result from an earlier day has its date above it.
 
-<img src="images/spin-iphone.png" width="240" alt="Spin page on an iPhone, with the two sheets one above the other">
+<img src="images/spin-iphone.png" width="240" alt="Spin page on an iPhone, with the Loop wheel on its yellow sheet and four tabs at the bottom">
 
 Edit lists opens both lists as plain text:
 
@@ -86,8 +86,10 @@ Edit lists opens both lists as plain text:
 
 ## On the iPhone
 
-<img src="images/roadmap-iphone.png" width="320" alt="Roadmap on an iPhone: the current stage as a yellow sheet, then the closed strips, with Edit, Add and Reorder buttons">
+<img src="images/roadmap-iphone.png" width="320" alt="Roadmap on an iPhone: the current stage as a yellow sheet with Edit, Add and Reorder buttons, and four tabs at the bottom">
 <img src="images/reorder-iphone.png" width="320" alt="Reordering a stage on an iPhone: an up and a down arrow beside each step, with Save order and Cancel buttons below">
+
+The pages are tabs along the bottom of a narrow window, within reach of a thumb and clear of the iPhone's home indicator. Each has a small cut-paper shape: a print, a record, the stages and a wheel. The current one is orange and underlined. The player, and the offer to put back something removed, sit on top of the tabs. An open objective covers them. A window at least 640 pixels wide has the page names beside the app's name instead.
 
 A phone or tablet shows everything, can complete objectives and can change the roadmap. On the weekly screen, buttons to swap, edit or choose a track are left out. The app decides by whether the device has a mouse or trackpad, so a narrow window on the Mac keeps its buttons.
 
@@ -120,7 +122,7 @@ flowchart LR
 | Token | Value | Use |
 | --- | --- | --- |
 | `paper` | `#ebe0cc` | Page background, dialogs and fields |
-| `ink` | `#17140f` | Text, outlines, main buttons and the player |
+| `ink` | `#17140f` | Text, outlines, main buttons, the player and the tabs on a phone |
 | `muted` | `#5c5344` | Secondary text on `paper` |
 | `off` | `#d3c4a5` | Weeks and Ableton shapes not won, and completed prints |
 | `flame` | `#f0481e` | Weeks won, completed objectives, playback position, current page |

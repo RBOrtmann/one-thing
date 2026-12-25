@@ -14,6 +14,10 @@ describe("prints", () => {
     for (const objective of objectives) expect(sheet).toContain(`<symbol id="${printFor({ ...objective, step: objective.trackStep }).drawing}"`);
   });
 
+  test("the app's mark and the things that turn are on the sheet too", () => {
+    for (const name of ["mark", "disc", "wheel"]) expect(sheet).toContain(`<symbol id="${name}"`);
+  });
+
   test("an objective added later gets a drawing for its kind", () => {
     expect(printFor({ id: "added-later", kind: "ableton", step: null }).drawing).toBe("cassette");
     expect(printFor({ id: "added-later", kind: "release_setup", step: null }).drawing).toBe("pen");

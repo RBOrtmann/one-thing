@@ -3,6 +3,7 @@ import { RoadmapPage } from "./components/roadmap-page.tsx";
 import { SignedOut } from "./components/signed-out.tsx";
 import { SpinPage } from "./components/spin-page.tsx";
 import { ThisWeekPage } from "./components/this-week-page.tsx";
+import { Drawing } from "./components/drawing.tsx";
 import { TabIcon } from "./components/tab-icon.tsx";
 import { useSignedOut } from "./signed-out.ts";
 
@@ -19,9 +20,11 @@ export function App() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-[1280px] flex-col px-5 pb-[calc(var(--tabs)+2.25rem)] sm:px-14">
       <header className="flex items-center gap-x-8 pt-4 sm:py-[22px]">
-        <p className="mr-auto flex items-center gap-1.5 text-[19px] font-black tracking-[-0.04em]">
+        <p className="mr-auto flex items-center gap-2 text-[19px] font-black tracking-[-0.04em]">
+          <span className="w-7.5 flex-none">
+            <Drawing name="mark" />
+          </span>
           One Thing
-          <span aria-hidden="true" className="lamp size-2.5 bg-flame" />
         </p>
         {/* On a phone, these are tabs within reach of a thumb. */}
         <nav

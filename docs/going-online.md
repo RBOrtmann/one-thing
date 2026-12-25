@@ -80,6 +80,8 @@ Run `npx wrangler secret put NAME` for each one, and paste its value when asked:
 
 On the Mac, open the address in Safari and choose **File**, then **Add to Dock**.
 
+Each device keeps the icon from the day you added the app. After the icon changes, remove the app from the Home Screen or the Dock and add it again. Your weeks, roadmap and proof are online, so removing it doesn't delete them.
+
 ## Deploying changes
 
 Once this is connected, every merge to `main` goes online by itself. Protect `main` first, as [Workflow](workflow.md#enforcement) describes. GitHub does this for a public repository, or for a private one on a paid plan.

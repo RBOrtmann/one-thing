@@ -78,8 +78,12 @@ for (const width of [320, 393]) {
       await page.goto("/");
       await page.getByRole("list", { name: "This week’s menu" }).getByRole("button").first().tap();
       await expect(page.locator("[data-objective=open]")).toBeVisible();
-      const isCovered = `document.elementFromPoint(${width / 2}, ${height - homeIndicator - 20}).closest("[data-objective=open]") !== null`;
-      expect(await page.evaluate(isCovered)).toBe(true);
+      // The page behind is inert, and elementFromPoint passes over inert elements even when they are drawn on top.
+      const isCovered = await page.evaluate(([x, y]) => {
+        document.getElementById("root")?.removeAttribute("inert");
+        return document.elementFromPoint(x, y)?.closest("[data-objective=open]") != null;
+      }, [width / 2, height - homeIndicator - 20] as const);
+      expect(isCovered).toBe(true);
     });
   });
 }

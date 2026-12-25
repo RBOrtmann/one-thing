@@ -242,11 +242,24 @@ function menuAfter(state: State, objectives: readonly Objective[]): Pick<Changes
       .toSorted((a, b) => rank(a) - rank(b) || inOrder(a, b));
     const place = current.findIndex((each) => each.id === gone.id);
     const replacedBy = (...others: readonly Objective[]): readonly Objective[] => current.toSpliced(place, 1, ...others);
-    const menus = [
-      ...fillers.map((each) => replacedBy(each)),
-      // It may have filled two roles that nothing else fills alone.
-      ...fillers.flatMap((one) => fillers.map((other) => replacedBy(one, other))),
-    ];
-    return menus.find(fits) ?? replacedBy();
+    /** It may have filled two roles that nothing else fills alone, so this tries every two. */
+    const firstPair = (menuWith: (one: Objective, other: Objective) => readonly Objective[]): readonly Objective[] | undefined => {
+      for (const one of fillers) {
+        for (const other of fillers) {
+          const pair = menuWith(one, other);
+          if (fits(pair)) return pair;
+        }
+      }
+      return undefined;
+    };
+    const menuWithAll = fillers.map((each) => replacedBy(each)).find(fits) ?? firstPair(replacedBy);
+    if (menuWithAll !== undefined) return menuWithAll;
+    // On a full menu, two only fit if something else makes room. The current track's step never does.
+    const spare = current.filter((each) => each.id !== gone.id && each.trackId === null && isOpen(each));
+    for (const out of spare.toReversed()) {
+      const menuWithRoom = firstPair((one, other) => replacedBy(one).map((each) => (each === out ? other : each)));
+      if (menuWithRoom !== undefined) return menuWithRoom;
+    }
+    return replacedBy();
   }
 }

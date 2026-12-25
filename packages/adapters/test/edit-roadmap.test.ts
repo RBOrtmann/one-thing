@@ -229,6 +229,20 @@ describe("removing", () => {
     expect(await problems()).toEqual([]);
   });
 
+  test("makes room for two on a full menu, but not by taking off the track's step or anything completed", async () => {
+    must(await remove("texture-photos")); // the other tiny setup task
+    must(await startTrack(deps, owner, { title: "Loop 3", kind: "remix", from: "arrange" }));
+    const step = (await read()).objectives.find((each) => each.trackId !== null)?.id ?? "";
+    await acceptNotes("arrangement-sketch");
+    await setMenu("new-idea", "short-original", "text-logo", "arrangement-sketch", step);
+    await complete("arrangement-sketch");
+    must(await remove("text-logo"));
+    expect(await menu()).toHaveLength(5);
+    expect(await menu()).toEqual(expect.arrayContaining([step, "new-idea", "arrangement-sketch"]));
+    expect(await menu()).not.toContain("short-original");
+    expect(await problems()).toEqual([]);
+  });
+
   test("prefers something this week hasn't offered yet", async () => {
     must(await swapObjective(deps, owner, { replaced: id("check-spotify-names"), replacement: id("search-name") }));
     must(await remove("search-name"));

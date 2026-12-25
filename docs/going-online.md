@@ -70,7 +70,7 @@ Run `npx wrangler secret put NAME` for each one, and paste its value when asked:
 - Sign in. This week's menu appears.
 - `curl -i ADDRESS/api/this-week` has to answer with a redirect to the sign-in page or a refusal, never with data.
 - Upload a short sound on the Mac, complete something with it, then play it on the iPhone and skip to the middle.
-- Pick a file from Dropbox, on the Mac and in the iPhone's Home Screen app. Dropbox's picker once [didn't work in Home Screen apps](https://community.dropbox.com/en/discussion/128428/chooser-unable-to-communicate-with-parent-window-when-website-run-as-ios-desktop-shortcut). If it doesn't hand the file over there, use Upload files, which can open Dropbox through the Files app.
+- Pick a file from Dropbox, on the Mac and in the iPhone's Home Screen app. It worked on an iPhone on December 24, 2026, though it once [didn't in Home Screen apps](https://community.dropbox.com/en/discussion/128428/chooser-unable-to-communicate-with-parent-window-when-website-run-as-ios-desktop-shortcut). If it doesn't hand the file over there, use Upload files, which can open Dropbox through the Files app.
 
 ## 6. Install it on the iPhone
 

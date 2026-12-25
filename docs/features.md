@@ -1,6 +1,6 @@
 # Features
 
-> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen, following a track, the release status, uploading proof, completing an objective, history with playback, the roadmap page and the phone view are built and online. Picking from Dropbox and completing on the phone are built, and tested with a stand-in for Dropbox. Reminders are still planned.
+> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen, following a track, the release status, uploading proof, completing an objective, history with playback, the roadmap page and the phone view are built and online. So are picking from Dropbox and completing on the phone. Reminders are still planned.
 
 ## The weekly loop
 
@@ -150,7 +150,7 @@ Tests: [the starter roadmap](../packages/adapters/test/seed.test.ts), [what the 
 - A ZIP's list leaves out folders and the hidden files macOS adds.
 - The app checks that proof exists and is an accepted type. It does not judge the work.
 
-Tests: [accepted files](../packages/domain/test/files.test.ts), [uploading, completing and history](../packages/adapters/test/proof.test.ts), [sending and playing files](../apps/api/test/proof.test.ts), [the upload form](../tests/e2e/proof.spec.ts), [picking from Dropbox and completing on a phone](../tests/e2e/pick.spec.ts). Those use a stand-in for Dropbox. Picking from the real one still needs a check by hand, most of all in the app on the iPhone's Home Screen.
+Tests: [accepted files](../packages/domain/test/files.test.ts), [uploading, completing and history](../packages/adapters/test/proof.test.ts), [sending and playing files](../apps/api/test/proof.test.ts), [the upload form](../tests/e2e/proof.spec.ts), [picking from Dropbox and completing on a phone](../tests/e2e/pick.spec.ts). Those use a stand-in for Dropbox. With the real one, I picked a sound and completed an objective on an iPhone on December 24, 2026.
 
 ## History
 

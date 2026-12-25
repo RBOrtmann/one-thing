@@ -11,7 +11,7 @@ import type { Completion, Week } from "./week.ts";
 export type HistoryWeek = {
   readonly week: Week;
   readonly days: { readonly monday: LocalDate; readonly sunday: LocalDate };
-  /** The one that won the week comes first, then the others in the order they were completed. */
+  /** Newest first. */
   readonly completions: readonly HistoryEntry[];
 };
 
@@ -21,7 +21,7 @@ export type HistoryEntry = {
   readonly step: { readonly track: Track; readonly step: TrackStep } | null;
 };
 
-/** Every week, newest first. The current week appears once something in it is completed. */
+/** Every week, newest first, and so is what was completed in it. The current week appears once something in it is completed. */
 export function getHistory(
   deps: Dependencies,
   owner: OwnerId,
@@ -33,7 +33,7 @@ export function getHistory(
         days: weekDays(week.id),
         completions: completions
           .filter((each) => each.weekId === week.id)
-          .toSorted((a, b) => Number(isWinner(week, b)) - Number(isWinner(week, a)))
+          .toReversed()
           .map((completion) => ({ completion, step: stepOf(completion, objectives, tracks) })),
       }))
       .filter((each) => each.week.status !== "open" || each.completions.length > 0);
@@ -46,10 +46,6 @@ function stepOf(completion: Completion, objectives: readonly Objective[], tracks
   const track = tracks.find((each) => each.id === objective?.trackId);
   const step = objective?.trackStep ?? null;
   return track === undefined || step === null ? null : { track, step };
-}
-
-function isWinner(week: Week, completion: Completion): boolean {
-  return week.status === "won" && week.wonBy === completion.id;
 }
 
 /** Finds a file by its reference, but only among this owner's own proof. */

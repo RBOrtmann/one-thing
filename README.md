@@ -2,7 +2,7 @@
 
 A personal app for making steady progress toward releasing music. Each week offers a short menu of objectives. Finish one, attach proof, and the week is won.
 
-> **Status:** build steps 1 and 2 are done. Step 3 is nearly done: the app is online, plays sounds from my iPhone's Home Screen, takes proof from either device, and lets me edit the roadmap on both. Picking files from the real Dropbox still has to be tried.
+> **Status:** build steps 1 and 2 are done. So is step 3: the app is online, plays sounds from my iPhone's Home Screen, takes proof from either device, and lets me edit the roadmap on both. Picking a file from Dropbox has been tried on the iPhone, not yet on the Mac.
 
 ![The This week screen on a Mac, with the track being finished, four objectives as colored prints and a square for each week of the year](docs/images/this-week-mac.png)
 
@@ -36,7 +36,7 @@ React, TypeScript, Vite, Tailwind CSS and shadcn/ui, with a small API on Cloudfl
 
 - [x] **1.** Domain rules, local storage, starter roadmap and the weekly screen
 - [x] **2.** Proof upload, completion and history
-- [ ] **3.** Dropbox, deployment, the Roadmap screen with editing, and the phone view
+- [x] **3.** Dropbox, deployment, the Roadmap screen with editing, and the phone view
 - [ ] **4.** Claude connector, reminders and export
 
 ## Running it

@@ -2,7 +2,7 @@
 
 A personal app for making steady progress toward releasing music. Each week offers a short menu of objectives. Finish one, attach proof, and the week is won.
 
-> **Status:** build steps 1 and 2 are done. So is step 3: the app is online, plays sounds from my iPhone's Home Screen, and takes proof from either device, including files picked from Dropbox.
+> **Status:** build steps 1 and 2 are done. So is step 3: the app is online, plays sounds from my iPhone's Home Screen, and takes proof from either device. Picking a file from Dropbox has been tried on the iPhone, not yet on the Mac.
 
 ![The This week screen on a Mac, with the track being finished, four objectives as colored prints and a square for each week of the year](docs/images/this-week-mac.png)
 

@@ -150,13 +150,13 @@ Tests: [the starter roadmap](../packages/adapters/test/seed.test.ts), [what the 
 - A ZIP's list leaves out folders and the hidden files macOS adds.
 - The app checks that proof exists and is an accepted type. It does not judge the work.
 
-Tests: [accepted files](../packages/domain/test/files.test.ts), [uploading, completing and history](../packages/adapters/test/proof.test.ts), [sending and playing files](../apps/api/test/proof.test.ts), [the upload form](../tests/e2e/proof.spec.ts), [picking from Dropbox and completing on a phone](../tests/e2e/pick.spec.ts). Those use a stand-in for Dropbox. With the real one, I picked a sound and completed an objective on an iPhone on December 24, 2026.
+Tests: [accepted files](../packages/domain/test/files.test.ts), [uploading, completing and history](../packages/adapters/test/proof.test.ts), [sending and playing files](../apps/api/test/proof.test.ts), [the upload form](../tests/e2e/proof.spec.ts), [picking from Dropbox and completing on a phone](../tests/e2e/pick.spec.ts). Those use a stand-in for Dropbox. With the real one, I picked a sound and completed an objective on an iPhone on December 24, 2026. Dropbox opened in a browser tab inside the app and handed the file back. Picking on the Mac hasn't been tried with the real one yet.
 
 ## History
 
 History lists every week, newest first, with what was completed and its proof. The current week appears once something in it is completed.
 
-- The objective that won the week comes first, then any others.
+- Within a week, the objective completed last comes first.
 - Weeks from an earlier year show the year.
 - A week with nothing in it says "Nothing this week". A week with only setup tasks that couldn't win it says "not won" next to its dates.
 - Sounds play in place, one at a time. Tapping or dragging along the waveform, or pressing the arrow keys, moves through the sound. An arrow key moves 5 seconds. Scrolling the page with a thumb that starts on a waveform doesn't.

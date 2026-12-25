@@ -242,7 +242,7 @@ describe("completing with proof", () => {
 describe("history", () => {
   const history = async () => must(await getHistory(deps, owner));
 
-  test("lists weeks newest first, with the winner first and missed weeks plainly", async () => {
+  test("lists the newest first, both weeks and what is in them, and missed weeks plainly", async () => {
     expect(await history()).toEqual([]);
     await complete("check-spotify-names", [{ type: "note", text: "Two" }]);
     await complete("new-idea", [asProof(must(await upload()))]);
@@ -250,7 +250,7 @@ describe("history", () => {
     const weeks = await history();
     expect(weeks.map((each) => [each.week.id, each.week.status, each.completions.map((one) => one.completion.objectiveId)])).toEqual([
       ["2027-W02", "missed", []],
-      ["2027-W01", "won", ["check-spotify-names", "new-idea"]],
+      ["2027-W01", "won", ["new-idea", "check-spotify-names"]],
     ]);
   });
 

@@ -2,7 +2,7 @@ import { clockText } from "../words.ts";
 import { PlayButton } from "./play-button.tsx";
 import type { Player } from "./use-player.ts";
 
-/** Stays at the bottom of the screen, within reach of a thumb. */
+/** Stays at the bottom of the screen, above a phone's tabs and within reach of a thumb. */
 export function PlayerBar({ player }: { readonly player: Player }) {
   const { current } = player;
   if (current === null) return null;
@@ -10,7 +10,7 @@ export function PlayerBar({ player }: { readonly player: Player }) {
   return (
     <section
       aria-label="Player"
-      className="on-ink fixed inset-x-0 bottom-0 z-10 bg-ink text-paper pb-[env(safe-area-inset-bottom)]"
+      className="on-ink fixed inset-x-0 bottom-(--tabs) z-10 bg-ink text-paper sm:pb-[env(safe-area-inset-bottom)]"
     >
       <div className="mx-auto flex max-w-[1280px] items-center gap-3.5 px-5 py-3.5 sm:px-14">
         <PlayButton

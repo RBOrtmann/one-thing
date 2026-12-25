@@ -84,7 +84,7 @@ export function RoadmapPage() {
       )}
       <div role="status">
         {lastRemoved !== null && (
-          <div className="on-ink fixed inset-x-0 bottom-0 z-20 flex items-center gap-4 bg-ink px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-paper sm:px-14">
+          <div className="on-ink fixed inset-x-0 bottom-(--tabs) z-10 flex items-center gap-4 bg-ink px-5 py-3 text-paper sm:px-14 sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <p className="mr-auto line-clamp-2">Removed “{lastRemoved.title}”</p>
             <PutBack objective={lastRemoved} onDone={afterPutBack} />
           </div>

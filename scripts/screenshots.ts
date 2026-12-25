@@ -103,19 +103,20 @@ try {
   await page.request.post(`${url}/test/reset?now=2027-01-05T15:00:00Z`);
   await track("Night Drive", "original", "arrange");
   await completeWith(page.request, "audio", [sound("Night drive arranged.wav", fade)]);
+  // A whole page in one picture would leave the tabs in the middle of it.
   const touch = await (await browser.newContext({ ...devices["iPhone 15"], deviceScaleFactor: 2 })).newPage();
   for (const [screen, name] of [[page, "roadmap-mac.png"], [touch, "roadmap-iphone.png"]] as const) {
     await screen.goto(`${url}/roadmap`);
     await screen.getByRole("heading", { level: 1 }).waitFor();
     await screen.evaluate("document.fonts.ready");
-    await screen.screenshot({ path: join(images, name), fullPage: true });
+    await screen.screenshot({ path: join(images, name), fullPage: screen !== touch });
   }
 
   await page.getByRole("button", { name: /^Edit Publish/ }).click();
   await page.getByRole("dialog", { name: "Edit objective" }).waitFor();
   await page.screenshot({ path: join(images, "edit-objective-mac.png") });
   await touch.getByRole("button", { name: /^Reorder Publish/ }).tap();
-  await touch.getByRole("button", { name: "Save order" }).waitFor();
+  await touch.getByRole("button", { name: "Save order" }).evaluate((node) => { node.scrollIntoView({ block: "center" }); });
   await touch.screenshot({ path: join(images, "reorder-iphone.png") });
 
   for (const type of ["loop", "sound"]) await page.request.post(`${url}/api/spins`, { data: { type } });
@@ -124,7 +125,7 @@ try {
     await screen.goto(`${url}/spin`);
     await screen.getByRole("heading", { level: 1 }).waitFor();
     await screen.evaluate("document.fonts.ready");
-    await screen.screenshot({ path: join(images, name), fullPage: true });
+    await screen.screenshot({ path: join(images, name), fullPage: screen !== touch });
   }
   await page.getByRole("button", { name: "Edit the loop lists" }).click();
   await page.getByRole("dialog", { name: "Edit loop lists" }).waitFor();

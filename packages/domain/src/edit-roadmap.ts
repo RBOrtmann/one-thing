@@ -225,6 +225,8 @@ function menuAfter(state: State, objectives: readonly Objective[]): Pick<Changes
   const isOpen = (each: Objective): boolean => completionIn(week, each.id, completions) === undefined;
   let menu: readonly Objective[] = before.map((each) => (isOpen(each) ? (objectives.find((one) => one.id === each.id) ?? each) : each));
   for (const old of before.filter((each) => isOpen(each) && availableBefore.includes(each))) {
+    // Making room for another may have taken it off already.
+    if (!menu.some((each) => each.id === old.id)) continue;
     const now = available.find((each) => each.id === old.id);
     if (now === old || (now !== undefined && fits(menu))) continue;
     menu = withoutOne(menu, old);

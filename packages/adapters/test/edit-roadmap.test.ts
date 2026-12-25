@@ -315,6 +315,22 @@ describe("removing", () => {
     expect(await problems()).toEqual([]);
   });
 
+  test("something put back that two on a full menu wait for takes nothing else off", async () => {
+    must(await remove("texture-photos"));
+    const waiting = await find("text-logo");
+    must(await edit("text-logo", { ...same(waiting), place: inStage({ prerequisites: [id("short-original")] }) }));
+    must(await remove("short-original"));
+    must(await startTrack(deps, owner, { title: "Loop 3", kind: "remix", from: "arrange" }));
+    const step = (await read()).objectives.find((each) => each.trackId !== null)?.id ?? "";
+    await acceptNotes("arrangement-sketch");
+    await setMenu("new-idea", "arrangement-sketch", "text-logo", "publish-short-original", step);
+    await complete("arrangement-sketch");
+    must(await restore("short-original"));
+    expect(await menu()).toHaveLength(5);
+    expect(await menu()).toEqual(expect.arrayContaining(["new-idea", "arrangement-sketch", step]));
+    expect(await problems()).toEqual([]);
+  });
+
   test("a step that a track finished stays on the menu when another is removed", async () => {
     await look();
     await markDone("short-original");

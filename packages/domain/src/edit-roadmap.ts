@@ -255,7 +255,8 @@ function menuAfter(state: State, objectives: readonly Objective[]): Pick<Changes
     const menuWithAll = fillers.map((each) => replacedBy(each)).find(fits) ?? firstPair(replacedBy);
     if (menuWithAll !== undefined) return menuWithAll;
     // On a full menu, two only fit if something else makes room. The current track's step never does.
-    const spare = current.filter((each) => each.id !== gone.id && each.trackId === null && isOpen(each));
+    // A roadmap step that a track finished is done without a completion of its own.
+    const spare = current.filter((each) => each.id !== gone.id && each.trackId === null && each.progress !== "done" && isOpen(each));
     for (const out of spare.toReversed()) {
       const menuWithRoom = firstPair((one, other) => replacedBy(one).map((each) => (each === out ? other : each)));
       if (menuWithRoom !== undefined) return menuWithRoom;

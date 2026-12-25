@@ -225,6 +225,8 @@ function menuAfter(state: State, objectives: readonly Objective[]): Pick<Changes
   const isOpen = (each: Objective): boolean => completionIn(week, each.id, completions) === undefined;
   let menu: readonly Objective[] = before.map((each) => (isOpen(each) ? (objectives.find((one) => one.id === each.id) ?? each) : each));
   for (const old of before.filter((each) => isOpen(each) && availableBefore.includes(each))) {
+    // Making room for another may have taken it off already.
+    if (!menu.some((each) => each.id === old.id)) continue;
     const now = available.find((each) => each.id === old.id);
     if (now === old || (now !== undefined && fits(menu))) continue;
     menu = withoutOne(menu, old);
@@ -242,11 +244,25 @@ function menuAfter(state: State, objectives: readonly Objective[]): Pick<Changes
       .toSorted((a, b) => rank(a) - rank(b) || inOrder(a, b));
     const place = current.findIndex((each) => each.id === gone.id);
     const replacedBy = (...others: readonly Objective[]): readonly Objective[] => current.toSpliced(place, 1, ...others);
-    const menus = [
-      ...fillers.map((each) => replacedBy(each)),
-      // It may have filled two roles that nothing else fills alone.
-      ...fillers.flatMap((one) => fillers.map((other) => replacedBy(one, other))),
-    ];
-    return menus.find(fits) ?? replacedBy();
+    /** It may have filled two roles that nothing else fills alone, so this tries every two. */
+    const firstPair = (menuWith: (one: Objective, other: Objective) => readonly Objective[]): readonly Objective[] | undefined => {
+      for (const one of fillers) {
+        for (const other of fillers) {
+          const pair = menuWith(one, other);
+          if (fits(pair)) return pair;
+        }
+      }
+      return undefined;
+    };
+    const menuWithAll = fillers.map((each) => replacedBy(each)).find(fits) ?? firstPair(replacedBy);
+    if (menuWithAll !== undefined) return menuWithAll;
+    // On a full menu, two only fit if something else makes room. The current track's step never does.
+    // A roadmap step that a track finished is done without a completion of its own.
+    const spare = current.filter((each) => each.id !== gone.id && each.trackId === null && each.progress !== "done" && isOpen(each));
+    for (const out of spare.toReversed()) {
+      const menuWithRoom = firstPair((one, other) => replacedBy(one).map((each) => (each === out ? other : each)));
+      if (menuWithRoom !== undefined) return menuWithRoom;
+    }
+    return replacedBy();
   }
 }

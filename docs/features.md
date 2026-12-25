@@ -138,7 +138,7 @@ The Roadmap page can change everything in it except the stages themselves, on th
 - **Reorder** moves the objectives of one stage up and down. The order decides what is offered first among those offered equally long ago.
 - **Remove** takes an objective off the roadmap. What waited for it no longer does. It is kept under "Removed" at the bottom, and can be put back where it was. History keeps everything completed with it.
 - A new objective isn't added to this week's menu. It can be swapped in, and later menus may offer it.
-- If an objective on this week's menu is removed, has to wait, or no longer fits the menu rules, something else takes its place, of the same kind if possible. One completed this week stays on the menu.
+- If an objective on this week's menu is removed, has to wait, or no longer fits the menu rules, something else takes its place, of the same kind if possible. If it filled two roles that no single objective can, two come in, and on a full menu one other open objective makes room for them. The current track's step never does. One completed this week stays on the menu.
 - Every week needs something to offer. So at least three Ableton objectives for any week have to remain, one of them tiny, and the app refuses a change that would leave fewer.
 - Objectives can't wait for each other in a circle.
 - The steps of a track aren't on this page, because they come from the track.

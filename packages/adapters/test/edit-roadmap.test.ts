@@ -229,6 +229,33 @@ describe("removing", () => {
     expect(await problems()).toEqual([]);
   });
 
+  test("makes room for two on a full menu, but not by taking off the track's step or anything completed", async () => {
+    must(await remove("texture-photos")); // the other tiny setup task
+    must(await startTrack(deps, owner, { title: "Loop 3", kind: "remix", from: "arrange" }));
+    const step = (await read()).objectives.find((each) => each.trackId !== null)?.id ?? "";
+    await acceptNotes("arrangement-sketch");
+    await setMenu("new-idea", "short-original", "text-logo", "arrangement-sketch", step);
+    await complete("arrangement-sketch");
+    must(await remove("text-logo"));
+    expect(await menu()).toHaveLength(5);
+    expect(await menu()).toEqual(expect.arrayContaining([step, "new-idea", "arrangement-sketch"]));
+    expect(await menu()).not.toContain("short-original");
+    expect(await problems()).toEqual([]);
+  });
+
+  test("makes room without taking off a roadmap step that a track finished", async () => {
+    must(await remove("texture-photos"));
+    must(await startTrack(deps, owner, { title: "Loop 3", kind: "remix", from: "arrange" }));
+    const step = (await read()).objectives.find((each) => each.trackId !== null)?.id ?? "";
+    await setMenu("new-idea", "arrangement-sketch", "text-logo", "short-original", step);
+    await markDone("short-original"); // done, with no completion of its own
+    must(await remove("text-logo"));
+    expect(await menu()).toHaveLength(5);
+    expect(await menu()).toEqual(expect.arrayContaining([step, "new-idea", "short-original"]));
+    expect(await menu()).not.toContain("arrangement-sketch");
+    expect(await problems()).toEqual([]);
+  });
+
   test("prefers something this week hasn't offered yet", async () => {
     must(await swapObjective(deps, owner, { replaced: id("check-spotify-names"), replacement: id("search-name") }));
     must(await remove("search-name"));
@@ -285,6 +312,22 @@ describe("removing", () => {
     await setMenu("new-idea", "bounce-old-project", "pick-colors");
     must(await restore("save-covers"));
     expect(await menu()).not.toContain("pick-colors");
+    expect(await problems()).toEqual([]);
+  });
+
+  test("something put back that two on a full menu wait for takes nothing else off", async () => {
+    must(await remove("texture-photos"));
+    const waiting = await find("text-logo");
+    must(await edit("text-logo", { ...same(waiting), place: inStage({ prerequisites: [id("short-original")] }) }));
+    must(await remove("short-original"));
+    must(await startTrack(deps, owner, { title: "Loop 3", kind: "remix", from: "arrange" }));
+    const step = (await read()).objectives.find((each) => each.trackId !== null)?.id ?? "";
+    await acceptNotes("arrangement-sketch");
+    await setMenu("new-idea", "arrangement-sketch", "text-logo", "publish-short-original", step);
+    await complete("arrangement-sketch");
+    must(await restore("short-original"));
+    expect(await menu()).toHaveLength(5);
+    expect(await menu()).toEqual(expect.arrayContaining(["new-idea", "arrangement-sketch", step]));
     expect(await problems()).toEqual([]);
   });
 

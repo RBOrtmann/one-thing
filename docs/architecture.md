@@ -184,7 +184,7 @@ sequenceDiagram
 
 Partial requests make seeking work. This path was the riskiest part of the design, so it was [tested with a real file](decisions/README.md#5-dropbox-for-proof-files) before the adapter was built. Cloudflare R2 remains the fallback.
 
-A file is passed on to Dropbox as it arrives, without the app looking at it on the way. A large one never has to fit in memory, and costs almost none of the [10 milliseconds of processor time](https://developers.cloudflare.com/workers/platform/limits/#cpu-time) that the free plan allows for a request. Dropbox shows the file only after a last request that gives its size, so an upload that breaks off leaves nothing behind.
+A file is passed on to Dropbox as it arrives, without the app looking at it on the way. A large one never has to fit in memory, and its size adds little processor time. The first real copy, of 17 MB, used 11 milliseconds for the whole request. The free plan allows [10 milliseconds, with some room for going over now and then](https://developers.cloudflare.com/workers/platform/limits/#cpu-time). Dropbox shows the file only after a last request that gives its size, so an upload that breaks off leaves nothing behind.
 
 ## Running online
 

@@ -1,3 +1,4 @@
+import { tmpdir } from "node:os";
 import {
   addObjective, completeWithProof, editObjective, getHistory, getRoadmap, getThisWeek, menuProblems, offerableObjectives, removeObjective,
   reorderObjectives, restoreObjective, startTrack, type MilestoneId, type Objective, type ObjectiveDetails, type ObjectivePlace, type ProofDependencies,
@@ -24,7 +25,7 @@ beforeEach(async () => {
   clock = new FakeClock("2027-01-05T15:00:00Z"); // Tuesday of W01, the first of four weeks in January
   deps = {
     repository, clock, listArchive, ids: randomIds, timeZone: TimeZoneText.parse("America/New_York"),
-    storage: new LocalProofStorage("/nowhere"), // these tests store no files
+    storage: new LocalProofStorage(tmpdir()), // these tests store no files
   };
 });
 

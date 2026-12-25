@@ -1,7 +1,7 @@
 import { tmpdir } from "node:os";
 import {
   addObjective, completeWithProof, editObjective, getHistory, getRoadmap, getThisWeek, menuProblems, offerableObjectives, removeObjective,
-  reorderObjectives, restoreObjective, startTrack, type MilestoneId, type Objective, type ObjectiveDetails, type ObjectivePlace, type ProofDependencies,
+  reorderObjectives, restoreObjective, startTrack, swapObjective, type MilestoneId, type Objective, type ObjectiveDetails, type ObjectivePlace, type ProofDependencies,
   type TrackDependencies,
 } from "@one-thing/domain";
 import { beforeEach, describe, expect, test } from "vitest";
@@ -63,6 +63,10 @@ const problems = async () => {
   const { objectives, tracks } = await read();
   const { menu: entries, standing } = await look();
   return menuProblems(entries.map((each) => each.objective), standing.mode, offerableObjectives(objectives, tracks));
+};
+const setMenu = async (...items: string[]) => {
+  const { week } = await look();
+  await deps.repository.save(owner, (await read()).version, { weeks: [{ ...week, menu: items.map(id) }] });
 };
 const complete = async (text: string) =>
   must(await completeWithProof(deps, owner, { objectiveId: id(text), note: "", proofs: [{ type: "note", text: "Done" }] }));
@@ -198,13 +202,34 @@ describe("removing", () => {
     }
   });
 
+  test("brings in two when it was the menu's only tiny objective and its only setup task", async () => {
+    must(await remove("texture-photos")); // the other tiny setup task
+    await setMenu("new-idea", "arrangement-sketch", "text-logo");
+    expect(await problems()).toEqual([]);
+    must(await remove("text-logo"));
+    expect(await menu()).toHaveLength(4);
+    expect(await problems()).toEqual([]);
+  });
+
+  test("prefers something this week hasn't offered yet", async () => {
+    must(await swapObjective(deps, owner, { replaced: id("check-spotify-names"), replacement: id("search-name") }));
+    must(await remove("search-name"));
+    expect(await menu()).toContain("claim-handles"); // and not check-spotify-names again
+  });
+
+  test("shares no place with something added while it was gone", async () => {
+    const first = await add({ title: "First" });
+    must(await remove(first));
+    const second = await add({ title: "Second" });
+    must(await restore(first));
+    expect((await find(first)).position).not.toBe((await find(second)).position);
+    expect((await stepsOf(setupStage)).slice(-2)).toEqual([first, second]);
+  });
+
   test("something put back that the menu was waiting for takes the waiting one off", async () => {
     must(await remove("save-covers"));
     must(await remove("check-spotify-names"));
-    const { version, weeks } = await (await look(), read());
-    const [week] = weeks;
-    if (week === undefined) throw new Error("No week");
-    await deps.repository.save(owner, version, { weeks: [{ ...week, menu: [id("new-idea"), id("bounce-old-project"), id("pick-colors")] }] });
+    await setMenu("new-idea", "bounce-old-project", "pick-colors");
     must(await restore("save-covers"));
     expect(await menu()).not.toContain("pick-colors");
     expect(await problems()).toEqual([]);
@@ -255,6 +280,14 @@ describe("removing", () => {
     }
   });
 
+  test("allows any change when there is already too little", async () => {
+    await look();
+    const { objectives, version } = await read();
+    const always = objectives.filter((each) => each.progress === "repeatable");
+    await deps.repository.save(owner, version, { removed: always.slice(2) });
+    expect(await remove("new-idea")).toMatchObject({ ok: true });
+  });
+
   test("an edit can't leave too little either", async () => {
     const { objectives } = await read();
     const tiny = objectives.filter((each) => each.progress === "repeatable" && each.size === "tiny");
@@ -265,6 +298,18 @@ describe("removing", () => {
 });
 
 describe("reordering", () => {
+  test("an earlier stage comes first on the menu, even if its objective was added later", async () => {
+    const optional = (milestoneId: MilestoneId) => add({ place: inStage({ milestoneId, optional: true }) });
+    const later = await optional(stageId("release-an-original"));
+    const sooner = await optional(setupStage);
+    const { objectives, version } = await read();
+    // Nothing else is left to set up, so only the two compete.
+    const done = objectives.filter((each) => each.kind === "release_setup" && each.id !== later && each.id !== sooner);
+    await deps.repository.save(owner, version, { objectives: done.map((each): Objective => ({ ...each, progress: "done" })) });
+    expect(await menu()).toContain(sooner);
+    expect(await menu()).not.toContain(later);
+  });
+
   test("puts one stage in the new order, and nothing else moves", async () => {
     const before = (await read()).objectives;
     const order = (await stepsOf(setupStage)).toReversed();

@@ -137,9 +137,9 @@ The tokens are defined in [`styles.css`](../apps/web/src/styles.css), with Tailw
 
 The drawings are made by [`draw-prints.ts`](../scripts/draw-prints.ts). Change them there and run `npm run prints`, instead of editing `prints.svg`.
 
-<img src="../apps/web/public/icon-180.png" width="90" alt="The app's icon: one six-sided piece of orange paper with ink speckles and a black shadow, on cream">
+<img src="../apps/web/public/mark-180.png" width="90" alt="The app's icon: a number 1 cut out of a six-sided piece of orange paper, with ink speckles and a black shadow, on cream">
 
-**Icon:** one piece of orange paper, the same mark as beside the name. The same script draws it for the Home Screen and the Dock.
+**Logo:** a number 1 cut out of one piece of orange paper, for the one thing to do this week. The same script draws it for the Home Screen, the Dock and beside the name, where it has no speckles. The browser tab has a flat version in [`index.html`](../apps/web/index.html). An iPhone keeps the icon it had when the app was added, so a new one shows only after [adding the app again](going-online.md#6-install-it-on-the-iphone).
 
 **Motion:**
 

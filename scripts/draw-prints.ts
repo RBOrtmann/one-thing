@@ -344,22 +344,29 @@ const symbols = Object.entries(drawings).map(
 );
 const plate = disc();
 
-/** The app's mark on the Home Screen and in the Dock: one piece of orange paper. Phones round the corners themselves. */
+/** The app's mark: a number 1 cut out of one piece of orange paper. Phones round the corners of the icon themselves. */
 const mark: Shape = [[112, 60], [290, 82], [352, 206], [274, 338], [124, 346], [50, 196]];
+const one: Shape = [[192, 100], [251, 96], [245, 308], [178, 310], [182, 175], [135, 191], [126, 142]];
+const moved = (shape: Shape, right: number, down: number): Shape => shape.map(([x, y]) => [x + right, y + down]);
+const paper = "#ebe0cc";
+/** The ink edge around the 1 is the shadow that the orange paper drops into the hole. */
+const hole = cut(one, ink) + cut(moved(one, 6, 7), paper);
+const shadow = cut(moved(mark, 10, 13), ink);
 const icon = [
-  cut([[0, 0], [400, 0], [400, 400], [0, 400]], "#ebe0cc"),
-  cut(mark.map(([x, y]) => [x + 10, y + 13]), ink),
+  cut([[0, 0], [400, 0], [400, 400], [0, 400]], paper),
+  shadow,
   speckled(mark, flame, 900, 50, 2.6),
+  hole,
 ].join("");
-// The wheel comes last, because each drawing continues the random sequence of the one before.
+// The wheel comes after the icon, because each drawing continues the random sequence of the one before.
 writeFileSync(
   join(import.meta.dirname, "../apps/web/src/prints.svg"),
-  `<svg xmlns="http://www.w3.org/2000/svg">\n${symbols.join("\n")}\n<symbol id="disc" viewBox="0 0 200 200">${plate}</symbol>\n<symbol id="wheel" viewBox="0 0 400 400">${wheel()}</symbol>\n</svg>\n`,
+  `<svg xmlns="http://www.w3.org/2000/svg">\n${symbols.join("\n")}\n<symbol id="disc" viewBox="0 0 200 200">${plate}</symbol>\n<symbol id="wheel" viewBox="0 0 400 400">${wheel()}</symbol>\n<symbol id="mark" viewBox="0 0 332 319"><g transform="translate(-40 -50)">${shadow}${cut(mark, flame)}${hole}</g></symbol>\n</svg>\n`,
 );
 const browser = await chromium.launch();
 for (const size of [180, 512]) {
   const page = await browser.newPage({ viewport: { width: size, height: size } });
   await page.setContent(`<style>body{margin:0}svg{display:block}</style><svg width="${size}" height="${size}" viewBox="0 0 400 400">${icon}</svg>`);
-  await page.screenshot({ path: join(import.meta.dirname, `../apps/web/public/icon-${size}.png`) });
+  await page.screenshot({ path: join(import.meta.dirname, `../apps/web/public/mark-${size}.png`) });
 }
 await browser.close();

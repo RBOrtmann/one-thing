@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** the weekly screen, history and roadmap are built, and the images are screenshots with sample data. The phone view is built too, and works from a real iPhone's Home Screen.
+> **Status:** the weekly screen, history, roadmap and spinners are built, and the images are screenshots with sample data. The phone view is built too, and works from a real iPhone's Home Screen.
 
 The app should feel like a set of cut-paper prints pinned to warm paper: bold, handmade and a little loud. Each objective is a print with its own drawing. Orange belongs to winning.
 
@@ -69,6 +69,21 @@ Choosing a track above the weeks shows its versions, oldest step first, with a b
 
 ![Edit objective dialog over the dimmed roadmap: a title, the stage it belongs to, the kind of work, two checkboxes, what it waits for, and Save, Cancel and Remove buttons](images/edit-objective-mac.png)
 
+## Spin
+
+![Spin page on the Mac under the heading Stuck? Spin. Two large sheets, Loop in yellow and Sound in olive, each with a paper wheel in twelve slices, the result in heavy type and an Edit lists button](images/spin-mac.png)
+
+- Each spinner is a sheet of color with a wheel. The wheel turns while names go by under it, both slow down together, and the result appears when it stops.
+- The slices have no names on them, because the lists are too long to read on a wheel.
+- The main button says "Spin", then "Spin again". After the second spin it is gone, and a line says the result stands until tomorrow.
+- A result from an earlier day has its date above it.
+
+<img src="images/spin-iphone.png" width="240" alt="Spin page on an iPhone, with the two sheets one above the other">
+
+Edit lists opens both lists as plain text:
+
+![Edit loop lists dialog: two text fields, Genres with a tempo range on each line and Twists, with Save and Cancel](images/spin-lists-mac.png)
+
 ## On the iPhone
 
 <img src="images/roadmap-iphone.png" width="320" alt="Roadmap on an iPhone: the current stage as a yellow sheet, then the closed strips, with Edit, Add and Reorder buttons">
@@ -92,6 +107,8 @@ Only the online version asks for a sign-in. When it runs out, a line with a Sign
 flowchart LR
     W[This week, built] --- H[History, built]
     H --- R[Roadmap, built]
+    R --- S[Spin, built]
+    S --> L[Edit lists, built]
     W --> T[Current track, Mac only, built]
     W --> P[Attach proof, built]
     H --> D[Proof and player, built]
@@ -114,7 +131,7 @@ The tokens are defined in [`styles.css`](../apps/web/src/styles.css), with Tailw
 
 **Type:** Schibsted Grotesk, an open source typeface. Headings use its heaviest weight, set tight. Sentence case throughout.
 
-**Drawings:** 14 cut-paper drawings and a record, with ink speckles for shading. Every objective in the starter roadmap has one chosen for it in [`prints.ts`](../apps/web/src/prints.ts). Each step of a track has one too. Any other objective added later gets the one for its kind. Prints shown together get different colors, until all four are used.
+**Drawings:** 14 cut-paper drawings, a record and a wheel, with ink speckles for shading. Every objective in the starter roadmap has one chosen for it in [`prints.ts`](../apps/web/src/prints.ts). Each step of a track has one too. Any other objective added later gets the one for its kind. Prints shown together get different colors, until all four are used.
 
 The drawings are made by [`draw-prints.ts`](../scripts/draw-prints.ts). Change them there and run `npm run prints`, instead of editing `prints.svg`.
 
@@ -132,6 +149,7 @@ The drawings are made by [`draw-prints.ts`](../scripts/draw-prints.ts). Change t
 | An objective opens or closes | A circle of its color grows from the click, or shrinks back |
 | A week is won | The orange flood. This is the biggest one, and only a win gets it |
 | A sound plays | Its record slides out and spins |
+| I spin for an idea | The wheel turns about four times and slows to a stop, while names go by |
 
 ## Components
 
@@ -145,7 +163,7 @@ Dialogs, menus, forms and other standard parts come from shadcn/ui, restyled wit
 - The drawings are decoration, so screen readers skip them.
 - Shapes and squares always have a text equivalent, so color is never the only signal.
 - Touch targets are at least 44 by 44 points.
-- With reduced motion on, nothing in the table above moves. Objectives open and close at once.
+- With reduced motion on, nothing in the table above moves. Objectives open and close at once, and a spin shows its result right away.
 
 ## Updating the images
 

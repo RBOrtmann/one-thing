@@ -3,7 +3,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FakeClock, listArchive, randomIds, TimeZoneText } from "@one-thing/adapters";
+import { FakeClock, listArchive, randomIds, systemRandom, TimeZoneText } from "@one-thing/adapters";
 import { LocalProofStorage, SqliteRepository } from "@one-thing/adapters/local";
 import { createLocalApp, listen, type Picker } from "@one-thing/api/local";
 import { Hono } from "hono";
@@ -33,6 +33,7 @@ async function freshApp(now: string, withDropbox = false): Promise<Hono> {
     storage: new LocalProofStorage(files),
     listArchive,
     ids: randomIds,
+    random: systemRandom,
     clock,
     timeZone,
   }, withDropbox ? picker : null);

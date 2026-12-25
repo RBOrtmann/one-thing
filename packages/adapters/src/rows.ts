@@ -1,10 +1,10 @@
 import {
-  isFileProof, trackSteps, type Changes, type Completion, type FileProof, type Milestone, type Objective, type OwnerId, type Proof,
-  type Records, type Roadmap, type Track, type Week,
+  isFileProof, spinnerTypes, trackSteps, type Changes, type Completion, type FileProof, type Milestone, type Objective, type OwnerId, type Proof,
+  type Records, type Roadmap, type Spinner, type Track, type Week,
 } from "@one-thing/domain";
 import { z } from "zod";
 import {
-  CompletionIdText, FileRefText, MilestoneIdText, ObjectiveIdText, OwnerIdText, TrackIdText, WebLinkText, WeekIdText,
+  CompletionIdText, FileRefText, LocalDateText, MilestoneIdText, ObjectiveIdText, OwnerIdText, TrackIdText, WebLinkText, WeekIdText,
 } from "./parsing.ts";
 
 /** One SQL command with its values. SQLite and D1 run the same ones. */
@@ -66,6 +66,20 @@ const TrackRow = z
     status: z.enum(["current", "set_aside", "released"]),
   })
   .transform(({ owner_id, ...row }): Track => ({ ...row, ownerId: owner_id }));
+
+const SpinnerRow = z
+  .object({
+    owner_id: OwnerIdText,
+    type: z.enum(spinnerTypes),
+    lists: json(z.object({
+      ideas: nonEmpty(z.object({ name: z.string(), tempo: z.object({ slowest: z.int(), fastest: z.int() }).nullable() })),
+      twists: nonEmpty(z.string()),
+    })).nullable(),
+    spin: json(z.object({
+      day: LocalDateText, idea: z.string(), tempo: z.int().nullable(), twist: z.string(), isRespin: z.boolean(),
+    })).nullable(),
+  })
+  .transform(({ owner_id, ...row }): Spinner => ({ ...row, ownerId: owner_id }));
 
 const weekColumns = { owner_id: OwnerIdText, id: WeekIdText, menu: idList, offered: idList };
 const WeekRow = z
@@ -138,12 +152,13 @@ export function readRecords(owner: OwnerId): readonly Statement[] {
       "SELECT * FROM tracks WHERE owner_id = ? ORDER BY rowid",
       "SELECT proof FROM uploads WHERE owner_id = ? ORDER BY rowid",
       "SELECT * FROM objectives WHERE owner_id = ? AND removed = 1 ORDER BY position",
+      "SELECT * FROM spinners WHERE owner_id = ? ORDER BY type",
     ].map((sql) => ({ sql, values: [owner] })),
   ];
 }
 
 export function recordsFrom(answers: readonly (readonly unknown[])[]): Records {
-  const [owners = [], milestones = [], objectives = [], weeks = [], completions = [], tracks = [], uploads = [], removed = []] = answers;
+  const [owners = [], milestones = [], objectives = [], weeks = [], completions = [], tracks = [], uploads = [], removed = [], spinners = []] = answers;
   return {
     version: versionFrom(owners),
     milestones: milestones.map((row) => MilestoneRow.parse(row)),
@@ -153,6 +168,7 @@ export function recordsFrom(answers: readonly (readonly unknown[])[]): Records {
     tracks: tracks.map((row) => TrackRow.parse(row)),
     uploads: uploads.map((row) => UploadRow.parse(row)),
     removed: removed.map((row) => ObjectiveRow.parse(row)),
+    spinners: spinners.map((row) => SpinnerRow.parse(row)),
   };
 }
 
@@ -194,6 +210,13 @@ export function saveChanges(owner: OwnerId, changes: Changes): readonly Statemen
           sql: "INSERT INTO uploads (owner_id, file, proof) VALUES (?, ?, ?)",
           values: [owner, changes.upload.file, JSON.stringify(changes.upload)],
         }]),
+    ...(changes.spinners ?? []).map((each) => ({
+      sql: `INSERT INTO spinners (owner_id, type, lists, spin) VALUES (?, ?, ?, ?)
+              ON CONFLICT DO UPDATE SET lists = excluded.lists, spin = excluded.spin`,
+      values: [
+        owner, each.type, each.lists === null ? null : JSON.stringify(each.lists), each.spin === null ? null : JSON.stringify(each.spin),
+      ],
+    })),
     ...(changes.completion === undefined ? [] : addCompletion(owner, changes.completion)),
   ];
 }

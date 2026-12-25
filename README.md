@@ -2,7 +2,7 @@
 
 A personal app for making steady progress toward releasing music. Each week offers a short menu of objectives. Finish one, attach proof, and the week is won.
 
-> **Status:** build steps 1 and 2 are done. So is step 3: the app is online, plays sounds from my iPhone's Home Screen, takes proof from either device, and lets me edit the roadmap on both. Picking a file from Dropbox has been tried on the iPhone, not yet on the Mac.
+> **Status:** build steps 1 and 2 are done. So is step 3: the app is online, plays sounds from my iPhone's Home Screen, takes proof from either device, lets me edit the roadmap on both, and has two spinners for days without an idea. Picking a file from Dropbox has been tried on the iPhone, not yet on the Mac.
 
 ![The This week screen on a Mac, with the track being finished, four objectives as colored prints and a square for each week of the year](docs/images/this-week-mac.png)
 
@@ -13,6 +13,7 @@ A personal app for making steady progress toward releasing music. Each week offe
 3. One completed objective wins the week. At least two weeks a month must be won in Ableton.
 4. I name one track to finish, and its next step stays on the menu until it is released.
 5. On the iPhone, I can complete objectives and play back what I made.
+6. When I have no idea what to make, a spinner picks a genre for a loop, or a sound to design.
 
 ## Documentation
 

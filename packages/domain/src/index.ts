@@ -12,6 +12,8 @@ export * from "./proof.ts";
 export * from "./releases.ts";
 export * from "./result.ts";
 export * from "./roadmap.ts";
+export * from "./spinners.ts";
+export * from "./starter-spinners.ts";
 export * from "./this-week.ts";
 export * from "./track-use-cases.ts";
 export * from "./track.ts";

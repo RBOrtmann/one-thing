@@ -56,6 +56,13 @@ export function parseWeekId(input: string): Result<WeekId, { readonly code: "inv
   return ok(input as WeekId);
 }
 
+export function parseLocalDate(input: string): Result<LocalDate, { readonly code: "invalid_date" }> {
+  const time = /^\d{4}-\d{2}-\d{2}$/.test(input) ? Date.parse(`${input}T00:00:00Z`) : Number.NaN;
+  // Comparing them catches a day that doesn't exist, such as February 30.
+  const date = Number.isNaN(time) ? null : dateFromDay(time / dayLength);
+  return date === input ? ok(date) : fail({ code: "invalid_date" });
+}
+
 /** The calendar day it is in `zone` at `instant`. */
 export function localDateAt(instant: Date, zone: TimeZone): LocalDate {
   const parts = new Intl.DateTimeFormat("en-US", {

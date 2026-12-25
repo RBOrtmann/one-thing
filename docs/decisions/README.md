@@ -23,6 +23,7 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 17 | [A public repository](#17-a-public-repository) | Accepted |
 | 18 | [Files are passed on first and checked after](#18-files-are-passed-on-first-and-checked-after) | Accepted |
 | 19 | [Edit the roadmap in the app, and keep what is removed](#19-edit-the-roadmap-in-the-app-and-keep-what-is-removed) | Accepted |
+| 20 | [Spinners that are limited and saved](#20-spinners-that-are-limited-and-saved) | Accepted |
 
 ## 1. One web app for Mac and iPhone
 
@@ -193,3 +194,16 @@ The Dropbox file picker worked on the iPhone too, but asking Dropbox to save fro
 **Trade-off:** an older version of the app can't open the database after this upgrade, so going back means restoring a backup.
 
 **Revisit if:** other people use the app. They could start from a template, tick what they have already done, and edit it from there with the same form. Stages would then need editing too.
+
+## 20. Spinners that are limited and saved
+
+**Why:** a spinner helps only if its answer sticks. With endless spins, picking an idea replaces making something.
+
+- **On the server:** the app saves each spin and counts it, so reloading or switching to the phone doesn't bring more.
+- **Not an objective:** a spin suggests what to make, and the weekly rules stay as they are.
+- **Lists as text:** one line per entry is quick to change on a phone, and a whole list can be pasted. A form with a row and a tempo field for each genre would be much slower to use.
+- **The app's lists stay in the code until I change mine**, so improvements to them reach a spinner I haven't edited.
+
+**Trade-off:** past spins aren't kept, so I can't look up an idea from last week. An older version of the app can't open the database after this upgrade.
+
+**Revisit if:** I want to see which spins became tracks, or two a day turns out to be the wrong number.

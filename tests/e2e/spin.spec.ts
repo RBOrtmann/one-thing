@@ -1,0 +1,83 @@
+import { devices, expect, test, type Page } from "@playwright/test";
+
+const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices["iPhone 15"];
+
+test.beforeEach(async ({ request }) => {
+  await request.post("/test/reset?now=2027-01-05T15:00:00Z");
+});
+
+const loop = (page: Page) => page.getByRole("region", { name: "Loop" });
+
+async function shortLists(page: Page) {
+  await loop(page).getByRole("button", { name: "Edit the loop lists" }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit loop lists" });
+  await dialog.getByRole("textbox", { name: "Genres" }).fill("Trap, 140\nHouse, 124");
+  await dialog.getByRole("textbox", { name: "Twists" }).fill("Mono\nNo hi-hats");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toBeHidden();
+}
+
+test("spins, spins once more for something else, then waits for tomorrow", async ({ page, request }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Spin" }).click();
+  await shortLists(page);
+  const outcome = loop(page).getByText(/^(Trap|House)$/);
+  const tempo = loop(page).getByText(/BPM$/);
+
+  await loop(page).getByRole("button", { name: "Spin for a loop" }).press("Enter");
+  await expect(tempo).toBeVisible();
+  const first = await outcome.innerText();
+  await expect(tempo).toHaveText(first === "Trap" ? "140 BPM" : "124 BPM");
+  await expect(loop(page).locator(":focus")).toContainText(first);
+
+  await loop(page).getByRole("button", { name: "Spin again for a loop" }).click();
+  await expect(loop(page)).toContainText("That’s the one.");
+  await expect(outcome).toHaveText(first === "Trap" ? "House" : "Trap");
+  await expect(loop(page).getByRole("button", { name: /^Spin/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Spin for a sound" })).toBeVisible();
+
+  await page.reload();
+  await expect(loop(page)).toContainText("That’s the one.");
+  await request.post("/test/clock?now=2027-01-06T15:00:00Z");
+  await page.reload();
+  await expect(loop(page)).toContainText("From January 5, 2027");
+  await expect(loop(page).getByRole("button", { name: "Spin for a loop" })).toBeVisible();
+});
+
+test("lands at once with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/spin");
+  await page.getByRole("button", { name: "Spin for a sound" }).click();
+  await expect(page.getByRole("button", { name: "Spin again for a sound" })).toBeVisible({ timeout: 1500 });
+});
+
+test("says what is wrong with a list, and keeps what was typed", async ({ page }) => {
+  await page.goto("/spin");
+  await loop(page).getByRole("button", { name: "Edit the loop lists" }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit loop lists" });
+  await dialog.getByRole("textbox", { name: "Genres" }).fill("Trap, 150-130\nHouse");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("slowest first");
+  await expect(dialog.getByRole("textbox", { name: "Genres" })).toHaveValue("Trap, 150-130\nHouse");
+});
+
+test("shows the spin from another window when there are none left", async ({ page, request }) => {
+  await page.goto("/spin");
+  await expect(loop(page)).toBeVisible();
+  for (let count = 0; count < 2; count += 1) await request.post("/api/spins", { data: { type: "loop" } });
+  await loop(page).getByRole("button", { name: "Spin for a loop" }).click();
+  await expect(loop(page).getByRole("alert")).toContainText("You have used both spins for today");
+  await expect(loop(page)).toContainText("That’s the one.");
+});
+
+test.describe("on an iPhone", () => {
+  test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
+
+  test("spins and edits, and nothing is wider than the screen", async ({ page }) => {
+    await page.goto("/spin");
+    await shortLists(page);
+    await loop(page).getByRole("button", { name: "Spin for a loop" }).tap();
+    await expect(loop(page).getByText(/BPM$/)).toBeVisible();
+    expect(await page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")).toBe(true);
+  });
+});

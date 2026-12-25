@@ -118,6 +118,18 @@ try {
   await touch.getByRole("button", { name: "Save order" }).waitFor();
   await touch.screenshot({ path: join(images, "reorder-iphone.png") });
 
+  for (const type of ["loop", "sound"]) await page.request.post(`${url}/api/spins`, { data: { type } });
+  await page.request.post(`${url}/api/spins`, { data: { type: "sound" } });
+  for (const [screen, name] of [[page, "spin-mac.png"], [touch, "spin-iphone.png"]] as const) {
+    await screen.goto(`${url}/spin`);
+    await screen.getByRole("heading", { level: 1 }).waitFor();
+    await screen.evaluate("document.fonts.ready");
+    await screen.screenshot({ path: join(images, name), fullPage: true });
+  }
+  await page.getByRole("button", { name: "Edit the loop lists" }).click();
+  await page.getByRole("dialog", { name: "Edit loop lists" }).waitFor();
+  await page.screenshot({ path: join(images, "spin-lists-mac.png") });
+
   await page.request.post(`${url}/test/reset?now=2027-01-05T15:00:00Z&dropbox=on`);
   await page.request.get(`${url}/api/this-week`);
   await page.request.post(`${url}/api/menu/swap`, { data: { replaced: "check-spotify-names", replacement: "texture-photos" } });

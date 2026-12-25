@@ -1,9 +1,9 @@
 import { tmpdir } from "node:os";
-import { FakeClock, listArchive, OwnerIdText, randomIds, seedRoadmap, TimeZoneText } from "@one-thing/adapters";
+import { FakeClock, listArchive, OwnerIdText, randomIds, seedRoadmap, systemRandom, TimeZoneText } from "@one-thing/adapters";
 import { LocalProofStorage, SqliteRepository } from "@one-thing/adapters/local";
 import { beforeEach, describe, expect, test } from "vitest";
 import { createApi } from "../src/app.ts";
-import { ErrorView, RoadmapView, SwapOptionsView, ThisWeekView } from "../src/contract.ts";
+import { ErrorView, RoadmapView, SpinnersView, SwapOptionsView, ThisWeekView } from "../src/contract.ts";
 import { createLocalApp } from "../src/local.ts";
 
 const owner = OwnerIdText.parse("me");
@@ -13,6 +13,7 @@ const deps = {
   storage: new LocalProofStorage(tmpdir()), // these tests store no files
   listArchive,
   ids: randomIds,
+  random: systemRandom,
   clock: new FakeClock("2027-01-05T15:00:00Z"),
   timeZone: TimeZoneText.parse("America/New_York"),
 };
@@ -165,5 +166,33 @@ describe("editing the roadmap", () => {
 
   test("refuses a request that a form on another website could send", async () => {
     expect(await refusal(await api.request("/objectives", send("POST", stickers, "text/plain")))).toEqual([400, "invalid_request"]);
+  });
+});
+
+describe("the spinners", () => {
+  const lists = { ideas: ["Trap, 130-150", "House, 124", "Rap"], twists: ["No hi-hats", "Mono"] };
+  const look = async (type: string) => {
+    const { spinners } = SpinnersView.strict().parse(await (await api.request("/spinners")).json());
+    return spinners.find((each) => each.type === type);
+  };
+
+  test("spins twice a day, from lists that come back as they were written", async () => {
+    expect((await api.request("/spinners/loop", send("PUT", lists))).status).toBe(200);
+    expect(await look("loop")).toEqual({ type: "loop", ...lists, spin: null, today: "2027-01-05", left: 2 });
+    expect((await api.request("/spins", send("POST", { type: "loop" }))).status).toBe(200);
+    expect(await look("loop")).toMatchObject({ spin: { day: "2027-01-05" }, left: 1 });
+    expect((await api.request("/spins", send("POST", { type: "loop" }))).status).toBe(200);
+    expect(await refusal(await api.request("/spins", send("POST", { type: "loop" })))).toEqual([409, "no_spins_left"]);
+    expect(await look("sound")).toMatchObject({ spin: null, left: 2 });
+  });
+
+  test.each([
+    ["an unknown spinner", "POST", "/spins", { type: "lunch" }, "invalid_request"],
+    ["lists for an unknown spinner", "PUT", "/spinners/lunch", lists, "invalid_request"],
+    ["a list that isn't one", "PUT", "/spinners/loop", { ...lists, ideas: "Trap" }, "invalid_request"],
+    ["a list that is too short", "PUT", "/spinners/loop", { ...lists, twists: [] }, "list_too_short"],
+    ["a tempo that can't be right", "PUT", "/spinners/loop", { ...lists, ideas: ["Trap, 150-130", "Rap"] }, "invalid_tempo"],
+  ])("refuse %s", async (_, method, path, input, error) => {
+    expect(await refusal(await api.request(path, send(method, input)))).toEqual([400, error]);
   });
 });

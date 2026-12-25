@@ -1,13 +1,13 @@
 import { FileRefText, MilestoneIdText, ObjectiveIdText, toStream, TrackIdText } from "@one-thing/adapters";
 import {
-  addObjective, chooseTrack, completeWithProof, contentTypeOf, copyPickedFile, editObjective, findFile, getHistory, getRoadmap, getSwapOptions, getThisWeek, isFileProof, removeObjective, renameObjective,
-  renameTrack, reorderObjectives, restoreObjective, startTrack, swapObjective, uploadFile, type Bytes, type FileProof, type HistoryWeek, type Objective, type ObjectiveId,
-  type OwnerId, type PickedFiles, type Proof, type ProofDependencies, type RoadmapOverview, type ThisWeek, type TrackDependencies, type TrackProgress,
+  addObjective, chooseTrack, completeWithProof, contentTypeOf, copyPickedFile, editObjective, editSpinner, findFile, getHistory, getRoadmap, getSpinners, getSwapOptions, getThisWeek, isFileProof, removeObjective, renameObjective,
+  renameTrack, reorderObjectives, restoreObjective, spin, startTrack, swapObjective, uploadFile, type Bytes, type FileProof, type HistoryWeek, type Objective, type ObjectiveId,
+  type OwnerId, type PickedFiles, type Proof, type ProofDependencies, type Random, type RoadmapOverview, type SpinnerOverview, type ThisWeek, type TrackDependencies, type TrackProgress,
 } from "@one-thing/domain";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import {
-  ChooseTrackInput, CompleteInput, ObjectiveInput, OrderInput, PickInput, RemovedInput, RenameInput, StartTrackInput, SwapInput, type ErrorCode, type FileView, type HistoryView, type ObjectiveView, type PickerView, type ProofView, type RoadmapView,
+  ChooseTrackInput, CompleteInput, ObjectiveInput, OrderInput, PickInput, RemovedInput, RenameInput, SpinInput, SpinnerListsInput, SpinnerType, StartTrackInput, SwapInput, type ErrorCode, type FileView, type HistoryView, type ObjectiveView, type PickerView, type ProofView, type RoadmapView, type SpinnersView,
   type ThisWeekView, type TrackView,
 } from "./contract.ts";
 import { parseRange } from "./range.ts";
@@ -20,8 +20,11 @@ type Env = { Variables: { owner: OwnerId } };
 /** Lets files be picked from Dropbox. The app key says which app is asking, and isn't a secret. */
 export type Picker = { readonly appKey: string; readonly pickedFiles: PickedFiles };
 
+/** Everything the use cases need. */
+export type ApiDependencies = ProofDependencies & TrackDependencies & { readonly random: Random };
+
 /** The API. It turns requests into use cases and results into answers, and holds no rules of its own. */
-export function createApi(deps: ProofDependencies & TrackDependencies, identity: Identity, picker: Picker | null = null): Hono<Env> {
+export function createApi(deps: ApiDependencies, identity: Identity, picker: Picker | null = null): Hono<Env> {
   const api = new Hono<Env>();
 
   api.use(async (context, next) => {
@@ -155,6 +158,23 @@ export function createApi(deps: ProofDependencies & TrackDependencies, identity:
 
   api.get("/roadmap", async (context) => context.json(roadmapView(await getRoadmap(deps, context.get("owner")))));
 
+  api.get("/spinners", async (context) => context.json(spinnersView(await getSpinners(deps, context.get("owner")))));
+
+  api.post("/spins", async (context) => {
+    const input = SpinInput.safeParse(await body(context));
+    if (!input.success) return refuse(context, "invalid_request");
+    const result = await spin(deps, context.get("owner"), input.data.type);
+    return result.ok ? context.json({ done: true }) : refuse(context, result.error.code);
+  });
+
+  api.put("/spinners/:type", async (context) => {
+    const type = SpinnerType.safeParse(context.req.param("type"));
+    const input = SpinnerListsInput.safeParse(await body(context));
+    if (!type.success || !input.success) return refuse(context, "invalid_request");
+    const result = await editSpinner(deps, context.get("owner"), type.data, input.data);
+    return result.ok ? context.json({ done: true }) : refuse(context, result.error.code);
+  });
+
   api.get("/files/:file", async (context) => {
     const file = FileRefText.safeParse(context.req.param("file"));
     const proof = file.success ? await findFile(deps, context.get("owner"), file.data) : null;
@@ -234,12 +254,16 @@ function refuse(context: Context, error: ErrorCode): Response {
 function statusFor(error: ErrorCode): 400 | 401 | 404 | 409 | 413 | 500 {
   switch (error) {
     case "archive_unreadable":
+    case "entry_too_long":
     case "file_empty":
     case "file_name_invalid":
     case "file_type_not_accepted":
     case "invalid_link":
     case "invalid_request":
+    case "invalid_tempo":
     case "invalid_waveform":
+    case "list_too_long":
+    case "list_too_short":
     case "note_too_long":
     case "picked_link_expired":
     case "proof_required":
@@ -262,6 +286,7 @@ function statusFor(error: ErrorCode): 400 | 401 | 404 | 409 | 413 | 500 {
     case "breaks_menu_rules":
     case "changed_elsewhere":
     case "needed_for_menus":
+    case "no_spins_left":
     case "not_on_menu":
     case "objective_done":
     case "objective_unavailable":
@@ -344,6 +369,22 @@ function roadmapView({ stages, anyWeek, removed }: RoadmapOverview): RoadmapView
     })),
     anyWeek: anyWeek.map(objectiveView),
     removed: removed.map(objectiveView),
+  };
+}
+
+function spinnersView(spinners: readonly SpinnerOverview[]): SpinnersView {
+  return {
+    spinners: spinners.map(({ type, lists, spin: last, today, left }) => ({
+      type,
+      ideas: lists.ideas.map(({ name, tempo }) => {
+        if (tempo === null) return name;
+        return `${name}, ${tempo.slowest === tempo.fastest ? tempo.slowest : `${tempo.slowest}-${tempo.fastest}`}`;
+      }),
+      twists: [...lists.twists],
+      spin: last === null ? null : { day: last.day, idea: last.idea, tempo: last.tempo, twist: last.twist },
+      today,
+      left,
+    })),
   };
 }
 

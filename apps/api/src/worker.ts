@@ -1,6 +1,6 @@
 // The online version, for Cloudflare Workers. Cloudflare serves the web app itself and sends only /api here.
 import {
-  AccessSignIn, D1Repository, DropboxPickedFiles, DropboxProofStorage, listArchive, randomIds, seedRoadmap, systemClock, TimeZoneText, type D1,
+  AccessSignIn, D1Repository, DropboxPickedFiles, DropboxProofStorage, listArchive, randomIds, seedRoadmap, systemClock, systemRandom, TimeZoneText, type D1,
 } from "@one-thing/adapters";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -46,7 +46,7 @@ async function open(db: D1, settings: z.output<typeof Settings>): Promise<Hono> 
   const repository = await D1Repository.open(db);
   await repository.addRoadmap(onlyOwner, seedRoadmap(onlyOwner));
   const storage = new DropboxProofStorage({ appKey: settings.DROPBOX_APP_KEY, refreshToken: settings.DROPBOX_REFRESH_TOKEN });
-  const deps = { repository, storage, listArchive, ids: randomIds, clock: systemClock, timeZone: settings.TIME_ZONE };
+  const deps = { repository, storage, listArchive, ids: randomIds, random: systemRandom, clock: systemClock, timeZone: settings.TIME_ZONE };
   const opened = new Hono();
   opened.route("/api", createApi(deps, () => Promise.resolve(onlyOwner), { appKey: settings.DROPBOX_APP_KEY, pickedFiles: new DropboxPickedFiles() }));
   return opened;

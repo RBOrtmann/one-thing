@@ -1,6 +1,6 @@
 # Features
 
-> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen, following a track, the release status, uploading proof, completing an objective, history with playback, the roadmap page and the phone view are built and online. So are picking from Dropbox and completing on the phone. Editing the roadmap is built, on both devices. Reminders are still planned.
+> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen, following a track, the release status, uploading proof, completing an objective, history with playback, the roadmap page and the phone view are built and online. So are picking from Dropbox and completing on the phone. Editing the roadmap and the two spinners are built, on both devices. Reminders are still planned.
 
 ## The weekly loop
 
@@ -184,6 +184,25 @@ History lists every week, newest first, with what was completed and its proof. T
 
 Tests: [history and playback](../tests/e2e/history.spec.ts), including a sound uploaded on a Mac-sized screen and played on an iPhone-sized one.
 
+## Spinners
+
+The Spin page chooses something to make when I have no idea where to start.
+
+| Spinner | It picks | Example |
+| --- | --- | --- |
+| Loop | A genre, a tempo from its range, and a twist, for 8 bars | UK garage, 132 BPM, no hi-hats |
+| Sound | A sound and a limit | Reese bass, one oscillator |
+
+- Each can be spun twice a day. The second spin never repeats the genre, sound, twist or limit of the first. After that, the result stands until midnight in my time zone.
+- The first spin of a day doesn't repeat the last one either. An earlier day's result stays on the page, with its date, until I spin again. Older ones aren't kept.
+- Both devices show the same result, because it is saved.
+- **Edit lists** changes the genres, sounds, twists and limits as plain text, one per line. A comma and a tempo can end a line, as in `UK garage, 130-134` or `House, 124`. A genre without one comes up without a tempo.
+- Blank lines and repeats are left out. Each list needs at least 2 lines and can have 200, of up to 80 characters each. A tempo has to be between 40 and 300.
+- Until I edit a spinner's lists, it uses [the app's own](../packages/domain/src/starter-spinners.ts). They lean toward where rap, pop and electronic music meet. The tempos are common ones, not rules.
+- A spin isn't an objective and wins nothing by itself. What comes of it can be proof for an Ableton objective.
+
+Tests: [the rules](../packages/domain/test/spinners.test.ts), [the page](../tests/e2e/spin.spec.ts).
+
 ## Reminders
 
 | When | Condition | Message |
@@ -206,6 +225,7 @@ Through the [Claude connector](claude-connector.md), Claude can describe the wee
 | Attach proof and complete objectives | Yes | Yes |
 | Name, change or rename a track | Yes | No |
 | Edit the roadmap | Yes | Yes |
+| Spin for an idea and edit the lists | Yes | Yes |
 | Swap or edit from the weekly menu | Yes | No |
 
 Online, the app asks me to sign in. Once that runs out, the next thing the app tries, such as opening a page or playing a sound, shows "You are signed out" with a button to sign in again. What was already on the page stays. An open objective or dialog covers that line until it closes. Pressing something in it that needs the server shows "You are signed out. Reload the page to sign in." there. Signing in reloads the page, so files that were being added have to be added again. Tests: [an expired sign-in](../tests/e2e/signed-out.spec.ts).

@@ -31,8 +31,8 @@ Just me for now. No sign-up, billing or multi-user UI in v1. Keep the boundaries
 
 | Surface | What it does |
 | --- | --- |
-| Mac (M3 Pro) | Everything: choose the week's menu, upload proof, complete objectives, edit the roadmap |
-| iPhone | See this week, browse history, view images, play audio, and complete objectives with proof, and edit the roadmap. Swapping, editing from the weekly menu and tracks stay on the Mac |
+| Mac (M3 Pro) | Everything: choose the week's menu, upload proof, complete objectives, edit the roadmap, spin for an idea |
+| iPhone | See this week, browse history, view images, play audio, complete objectives with proof, edit the roadmap and spin for an idea. Swapping, editing from the weekly menu and tracks stay on the Mac |
 
 One responsive web app serves both. It is installed to the Mac Dock and the iPhone Home Screen.
 
@@ -50,6 +50,15 @@ One responsive web app serves both. It is installed to the Mac Dock and the iPho
 5. If nothing is done by Thursday, I get a reminder. If nothing is done by Sunday, I get one more that suggests a tiny objective that can win that week.
 
 A missed week is shown plainly and carries no penalty. The next week starts fresh.
+
+## Spinners
+
+For days when I have no idea what to make, the Spin page chooses for me.
+
+- **Loop:** a genre, a tempo that suits it and a twist, for an 8-bar loop
+- **Sound:** a sound and a limit, for a sound design session
+
+Each one can be spun twice a day, so spinning doesn't become a way to put off making music. The second spin always brings something else, and then it stands until tomorrow. I can edit every list, on both devices. A spin is only a suggestion: it isn't an objective and doesn't win anything. What I make from it can be proof for an Ableton objective, like any other sound.
 
 ## Proof
 
@@ -79,6 +88,7 @@ A missed week is shown plainly and carries no penalty. The next week starts fres
 - **Week**: ISO week in my time zone, its menu, and a status (`open`, `won`, `missed`)
 - **Completion**: objective, week, timestamp, note, one or more proofs
 - **Proof**: type, file reference, size, original file name
+- **Spinner**: type (`loop`, `sound`), my own lists if I changed them, and the latest spin
 
 ## Architecture
 
@@ -93,6 +103,7 @@ Ports and adapters, in TypeScript. The domain package imports no framework, data
 | Notifier | Web push | In-memory | APNs, email |
 | Scheduler | Workers Cron Triggers | Called directly | Any job runner |
 | Clock | System clock | Fake clock | |
+| Random | System random numbers | Fixed picks in the domain tests | |
 
 The API and the Claude connector are two entry points to the same use cases. Neither contains rules of its own.
 
@@ -130,6 +141,7 @@ Mockups, colors and type are in [docs/design.md](docs/design.md).
 - **Winning a week** gets one satisfying moment, then gets out of the way.
 - **History** is a timeline of weeks. Audio proof shows a waveform and plays in place, so it becomes a record of my sound improving. Choosing a track shows only its versions, and plays them in order.
 - **Roadmap** shows the current stage in full and later stages collapsed.
+- **Spin** has two paper wheels that turn, slow down and land on something to make.
 - On the phone, the player stays reachable with a thumb while browsing.
 - Meet WCAG AA contrast, support the keyboard, and respect reduced motion.
 
@@ -207,6 +219,7 @@ App Store release, accounts, social features, AI feedback on tracks, native apps
 
 - [ ] Domain tests cover: one eligible completion wins a week, the two-Ableton-weeks minimum including four-week and five-week months, Ableton-only menus and the out-of-reach case, no completion without accepted proof, a missed week does not affect the next one, week boundaries across daylight saving changes and New Year
 - [ ] Domain tests cover: a track's steps in order, only the current track on the menu, which roadmap steps it finishes, and which links count as a SoundCloud post this month
+- [ ] Domain tests cover: two spins a day for each spinner, a second spin that differs from the first, a new day in my time zone, and which lists are refused
 - [ ] An automated check fails if the domain package imports an adapter or framework
 - [ ] A Playwright test uploads an MP3 on a desktop viewport, completes an objective, then plays it on an iPhone-sized viewport
 - [ ] A Playwright test completes an objective on an iPhone-sized viewport with several photos. It can edit the roadmap too. The phone's weekly screen offers no swap, edit or track actions
@@ -226,7 +239,7 @@ App Store release, accounts, social features, AI feedback on tracks, native apps
 
 1. CI checks, domain, local adapters, seed data, and the weekly screen
 2. Proof upload, completion and history
-3. Branch protection, Dropbox proof of concept, Cloudflare and Dropbox adapters, deployment, the Roadmap screen with editing, and the phone view with audio playback
+3. Branch protection, Dropbox proof of concept, Cloudflare and Dropbox adapters, deployment, the Roadmap screen with editing, the phone view with audio playback, and the spinners
 4. Claude connector, starting with its one-tool test, then reminders and export. Before building web push, decide whether a Claude Duet routine already covers reminders
 
 After step 2, stop and let me use it locally on my Mac for real before going further.

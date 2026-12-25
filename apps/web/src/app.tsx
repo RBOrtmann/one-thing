@@ -1,6 +1,7 @@
 import { HistoryPage } from "./components/history-page.tsx";
 import { RoadmapPage } from "./components/roadmap-page.tsx";
 import { SignedOut } from "./components/signed-out.tsx";
+import { SpinPage } from "./components/spin-page.tsx";
 import { ThisWeekPage } from "./components/this-week-page.tsx";
 import { useSignedOut } from "./signed-out.ts";
 
@@ -8,6 +9,7 @@ const pages = [
   { path: "/", name: "This week", Page: ThisWeekPage },
   { path: "/history", name: "History", Page: HistoryPage },
   { path: "/roadmap", name: "Roadmap", Page: RoadmapPage },
+  { path: "/spin", name: "Spin", Page: SpinPage },
 ] as const;
 
 export function App() {

@@ -1,5 +1,5 @@
 // What the API sends and accepts. The web app parses every answer with these schemas too.
-import { trackSteps } from "@one-thing/domain";
+import { spinnerTypes, trackSteps } from "@one-thing/domain";
 import { z } from "zod";
 
 export { noteLimit, pickedLimit, trackSteps, uploadLimit, waveformLength } from "@one-thing/domain";
@@ -182,19 +182,43 @@ export const StartTrackInput = z.object({ title: z.string(), kind: TrackKind, fr
 export type StartTrackInput = z.infer<typeof StartTrackInput>;
 export const ChooseTrackInput = z.object({ id: z.string().nullable() });
 
+export const SpinnerType = z.enum(spinnerTypes);
+export type SpinnerType = z.infer<typeof SpinnerType>;
+export const SpinnerView = z.object({
+  type: SpinnerType,
+  /** Each entry as the line of text it can be edited as. */
+  ideas: z.array(z.string()),
+  twists: z.array(z.string()),
+  spin: z.object({ day: z.iso.date(), idea: z.string(), tempo: z.int().nullable(), twist: z.string() }).nullable(),
+  today: z.iso.date(),
+  /** Spins left today. */
+  left: z.int(),
+});
+export type SpinnerView = z.infer<typeof SpinnerView>;
+export const SpinnersView = z.object({ spinners: z.array(SpinnerView) });
+export type SpinnersView = z.infer<typeof SpinnersView>;
+export const SpinInput = z.object({ type: SpinnerType });
+export const SpinnerListsInput = z.object({ ideas: z.array(z.string()), twists: z.array(z.string()) });
+export type SpinnerListsInput = z.infer<typeof SpinnerListsInput>;
+
 export const ErrorCode = z.enum([
   "already_completed",
   "archive_unreadable",
   "breaks_menu_rules",
   "changed_elsewhere",
+  "entry_too_long",
   "file_empty",
   "file_name_invalid",
   "file_too_large",
   "file_type_not_accepted",
   "invalid_link",
   "invalid_request",
+  "invalid_tempo",
   "invalid_waveform",
+  "list_too_long",
+  "list_too_short",
   "needed_for_menus",
+  "no_spins_left",
   "not_enough_objectives",
   "not_found",
   "not_on_menu",

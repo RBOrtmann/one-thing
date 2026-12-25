@@ -14,10 +14,11 @@ const background = { "X-Requested-With": "XMLHttpRequest" };
 /** Cloudflare's own answer, which isn't JSON, or the API's. */
 const signedOut = 401;
 
-async function send<T>(schema: z.ZodType<T>, path: string, method = "GET", body?: unknown): Promise<Answer<T>> {
+async function send<T>(schema: z.ZodType<T>, path: string, method = "GET", body?: unknown, signal?: AbortSignal): Promise<Answer<T>> {
   try {
     const response = await fetch(`/api${path}`, {
       method,
+      ...(signal === undefined ? {} : { signal }),
       ...(body === undefined
         ? { headers: background }
         : { headers: { ...background, "Content-Type": "application/json" }, body: JSON.stringify(body) }),
@@ -29,7 +30,7 @@ async function send<T>(schema: z.ZodType<T>, path: string, method = "GET", body?
       ? { ok: true, value: schema.parse(answer) }
       : { ok: false, error: ErrorView.parse(answer).error };
   } catch (error) {
-    console.error(error);
+    if (signal?.aborted !== true) console.error(error);
     return { ok: false, error: "unreachable" };
   }
 }
@@ -89,7 +90,7 @@ export const api = {
   upload,
   content,
   picker: () => send(PickerView, "/picker"),
-  pick: (input: PickInput) => send(FileView, "/uploads/picked", "POST", input),
+  pick: (input: PickInput, signal: AbortSignal) => send(FileView, "/uploads/picked", "POST", input, signal),
   roadmap: () => send(RoadmapView, "/roadmap"),
   history: () => send(HistoryView, "/history"),
   complete: (input: CompleteInput) => send(CompletedView, "/completions", "POST", input),

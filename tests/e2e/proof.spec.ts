@@ -27,7 +27,7 @@ test("completes an objective with an uploaded sound, and lights the week", async
   const item = await open(page, "Start a new 8-bar idea");
   const complete = item.getByRole("button", { name: "Complete" });
   await expect(complete).toBeDisabled();
-  await expect(item.getByText("90 MB Limit per file")).toBeVisible();
+  await expect(item.getByText("90 MB Limit per upload")).toBeVisible();
   await item.getByLabel(/^Files for/).setInputFiles(wav("idea.wav"));
   await expect(item.getByText("Uploaded", { exact: true })).toBeVisible();
   await item.getByLabel("Note, if you like").fill("Slow, and in D minor.");

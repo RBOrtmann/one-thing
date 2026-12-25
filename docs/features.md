@@ -164,7 +164,7 @@ History lists every week, newest first, with what was completed and its proof. T
 - Once a track has a completed step, its name appears above the weeks. Choosing it shows only that track, from its first step to its last, and can play every version in order. Starting any other sound stops the sequence.
 - The player at the bottom keeps the current sound within reach while scrolling. It stops when I leave the page.
 - A ZIP lists its contents and can be downloaded. Images are shown, and PDFs and links open.
-- The waveform is measured in the browser when the file is uploaded. A sound it can't measure still plays, over a flat line.
+- The waveform is measured in the browser when the file is uploaded. On a phone, sounds over 40 MB aren't measured, to save memory. A sound without a waveform still plays, over a flat line.
 
 Tests: [history and playback](../tests/e2e/history.spec.ts), including a sound uploaded on a Mac-sized screen and played on an iPhone-sized one.
 

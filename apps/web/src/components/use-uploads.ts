@@ -42,21 +42,22 @@ export function useUploads() {
     const change = (state: UploadState) => {
       setUploads((all) => all.map((each) => (each.id === id ? { ...each, state } : each)));
     };
-    const upload = async (file: File) => {
-      if (file.size > uploadLimit) return { ok: false, error: "file_too_large" } as const;
-      const controller = new AbortController();
-      running.current.set(id, controller);
-      const sent = await api.upload(
-        file,
-        (share) => {
-          change({ type: "sending", share });
-        },
-        controller.signal,
-      );
-      running.current.delete(id);
-      return sent;
-    };
-    const answer = source instanceof File ? await upload(source) : await api.pick({ name: source.name, link: source.link });
+    if (source instanceof File && source.size > uploadLimit) {
+      change({ type: "failed", error: "file_too_large", canRetry: false });
+      return;
+    }
+    const controller = new AbortController();
+    running.current.set(id, controller);
+    const answer = source instanceof File
+      ? await api.upload(
+          source,
+          (share) => {
+            change({ type: "sending", share });
+          },
+          controller.signal,
+        )
+      : await api.pick({ name: source.name, link: source.link }, controller.signal);
+    running.current.delete(id);
     if (!answer.ok) {
       const canRetry = helpedByRetry.has(answer.error);
       change({ type: "failed", error: answer.error, canRetry });

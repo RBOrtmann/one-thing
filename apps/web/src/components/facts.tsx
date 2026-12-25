@@ -9,7 +9,7 @@ export function Facts({ objective, ableton }: Props) {
   return (
     <ul aria-label="What it takes" className="mt-6 flex flex-wrap gap-x-8 gap-y-3.5">
       <Fact value={proofText(acceptedProofs)} label="Proof" />
-      {fileEndings(acceptedProofs).length > 0 && <Fact value={sizeText(uploadLimit)} label="Limit per file" />}
+      {fileEndings(acceptedProofs).length > 0 && <Fact value={sizeText(uploadLimit)} label="Limit per upload" />}
       {kind === "ableton" && (
         <Fact value={`${ableton.won} of ${ableton.required}`} label={`Ableton weeks in ${monthName(ableton.month)}`} />
       )}

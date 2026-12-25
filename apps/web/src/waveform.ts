@@ -1,14 +1,16 @@
 import { waveformLength } from "@one-thing/api/contract";
+import { isReadOnly } from "./device.ts";
 
-// Decoding needs about ten times the size of a compressed file in memory, so skip the largest ones.
-const compressedLimit = 40_000_000;
+// Decoding needs about ten times the size of a compressed file in memory, so skip the largest ones. A WAV needs less, but a
+// phone has less to give, and Safari reloads a page that takes too much.
+const limit = 40_000_000;
 
 /** The loudness of a sound from start to end, from 0 to 100, or null if this browser can't decode it. */
 export async function measureWaveform(
   file: { readonly name: string; readonly size: number },
   read: () => Promise<ArrayBuffer | null>,
 ): Promise<number[] | null> {
-  if (!/\.wav$/i.test(file.name) && file.size > compressedLimit) return null;
+  if (file.size > limit && (isReadOnly || !/\.wav$/i.test(file.name))) return null;
   try {
     const content = await read();
     if (content === null) return null;

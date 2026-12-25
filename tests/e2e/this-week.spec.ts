@@ -185,7 +185,7 @@ test("an open objective covers the week, and closing it goes back to its print",
   await expect(opened).toBeFocused();
   await expect(opened).toContainText("Week 1, Ableton");
   await expect(opened.getByRole("list", { name: "What it takes" }).getByRole("listitem")).toHaveText([
-    "Audio Proof", "90 MB Limit per file", "0 of 2 Ableton weeks in January",
+    "Audio Proof", "90 MB Limit per upload", "0 of 2 Ableton weeks in January",
   ]);
   // Nothing behind it can be reached.
   for (let press = 0; press < 8; press += 1) {

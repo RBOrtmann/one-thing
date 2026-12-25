@@ -1,6 +1,6 @@
 import type { MilestoneId, ObjectiveId, OwnerId } from "./ids.ts";
 import { menuProblems } from "./menu.ts";
-import { milestoneStatuses, type Objective, type ObjectiveKind, type ObjectiveSize } from "./objective.ts";
+import { byRoadmapOrder, milestoneStatuses, type Objective, type ObjectiveKind, type ObjectiveSize } from "./objective.ts";
 import type { Changes, Records } from "./ports.ts";
 import type { ProofType } from "./proof.ts";
 import { fail, ok, type NonEmpty, type Result } from "./result.ts";
@@ -218,6 +218,7 @@ function menuAfter(state: State, objectives: readonly Objective[]): Pick<Changes
 
   const statuses = milestoneStatuses(milestones, objectives);
   const covered = roadmapStepsCovered(tracks, { objectives, milestones });
+  const inOrder = byRoadmapOrder(milestones);
   const isHeldBack = (each: Objective): boolean =>
     covered.has(each.id) || (each.milestoneId !== null && statuses.get(each.milestoneId) === "later");
 
@@ -238,7 +239,7 @@ function menuAfter(state: State, objectives: readonly Objective[]): Pick<Changes
       4 * Number(each.kind !== gone.kind) + 2 * Number(isHeldBack(each)) + Number(week.offered.includes(each.id));
     const fillers = available
       .filter((each) => each.id !== gone.id && !current.some((one) => one.id === each.id))
-      .toSorted((a, b) => rank(a) - rank(b) || a.position - b.position);
+      .toSorted((a, b) => rank(a) - rank(b) || inOrder(a, b));
     const place = current.findIndex((each) => each.id === gone.id);
     const replacedBy = (...others: readonly Objective[]): readonly Objective[] => current.toSpliced(place, 1, ...others);
     const menus = [

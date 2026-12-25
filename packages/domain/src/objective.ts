@@ -48,6 +48,14 @@ export function availableObjectives(objectives: readonly Objective[]): readonly 
   );
 }
 
+/** Sorts by stage, then by place within it. What belongs to no stage comes last. */
+export function byRoadmapOrder(milestones: readonly Milestone[]): (a: Objective, b: Objective) => number {
+  const stages = new Map(milestones.map((each) => [each.id, each.position]));
+  const stageOf = (each: Objective): number =>
+    (each.milestoneId === null ? undefined : stages.get(each.milestoneId)) ?? Number.MAX_SAFE_INTEGER;
+  return (a, b) => stageOf(a) - stageOf(b) || a.position - b.position;
+}
+
 /** A milestone is done when its required objectives are. The first one that isn't done is current. */
 export function milestoneStatuses(
   milestones: readonly Milestone[],

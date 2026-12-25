@@ -241,6 +241,18 @@ describe("removing", () => {
     expect(await menu()).toEqual(["new-idea", "claim-handles", "bounce-old-project", "check-spotify-names"]);
   });
 
+  test("prefers an earlier stage, even for something added to it later", async () => {
+    const later = await add({ place: inStage({ milestoneId: stageId("release-an-original") }) });
+    const sooner = await add();
+    for (const each of (await read()).objectives) {
+      const isOther = each.kind === "release_setup" && ![later, sooner, "check-spotify-names"].includes(each.id);
+      if (isOther && each.progress !== "done") await markDone(each.id);
+    }
+    await setMenu("new-idea", "bounce-old-project", "check-spotify-names");
+    must(await remove("check-spotify-names"));
+    expect(await menu()).toEqual(["new-idea", "bounce-old-project", sooner]);
+  });
+
   test("doesn't bring in a step that the current track will finish", async () => {
     must(await startTrack(deps, owner, { title: "Loop 3", kind: "original", from: "arrange" }));
     clock.set("2027-01-12T15:00:00Z"); // a week that hasn't offered it yet

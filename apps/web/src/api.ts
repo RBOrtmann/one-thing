@@ -76,12 +76,12 @@ function upload(file: File, onProgress: (share: number) => void, signal: AbortSi
 }
 
 /** The content of a stored file, or null if it can't be fetched. */
-async function content(file: string): Promise<ArrayBuffer | null> {
+async function content(file: string, signal: AbortSignal): Promise<ArrayBuffer | null> {
   try {
-    const response = await fetch(`/api/files/${encodeURIComponent(file)}`, { headers: background });
+    const response = await fetch(`/api/files/${encodeURIComponent(file)}`, { headers: background, signal });
     return response.ok ? await response.arrayBuffer() : null;
   } catch (error) {
-    console.error(error);
+    if (!signal.aborted) console.error(error);
     return null;
   }
 }

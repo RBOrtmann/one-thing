@@ -42,20 +42,25 @@ test("completes an objective with sounds picked from Dropbox, and leaves out one
   expect(await (await request.get("/api/history")).text()).toMatch(/"waveform":\[\d+,/);
 });
 
-test("removing files that are still being copied makes room for the next one", async ({ page }) => {
-  await standInForDropbox(page, ["One", "Two", "Three", "Four"].map((name) => ({ name: `${name}.wav`, link: "fresh" })));
-  await page.route("**/api/uploads/picked", async (route) => {
-    // Everything but the last one never gets an answer.
-    if (route.request().postData()?.includes("Four.wav") === true) await route.continue();
+for (const [when, held] of [["copied", "**/api/uploads/picked"], ["measured", "**/api/files/**"]] as const) {
+  test(`removing files that are still being ${when} makes room for the next one`, async ({ page }) => {
+    await standInForDropbox(page, ["One", "Two", "Three", "Four"].map((name) => ({ name: `${name}.wav`, link: "fresh" })));
+    let count = 0;
+    await page.route(held, async (route) => {
+      count += 1;
+      // The first three never get an answer.
+      if (count > 3) await route.continue();
+    });
+    const item = await open(page, "Start a new 8-bar idea");
+    await expect.poll(() => page.evaluate("typeof window.Dropbox")).toBe("object");
+    await item.getByRole("button", { name: "Pick from Dropbox" }).click();
+    await expect.poll(() => count).toBe(3);
+    await expect(item.getByText("Copying from Dropbox")).toHaveCount(4);
+    for (const name of ["One", "Two", "Three"]) await item.getByRole("button", { name: `Remove ${name}.wav` }).click();
+    await expect(item.getByText("Uploaded", { exact: true })).toBeVisible();
+    await expect(item.getByRole("button", { name: "Complete" })).toBeEnabled();
   });
-  const item = await open(page, "Start a new 8-bar idea");
-  await expect.poll(() => page.evaluate("typeof window.Dropbox")).toBe("object");
-  await item.getByRole("button", { name: "Pick from Dropbox" }).click();
-  await expect(item.getByText("Copying from Dropbox")).toHaveCount(4);
-  for (const name of ["One", "Two", "Three"]) await item.getByRole("button", { name: `Remove ${name}.wav` }).click();
-  await expect(item.getByText("Uploaded", { exact: true })).toBeVisible();
-  await expect(item.getByRole("button", { name: "Complete" })).toBeEnabled();
-});
+}
 
 test("says so when Dropbox's file picker can't load, and offers it again", async ({ page }) => {
   await page.route("https://www.dropbox.com/**", (route) => route.abort());

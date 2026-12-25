@@ -57,15 +57,16 @@ export function useUploads() {
           controller.signal,
         )
       : await api.pick({ name: source.name, link: source.link }, controller.signal);
-    running.current.delete(id);
     if (!answer.ok) {
+      running.current.delete(id);
       const canRetry = helpedByRetry.has(answer.error);
       change({ type: "failed", error: answer.error, canRetry });
       return;
     }
     const { file, type } = answer.value;
-    const read = () => (source instanceof File ? source.arrayBuffer() : api.content(file));
+    const read = () => (source instanceof File ? source.arrayBuffer() : api.content(file, controller.signal));
     const waveform = type === "audio" ? await measureWaveform(source, read) : null;
+    running.current.delete(id);
     change({ type: "stored", file: answer.value, waveform });
   }, []);
 

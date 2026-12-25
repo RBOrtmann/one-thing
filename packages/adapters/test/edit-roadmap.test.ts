@@ -68,6 +68,11 @@ const setMenu = async (...items: string[]) => {
   const { week } = await look();
   await deps.repository.save(owner, (await read()).version, { weeks: [{ ...week, menu: items.map(id) }] });
 };
+/** Without a completion, as when finishing a track's step finishes a step of the roadmap too. */
+const markDone = async (text: string) => {
+  const done: Objective = { ...(await find(text)), progress: "done" };
+  await deps.repository.save(owner, (await read()).version, { objectives: [done] });
+};
 const complete = async (text: string) =>
   must(await completeWithProof(deps, owner, { objectiveId: id(text), note: "", proofs: [{ type: "note", text: "Done" }] }));
 /** Lets a note prove it, because these tests store no files. */
@@ -75,7 +80,7 @@ const acceptNotes = async (text: string) => must(await edit(text, { ...same(awai
 
 describe("adding", () => {
   test("puts a step at the end of its stage", async () => {
-    const added = await add({ title: "  Print   stickers ", size: "tiny", place: inStage({ optional: true, prerequisites: [id("text-logo")] }) });
+    const added = await add({ title: "  Print   stickers ", size: "tiny", place: inStage({ optional: true, prerequisites: [id("text-logo"), id("text-logo")] }) });
     expect((await stepsOf(setupStage)).at(-1)).toBe(added);
     expect(await find(added)).toMatchObject({
       title: "Print stickers", size: "tiny", kind: "release_setup", countsAsAbleton: false, progress: "to_do", optional: true,
@@ -159,6 +164,19 @@ describe("editing", () => {
     expect(await edit("save-covers", details({ place: inStage({ prerequisites: [id("search-name")] }) }))).toMatchObject({ ok: true });
   });
 
+  test("something done holds nothing up, so it can't make a circle", async () => {
+    // It was finished while save-covers, which it waited for, was off the roadmap.
+    await markDone("pick-colors");
+    must(await edit("save-covers", details({ place: inStage({ prerequisites: [id("pick-colors")] }) })));
+    expect((await find("save-covers")).prerequisites).toEqual(["pick-colors"]);
+  });
+
+  test("leaves the menu alone if it broke a rule already", async () => {
+    await setMenu("new-idea", "bounce-old-project", "one-patch"); // no setup task
+    must(await edit("new-idea", { ...same(await find("new-idea")), title: "Start a 16-bar idea" }));
+    expect(await menu()).toEqual(["new-idea", "bounce-old-project", "one-patch"]);
+  });
+
   test("gives its place on the menu to something else once it has to wait", async () => {
     expect(await menu()).toContain("check-spotify-names");
     must(await edit("check-spotify-names", details({ place: inStage({ prerequisites: [id("search-name")] }) })));
@@ -217,6 +235,29 @@ describe("removing", () => {
     expect(await menu()).toContain("claim-handles"); // and not check-spotify-names again
   });
 
+  test("prefers the same kind of work, even from a later stage", async () => {
+    must(await swapObjective(deps, owner, { replaced: id("short-original"), replacement: id("search-name") }));
+    must(await remove("search-name"));
+    expect(await menu()).toEqual(["new-idea", "claim-handles", "bounce-old-project", "check-spotify-names"]);
+  });
+
+  test("doesn't bring in a step that the current track will finish", async () => {
+    must(await startTrack(deps, owner, { title: "Loop 3", kind: "original", from: "arrange" }));
+    clock.set("2027-01-12T15:00:00Z"); // a week that hasn't offered it yet
+    await setMenu("new-idea", "bounce-old-project", "check-spotify-names");
+    must(await remove("new-idea"));
+    const now = await menu();
+    expect(now).toHaveLength(3);
+    expect(now).not.toContain("short-original");
+  });
+
+  test("counts what comes in as offered, so later menus rotate", async () => {
+    must(await remove("new-idea"));
+    expect((await look()).week.offered).toContain("arrangement-sketch");
+    clock.set("2027-01-12T15:00:00Z");
+    expect(await menu()).not.toContain("arrangement-sketch");
+  });
+
   test("shares no place with something added while it was gone", async () => {
     const first = await add({ title: "First" });
     must(await remove(first));
@@ -235,6 +276,13 @@ describe("removing", () => {
     expect(await problems()).toEqual([]);
   });
 
+  test("a step that a track finished stays on the menu when another is removed", async () => {
+    await look();
+    await markDone("short-original");
+    must(await remove("new-idea"));
+    expect(await menu()).toEqual(["arrangement-sketch", "short-original", "bounce-old-project", "check-spotify-names"]);
+  });
+
   test("something completed this week stays on the menu and in history", async () => {
     await look();
     await acceptNotes("new-idea");
@@ -242,6 +290,8 @@ describe("removing", () => {
     must(await remove("new-idea"));
     expect((await look()).menu[0]).toMatchObject({ title: "Start a new 8-bar idea", completed: true });
     expect((await look()).week.status).toBe("won");
+    must(await startTrack(deps, owner, { title: "Loop 3", kind: "original", from: "mix" }));
+    expect(await menu()).toContain("new-idea");
     clock.set("2027-01-12T15:00:00Z");
     expect(await menu()).not.toContain("new-idea");
     expect(must(await getHistory(deps, owner))[0]?.completions[0]?.completion.title).toBe("Start a new 8-bar idea");

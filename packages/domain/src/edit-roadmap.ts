@@ -232,10 +232,10 @@ function menuAfter(state: State, objectives: readonly Objective[]): Pick<Changes
   if (ids.length === week.menu.length && ids.every((id, index) => id === week.menu[index])) return {};
   return { weeks: [{ ...week, menu: ids, offered: [...new Set([...week.offered, ...ids])] }] };
 
-  /** Prefers the same kind of work, from a stage I have reached, that this week hasn't offered yet. */
+  /** Prefers the same kind of work, then a stage I have reached, then what this week hasn't offered yet. */
   function withoutOne(current: readonly Objective[], gone: Objective): readonly Objective[] {
     const rank = (each: Objective): number =>
-      4 * Number(isHeldBack(each)) + 2 * Number(each.kind !== gone.kind) + Number(week.offered.includes(each.id));
+      4 * Number(each.kind !== gone.kind) + 2 * Number(isHeldBack(each)) + Number(week.offered.includes(each.id));
     const fillers = available
       .filter((each) => each.id !== gone.id && !current.some((one) => one.id === each.id))
       .toSorted((a, b) => rank(a) - rank(b) || a.position - b.position);
@@ -243,7 +243,6 @@ function menuAfter(state: State, objectives: readonly Objective[]): Pick<Changes
     const replacedBy = (...others: readonly Objective[]): readonly Objective[] => current.toSpliced(place, 1, ...others);
     const menus = [
       ...fillers.map((each) => replacedBy(each)),
-      replacedBy(),
       // It may have filled two roles that nothing else fills alone.
       ...fillers.flatMap((one) => fillers.map((other) => replacedBy(one, other))),
     ];

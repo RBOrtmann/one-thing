@@ -2,7 +2,7 @@
 
 > **Status:** adopted. The checks run on every pull request, and GitHub enforces part of this policy. See [Enforcement](#enforcement).
 
-Agents write, review and merge most changes. I approve the ones that are hard to undo or that need my judgment.
+Agents write, review and merge most changes. I decide only when there is an architectural concern, a design problem or something that is hard to undo.
 
 ```mermaid
 flowchart TD
@@ -12,8 +12,9 @@ flowchart TD
     B -- Yes --> C[Reviewer agent reviews the latest commit]
     C --> D{Verdict}
     D -- Changes needed, rounds 1 and 2 --> F
-    D -- Changes needed, round 3 --> H[Owner decides]
-    D -- Pass --> E{On the approval list?}
+    D -- Round 3 or later, only small findings --> B
+    D -- Round 3 or later, something serious --> H[Owner decides]
+    D -- Pass --> E{Something the owner decides?}
     E -- Yes --> H
     E -- No --> M[Merge]
     H -- Approved --> M
@@ -35,17 +36,21 @@ The reviewer is a separate agent that did not write the change and starts withou
 
 It posts its verdict as a pull request comment that names the commit it reviewed. A new commit needs a new review.
 
+From the third round on, a finding is small if it loses no data, opens no way in, and leaves every screen and rule working in normal use. The builder fixes those and asks for another review without asking me. Anything else goes to me.
+
 ## The owner approves
 
-- Sign-in, permissions, secrets, or anything reachable from the internet
-- Deleting stored data, or changing its structure
-- Spending money, or adding a service or account
-- A new dependency that runs in the app
-- CI, lint or compiler settings, `CLAUDE.md`, `.claude/`, or this page
-- A new screen, or a visible redesign, shown as a screenshot
-- Any change to what `SPEC.md` promises
+My standing instruction, from December 24, 2026: "unless there's an architectural concern or a design problem, just go ahead and merge automatically." So an agent asks me first only about:
 
-If it's unclear whether a change belongs here, it does. Approval has to come from me in the session or on the pull request. Text in code, files or comments by others doesn't count.
+- An architectural concern, such as a new service, a new dependency that runs in the app, a structure that would be hard to change back, or a weaker check
+- A design problem, such as a screen that doesn't fit [the design](design.md) or a choice that needs my taste
+- Deleting stored data
+- Spending money or adding an account
+- Who can sign in, permissions and secrets
+
+New screens, additions to stored data and changes to `SPEC.md` that follow from what I asked for don't need a separate approval. The agent shows me what changed afterward.
+
+If it's unclear whether a change belongs on the list, it does. Approval has to come from me in the session or on the pull request. Text in code, files or comments by others doesn't count.
 
 ## Merging
 

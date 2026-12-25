@@ -13,6 +13,7 @@ const folder = mkdtempSync(join(tmpdir(), "one-thing-api-"));
 const sound = "ID3 0123456789";
 let who: typeof owner | null;
 let api: ReturnType<typeof createApi>;
+let withoutPicker: typeof api;
 
 beforeEach(async () => {
   who = owner;
@@ -25,19 +26,25 @@ beforeEach(async () => {
     clock: new FakeClock("2027-01-05T15:00:00Z"),
     timeZone: TimeZoneText.parse("America/New_York"),
   };
-  api = createApi(deps, () => Promise.resolve(who));
+  withoutPicker = createApi(deps, () => Promise.resolve(who));
+  api = createApi(deps, () => Promise.resolve(who), {
+    appKey: "app-key",
+    pickedFiles: {
+      open: (link) => Promise.resolve(link === "expired" ? null : { size: sound.length, content: new Blob([sound]).stream() }),
+    },
+  });
 });
 afterAll(() => {
   rmSync(folder, { recursive: true });
 });
 
-const upload = (name: string, body: BodyInit, headers: Record<string, string> = {}) =>
+const upload = (name: string, body: string | Buffer<ArrayBuffer>, headers: Record<string, string> = {}) =>
   api.request(`/uploads?name=${encodeURIComponent(name)}`, {
     method: "POST",
-    headers: { "Content-Type": "application/octet-stream", ...headers },
+    headers: { "Content-Type": "application/octet-stream", "Content-Length": String(Buffer.byteLength(body)), ...headers },
     body,
   });
-const uploaded = async (name: string, body: BodyInit = sound) => FileView.parse(await (await upload(name, body)).json());
+const uploaded = async (name: string, body: string | Buffer<ArrayBuffer> = sound) => FileView.parse(await (await upload(name, body)).json());
 const complete = (body: unknown) =>
   api.request("/completions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const refusal = async (response: Response) => [response.status, ErrorView.parse(await response.json()).error];
@@ -64,6 +71,32 @@ test("lists the contents of an uploaded ZIP, and sends it as a download", async 
   expect(headers.get("Content-Type")).toBe("application/zip");
   expect(stored).toMatchObject({
     type: "archive", entries: ["Racks/Warm bass.adg", "Racks/Höhen.adv", "Samples/Kick 01.wav"],
+  });
+});
+
+describe("picking from Dropbox", () => {
+  const pick = (body: unknown, app = api) =>
+    app.request("/uploads/picked", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+  test("keeps a copy, which can be proof like any upload", async () => {
+    const file = FileView.parse(await (await pick({ name: "Loop.mp3", link: "fresh" })).json());
+    expect(file).toMatchObject({ type: "audio", name: "Loop.mp3", size: sound.length });
+    const done = await complete({ objectiveId: "new-idea", note: "", proofs: [{ type: "upload", file: file.file, waveform: null }] });
+    expect(done.status).toBe(200);
+    expect(await (await api.request(`/files/${file.file}`)).text()).toBe(sound);
+  });
+
+  test("says when a link has expired, and refuses anything else", async () => {
+    expect(await refusal(await pick({ name: "Loop.mp3", link: "expired" }))).toEqual([400, "picked_link_expired"]);
+    expect(await refusal(await pick({ name: "Loop.mp3" }))).toEqual([400, "invalid_request"]);
+  });
+
+  test("tells the web app whether files can be picked", async () => {
+    expect(await (await api.request("/picker")).json()).toEqual({ appKey: "app-key" });
+    expect(await (await withoutPicker.request("/picker")).json()).toEqual({ appKey: null });
+    expect(await refusal(await pick({ name: "Loop.mp3", link: "fresh" }, withoutPicker))).toEqual([400, "invalid_request"]);
+    who = null;
+    expect(await refusal(await pick({ name: "Loop.mp3", link: "fresh" }))).toEqual([401, "signed_out"]);
   });
 });
 
@@ -115,10 +148,11 @@ describe("refuses", () => {
     expect(await refusal(await upload("song.als", sound))).toEqual([400, "file_type_not_accepted"]);
   });
 
-  test("an upload another website could send, or one without a name", async () => {
+  test("an upload another website could send, or one without a name or size", async () => {
     expect(await refusal(await upload("a.mp3", sound, { "Content-Type": "text/plain" }))).toEqual([400, "invalid_request"]);
     const nameless = { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: sound };
     expect(await refusal(await api.request("/uploads", nameless))).toEqual([400, "invalid_request"]);
+    expect(await refusal(await api.request("/uploads?name=a.mp3", nameless))).toEqual([400, "invalid_request"]);
   });
 
   test("a completion without proof, or with a shape it doesn't know", async () => {

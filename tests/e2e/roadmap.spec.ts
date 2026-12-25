@@ -44,7 +44,7 @@ test("edits a step, and one for any week", async ({ page }) => {
   }
 });
 
-test("a phone shows everything and changes nothing", async ({ browser, baseURL }) => {
+test("a phone shows everything, and leaves swapping, editing and tracks to the Mac", async ({ browser, baseURL }) => {
   const context = await browser.newContext({
     viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, ...(baseURL === undefined ? {} : { baseURL }),
   });
@@ -60,8 +60,7 @@ test("a phone shows everything and changes nothing", async ({ browser, baseURL }
   await expect(phone.getByRole("button", { name: "Choose a track" })).toBeHidden();
   await phone.getByRole("button", { name: /Start a new 8-bar idea/ }).tap();
   const opened = phone.getByRole("dialog", { name: "Start a new 8-bar idea" });
-  await expect(opened).toContainText("Complete this on your Mac.");
-  await expect(opened.getByRole("button")).toHaveText(["Back to the week"]);
+  await expect(opened.getByRole("button")).toHaveText(["Back to the week", "Upload files", "Complete"]);
   await context.close();
 });
 

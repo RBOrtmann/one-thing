@@ -21,6 +21,7 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 15 | [Check Cloudflare's signature in the app](#15-check-cloudflares-signature-in-the-app) | Accepted |
 | 16 | [Wrangler for deploying](#16-wrangler-for-deploying) | Accepted |
 | 17 | [A public repository](#17-a-public-repository) | Accepted |
+| 18 | [Files are passed on first and checked after](#18-files-are-passed-on-first-and-checked-after) | Accepted |
 
 ## 1. One web app for Mac and iPhone
 
@@ -60,7 +61,7 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 
 **Trade-off:** it adds sign-in tokens and a separate service to the playback path.
 
-**Tested on December 24, 2026,** with a throwaway page on Cloudflare and one of my own tracks. A 39 MB WAV played in Safari on my iPhone, and three skips each landed within about a tenth of a second. The first part of the file arrived in about half a second. Not tested yet: the app installed on the Home Screen.
+**Tested on December 24, 2026,** with a throwaway page on Cloudflare and one of my own tracks. A 39 MB WAV played in Safari on my iPhone, and three skips each landed within about a tenth of a second. The first part of the file arrived in about half a second. The app itself then played a sound from the Home Screen too, and the test page was deleted.
 
 The Dropbox file picker worked on the iPhone too, but asking Dropbox to save from the picker's link (`save_url`) failed with `not_found` the one time it was tried, for a reason I don't know. Downloading the link and uploading the copy worked, so the app will do that.
 
@@ -171,3 +172,11 @@ The Dropbox file picker worked on the iPhone too, but asking Dropbox to save fro
 **Trade-off:** anyone can read the code and look for flaws in it. Older history still holds a few personal details that the current files don't. That can't be undone, because copies may exist.
 
 **Revisit if:** something here needs to stay private. GitHub Pro protects branches in a private repository for a few dollars a month.
+
+## 18. Files are passed on first and checked after
+
+**Why:** the app used to check a file while it arrived and send it on in parts of 8 MB. For 90 MB, that took 19 to 98 milliseconds of processor time on my development machine, before counting anything Cloudflare adds, and the free plan allows 10 for a request. Letting Cloudflare pass the stream on by itself avoids that work. The first bytes are read back afterward, and a file that isn't what its name says is removed.
+
+**Trade-off:** a refused file is in the app's Dropbox folder for a moment. A file can't be sent again by itself if Dropbox is busy at the start, so I press Retry. A picked file can be 150 MB at most, because Dropbox takes no more in one request.
+
+**Revisit if:** I need to pick larger files, or the app moves to a paid plan.

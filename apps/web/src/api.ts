@@ -1,6 +1,6 @@
 import {
-  CompletedView, Done, ErrorView, FileView, HistoryView, RoadmapView, SwapOptionsView, ThisWeekView, type CompleteInput, type ErrorCode,
-  type StartTrackInput,
+  CompletedView, Done, ErrorView, FileView, HistoryView, PickerView, RoadmapView, SwapOptionsView, ThisWeekView, type CompleteInput, type ErrorCode,
+  type PickInput, type StartTrackInput,
 } from "@one-thing/api/contract";
 import type { z } from "zod";
 import { noteSignedOut } from "./signed-out.ts";
@@ -14,10 +14,11 @@ const background = { "X-Requested-With": "XMLHttpRequest" };
 /** Cloudflare's own answer, which isn't JSON, or the API's. */
 const signedOut = 401;
 
-async function send<T>(schema: z.ZodType<T>, path: string, method = "GET", body?: unknown): Promise<Answer<T>> {
+async function send<T>(schema: z.ZodType<T>, path: string, method = "GET", body?: unknown, signal?: AbortSignal): Promise<Answer<T>> {
   try {
     const response = await fetch(`/api${path}`, {
       method,
+      ...(signal === undefined ? {} : { signal }),
       ...(body === undefined
         ? { headers: background }
         : { headers: { ...background, "Content-Type": "application/json" }, body: JSON.stringify(body) }),
@@ -29,7 +30,7 @@ async function send<T>(schema: z.ZodType<T>, path: string, method = "GET", body?
       ? { ok: true, value: schema.parse(answer) }
       : { ok: false, error: ErrorView.parse(answer).error };
   } catch (error) {
-    console.error(error);
+    if (signal?.aborted !== true) console.error(error);
     return { ok: false, error: "unreachable" };
   }
 }
@@ -74,8 +75,22 @@ function upload(file: File, onProgress: (share: number) => void, signal: AbortSi
   });
 }
 
+/** The content of a stored file, or null if it can't be fetched. */
+async function content(file: string, signal: AbortSignal): Promise<ArrayBuffer | null> {
+  try {
+    const response = await fetch(`/api/files/${encodeURIComponent(file)}`, { headers: background, signal });
+    return response.ok ? await response.arrayBuffer() : null;
+  } catch (error) {
+    if (!signal.aborted) console.error(error);
+    return null;
+  }
+}
+
 export const api = {
   upload,
+  content,
+  picker: () => send(PickerView, "/picker"),
+  pick: (input: PickInput, signal: AbortSignal) => send(FileView, "/uploads/picked", "POST", input, signal),
   roadmap: () => send(RoadmapView, "/roadmap"),
   history: () => send(HistoryView, "/history"),
   complete: (input: CompleteInput) => send(CompletedView, "/completions", "POST", input),

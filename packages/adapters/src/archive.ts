@@ -1,4 +1,5 @@
-import type { ByteRange, Bytes, ListArchive } from "@one-thing/domain";
+import type { ByteRange, ListArchive } from "@one-thing/domain";
+import { collect } from "./streams.ts";
 
 // A ZIP ends with a list of its files, then a short record that says where the list is.
 const endRecordLength = 22;
@@ -66,19 +67,3 @@ function readNames(view: DataView, count: number): readonly string[] | null {
 }
 
 const viewOf = (data: Uint8Array): DataView => new DataView(data.buffer, data.byteOffset, data.byteLength);
-
-export async function collect(content: Bytes): Promise<Uint8Array> {
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  for await (const chunk of content) {
-    chunks.push(chunk);
-    length += chunk.length;
-  }
-  const all = new Uint8Array(length);
-  let at = 0;
-  for (const chunk of chunks) {
-    all.set(chunk, at);
-    at += chunk.length;
-  }
-  return all;
-}

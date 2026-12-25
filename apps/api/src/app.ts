@@ -1,13 +1,13 @@
-import { FileRefText, ObjectiveIdText, TrackIdText } from "@one-thing/adapters";
+import { FileRefText, ObjectiveIdText, toStream, TrackIdText } from "@one-thing/adapters";
 import {
-  chooseTrack, completeWithProof, contentTypeOf, findFile, getHistory, getRoadmap, getSwapOptions, getThisWeek, isFileProof, renameObjective,
-  renameTrack, startTrack, swapObjective, uploadFile, uploadLimit, type Bytes, type FileProof, type HistoryWeek, type Objective, type ObjectiveId,
-  type OwnerId, type Proof, type ProofDependencies, type RoadmapOverview, type ThisWeek, type TrackDependencies, type TrackProgress,
+  chooseTrack, completeWithProof, contentTypeOf, copyPickedFile, findFile, getHistory, getRoadmap, getSwapOptions, getThisWeek, isFileProof, renameObjective,
+  renameTrack, startTrack, swapObjective, uploadFile, type Bytes, type FileProof, type HistoryWeek, type Objective, type ObjectiveId,
+  type OwnerId, type PickedFiles, type Proof, type ProofDependencies, type RoadmapOverview, type ThisWeek, type TrackDependencies, type TrackProgress,
 } from "@one-thing/domain";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import {
-  ChooseTrackInput, CompleteInput, RenameInput, StartTrackInput, SwapInput, type ErrorCode, type FileView, type HistoryView, type ObjectiveView, type ProofView, type RoadmapView,
+  ChooseTrackInput, CompleteInput, PickInput, RenameInput, StartTrackInput, SwapInput, type ErrorCode, type FileView, type HistoryView, type ObjectiveView, type PickerView, type ProofView, type RoadmapView,
   type ThisWeekView, type TrackView,
 } from "./contract.ts";
 import { parseRange } from "./range.ts";
@@ -17,8 +17,11 @@ export type Identity = (request: Request) => Promise<OwnerId | null>;
 
 type Env = { Variables: { owner: OwnerId } };
 
+/** Lets files be picked from Dropbox. The app key says which app is asking, and isn't a secret. */
+export type Picker = { readonly appKey: string; readonly pickedFiles: PickedFiles };
+
 /** The API. It turns requests into use cases and results into answers, and holds no rules of its own. */
-export function createApi(deps: ProofDependencies & TrackDependencies, identity: Identity): Hono<Env> {
+export function createApi(deps: ProofDependencies & TrackDependencies, identity: Identity, picker: Picker | null = null): Hono<Env> {
   const api = new Hono<Env>();
 
   api.use(async (context, next) => {
@@ -87,8 +90,19 @@ export function createApi(deps: ProofDependencies & TrackDependencies, identity:
     if (content === null || name === undefined || context.req.header("Content-Type") !== "application/octet-stream") {
       return refuse(context, "invalid_request");
     }
-    if (Number(context.req.header("Content-Length") ?? 0) > uploadLimit) return refuse(context, "file_too_large");
-    const result = await uploadFile(deps, context.get("owner"), { name, content });
+    // The server in front of this has already made sure that the body is as long as this says.
+    const size = z.coerce.number().int().min(0).safeParse(context.req.header("Content-Length"));
+    if (!size.success) return refuse(context, "invalid_request");
+    const result = await uploadFile(deps, context.get("owner"), { name, content, size: size.data });
+    return result.ok ? context.json(fileView(result.value)) : refuse(context, result.error.code);
+  });
+
+  api.get("/picker", (context) => context.json({ appKey: picker?.appKey ?? null } satisfies PickerView));
+
+  api.post("/uploads/picked", async (context) => {
+    const input = PickInput.safeParse(await body(context));
+    if (!input.success || picker === null) return refuse(context, "invalid_request");
+    const result = await copyPickedFile({ ...deps, pickedFiles: picker.pickedFiles }, context.get("owner"), input.data);
     return result.ok ? context.json(fileView(result.value)) : refuse(context, result.error.code);
   });
 
@@ -167,25 +181,6 @@ function respond(content: Bytes | null, status: number, headers: Headers): Respo
   return new Response(toStream(content), { status, headers });
 }
 
-const isStream = (content: Bytes): content is ReadableStream<Uint8Array> => content instanceof ReadableStream;
-
-/** Reads only as fast as the player takes it, and stops when the player goes away. */
-function toStream(content: Bytes): ReadableStream<Uint8Array> {
-  // Cloudflare can pass a download on by itself. That saves processor time and keeps its length, which players rely on.
-  if (isStream(content)) return content;
-  const chunks = content[Symbol.asyncIterator]();
-  return new ReadableStream<Uint8Array>({
-    pull: async (controller) => {
-      const next = await chunks.next();
-      if (next.done === true) controller.close();
-      else controller.enqueue(next.value);
-    },
-    cancel: async () => {
-      await chunks.return?.();
-    },
-  });
-}
-
 function refuse(context: Context, error: ErrorCode): Response {
   return context.json({ error }, statusFor(error));
 }
@@ -200,6 +195,7 @@ function statusFor(error: ErrorCode): 400 | 401 | 404 | 409 | 413 | 500 {
     case "invalid_request":
     case "invalid_waveform":
     case "note_too_long":
+    case "picked_link_expired":
     case "proof_required":
     case "proof_type_not_accepted":
     case "title_required":
@@ -212,6 +208,7 @@ function statusFor(error: ErrorCode): 400 | 401 | 404 | 409 | 413 | 500 {
     case "track_unknown":
       return 404;
     case "file_too_large":
+    case "picked_file_too_large":
       return 413;
     case "already_completed":
     case "breaks_menu_rules":

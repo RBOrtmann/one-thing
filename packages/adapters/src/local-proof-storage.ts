@@ -13,11 +13,11 @@ export class LocalProofStorage implements ProofStorage {
     mkdirSync(folder, { recursive: true });
   }
 
-  async save(file: FileRef, content: Bytes): Promise<void> {
+  async save(file: FileRef, content: Bytes, size: number): Promise<void> {
     const path = this.#path(file);
     const unfinished = `${path}.unfinished`;
     try {
-      await pipeline(content, createWriteStream(unfinished, { flags: "wx" }));
+      await pipeline(exactly(content, size), createWriteStream(unfinished, { flags: "wx" }));
       await rename(unfinished, path);
     } catch (error) {
       await rm(unfinished, { force: true });
@@ -47,4 +47,14 @@ export class LocalProofStorage implements ProofStorage {
   #path(file: FileRef): string {
     return join(this.#folder, file);
   }
+}
+
+async function* exactly(content: Bytes, size: number): AsyncGenerator<Uint8Array> {
+  let left = size;
+  for await (const chunk of content) {
+    left -= chunk.length;
+    if (left < 0) break;
+    yield chunk;
+  }
+  if (left !== 0) throw new Error("The file isn't as long as it was said to be");
 }

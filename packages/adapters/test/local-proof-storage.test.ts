@@ -25,6 +25,6 @@ test("leaves no unfinished files behind", async () => {
     yield* bytes("half");
     throw new Error("connection lost");
   };
-  await expect(storage.save(FileRefText.parse("a"), broken())).rejects.toThrow();
+  await expect(storage.save(FileRefText.parse("a"), broken(), 8)).rejects.toThrow();
   expect(readdirSync(folder)).toEqual([]);
 });

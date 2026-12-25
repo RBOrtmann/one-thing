@@ -107,8 +107,8 @@ export function MenuItem(props: Props) {
                 Also finishes {new Intl.ListFormat("en-US").format(alsoFinishes.map((title) => `“${title}”`))} on the roadmap.
               </p>
             )}
-            {isReadOnly ? <p className="mt-6 text-[19px] font-extrabold">Complete this on your Mac.</p> : <ProofForm objective={item} onCompleted={onCompleted}>
-              {isOnMenu && (
+            <ProofForm objective={item} isOpen={isOpen} onCompleted={onCompleted}>
+              {isOnMenu && !isReadOnly && (
                 <Button
                   onClick={() => {
                     setDialog("swap");
@@ -117,14 +117,16 @@ export function MenuItem(props: Props) {
                   Swap
                 </Button>
               )}
-              <Button
-                onClick={() => {
-                  setDialog("rename");
-                }}
-              >
-                Edit
-              </Button>
-            </ProofForm>}
+              {!isReadOnly && (
+                <Button
+                  onClick={() => {
+                    setDialog("rename");
+                  }}
+                >
+                  Edit
+                </Button>
+              )}
+            </ProofForm>
           </>
         )}
       </ObjectivePage>

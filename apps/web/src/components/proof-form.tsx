@@ -1,14 +1,17 @@
-import type { CompleteInput, CompletedView, ObjectiveView } from "@one-thing/api/contract";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { pickedLimit, type CompleteInput, type CompletedView, type ObjectiveView } from "@one-thing/api/contract";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { api } from "../api.ts";
+import { isReadOnly } from "../device.ts";
+import { pickFiles, preparePicker } from "../dropbox-picker.ts";
 import { centerOf, type Point } from "../motion.ts";
-import { errorText, fileEndings } from "../words.ts";
+import { errorText, fileEndings, sizeText } from "../words.ts";
 import { Button } from "./button.tsx";
 import { UploadList } from "./upload-list.tsx";
 import { useUploads } from "./use-uploads.ts";
 
 type Props = {
   readonly objective: ObjectiveView;
+  readonly isOpen: boolean;
   /** Is told where the button is, because winning the week starts there. */
   readonly onCompleted: (result: CompletedView, from: Point) => Promise<void>;
   /** Buttons for other things to do with the objective. */
@@ -17,7 +20,7 @@ type Props = {
 
 const fieldLook = "mt-1.5 block w-full border-2 border-ink bg-paper px-3 py-2.5";
 
-export function ProofForm({ objective, onCompleted, children }: Props) {
+export function ProofForm({ objective, isOpen, onCompleted, children }: Props) {
   const ids = useId();
   const picker = useRef<HTMLInputElement>(null);
   const submit = useRef<HTMLButtonElement>(null);
@@ -27,9 +30,12 @@ export function ProofForm({ objective, onCompleted, children }: Props) {
   const [note, setNote] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [canPick, setCanPick] = useState(false);
 
   const accepted = objective.acceptedProofs;
   const endings = fileEndings(accepted);
+  const uploadLabel = isReadOnly && accepted.includes("document") ? "Add photos or files" : "Upload files";
+  const acceptsFiles = endings.length > 0;
   const acceptsLink = accepted.includes("link");
   const acceptsNote = accepted.includes("note");
 
@@ -41,9 +47,25 @@ export function ProofForm({ objective, onCompleted, children }: Props) {
     ...(finding.trim() === "" ? [] : [{ type: "note" as const, text: finding }]),
   ];
   const isBlocked = uploads.some(
-    ({ state }) => state.type === "sending" || (state.type === "stored" && !accepted.includes(state.file.type)),
+    ({ state }) => state.type === "sending" || state.type === "copying" || (state.type === "stored" && !accepted.includes(state.file.type)),
   );
   const isReady = proofs.length > 0 && !isBlocked && !isSaving;
+
+  useEffect(() => {
+    if (!isOpen || !acceptsFiles) return;
+    let isCurrent = true;
+    void preparePicker().then((isThere) => {
+      if (isCurrent) setCanPick(isThere);
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [isOpen, acceptsFiles]);
+
+  const pick = () => {
+    const isThere = pickFiles(endings, add);
+    setProblem(isThere ? null : "Dropbox’s file picker didn’t load. Try again in a moment, or upload the file instead.");
+  };
 
   const complete = async () => {
     setIsSaving(true);
@@ -67,7 +89,7 @@ export function ProofForm({ objective, onCompleted, children }: Props) {
         if (isReady) void complete();
       }}
     >
-      {endings.length > 0 && (
+      {acceptsFiles && (
         <input
           ref={picker}
           type="file"
@@ -85,7 +107,7 @@ export function ProofForm({ objective, onCompleted, children }: Props) {
       <div className="mt-6 grid gap-4 empty:hidden">
         {acceptsLink && (
           <label>
-            {endings.length > 0 ? "Or paste a link" : "Paste a link to complete this"}
+            {acceptsFiles ? "Or paste a link" : "Paste a link to complete this"}
             <input
               type="url"
               value={link}
@@ -128,16 +150,24 @@ export function ProofForm({ objective, onCompleted, children }: Props) {
         {problem}
       </p>
       <div className="mt-6 flex flex-wrap gap-2.5">
-        {endings.length > 0 && (
+        {acceptsFiles && (
           <Button look={proofs.length > 0 ? "plain" : "main"} onClick={() => picker.current?.click()}>
-            Upload files
+            {uploadLabel}
           </Button>
         )}
+        {canPick && <Button onClick={pick}>Pick from Dropbox</Button>}
         <Button ref={submit} type="submit" look={proofs.length > 0 ? "main" : "plain"} disabled={!isReady} aria-describedby={`${ids}-problem`}>
           {isSaving ? "Completing" : "Complete"}
         </Button>
         {children}
       </div>
+      {canPick && (
+        <p className="mt-3 text-[15px]">
+          A file picked from Dropbox can be up to {sizeText(pickedLimit)}. The app keeps its own copy.
+          {/* An app on the Home Screen may not hear back from Dropbox's window. The Files app can open Dropbox too. */}
+          {isReadOnly && ` If Dropbox doesn’t hand it over, choose “${uploadLabel}” and look for Dropbox in the Files app.`}
+        </p>
+      )}
     </form>
   );
 }

@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** the weekly screen, history and roadmap are built, and the images are screenshots with sample data. The roadmap screen and the phone view are built too, but a real phone can't reach the app until it is online.
+> **Status:** the weekly screen, history and roadmap are built, and the images are screenshots with sample data. The phone view is built too, and works from a real iPhone's Home Screen.
 
 The app should feel like a set of cut-paper prints pinned to warm paper: bold, handmade and a little loud. Each objective is a print with its own drawing. Orange belongs to winning.
 
@@ -46,9 +46,8 @@ Swapping opens a dialog that lists only what fits:
 - Audio proof appears as a waveform and plays in place. The waveform is also the slider.
 - The player stays within reach of a thumb while browsing.
 - A missed week is an empty outline, stated plainly, with no warning color.
-- There are no upload, edit or complete controls.
 
-The iPhone can't reach the app until it is hosted in step 3. Until then, this is the same page in a narrow window. On the Mac:
+On the Mac:
 
 ![History on the Mac: prints and records on the left, titles and waveforms on the right, with the player across the bottom](images/history-mac.png)
 
@@ -70,7 +69,11 @@ Choosing a track above the weeks shows its versions, oldest step first, with a b
 
 <img src="images/roadmap-iphone.png" width="320" alt="Roadmap on an iPhone: the current stage as a yellow sheet, then the closed strips, with no Edit buttons">
 
-A phone or tablet shows everything and changes nothing. Buttons to complete, swap, edit, upload or choose a track are left out, and an open objective says "Complete this on your Mac." The app decides by whether the device has a mouse or trackpad, so a narrow window on the Mac keeps its buttons.
+A phone or tablet shows everything and can complete objectives. Buttons to swap, edit or choose a track are left out. The app decides by whether the device has a mouse or trackpad, so a narrow window on the Mac keeps its buttons.
+
+<img src="images/complete-iphone.png" width="320" alt="Completing an objective on an iPhone: three uploaded photos in a list, a note field, and the buttons Add photos or files, Pick from Dropbox and Complete">
+
+Where an objective accepts images, the upload button says "Add photos or files", because it opens the photo library too. The rest of the form is the same as on the Mac.
 
 ## Signed out
 
@@ -85,7 +88,7 @@ flowchart LR
     W[This week, built] --- H[History, built]
     H --- R[Roadmap, built]
     W --> T[Current track, Mac only, built]
-    W --> P[Attach proof, Mac only, built]
+    W --> P[Attach proof, built]
     H --> D[Proof and player, built]
     R --> E[Edit objectives, Mac only, built]
 ```

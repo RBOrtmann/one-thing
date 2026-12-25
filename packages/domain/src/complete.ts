@@ -2,7 +2,8 @@ import type { WeekId } from "./calendar.ts";
 import type { Objective } from "./objective.ts";
 import type { Track } from "./track.ts";
 import {
-  fileNameLimit, headLength, identifyFile, uploadLimit, type Bytes, type ListArchive, type ProofStorage,
+  fileNameLimit, hasKnownEnding, headLength, identifyFile, pickedLimit, uploadLimit, type Bytes, type ListArchive, type PickedFiles,
+  type ProofStorage,
 } from "./files.ts";
 import type { CompletionId, FileRef, ObjectiveId, OwnerId } from "./ids.ts";
 import { parseWebLink, waveformLength, type FileProof, type Proof, type Waveform } from "./proof.ts";
@@ -25,88 +26,60 @@ export type UploadError =
   | { readonly code: "archive_unreadable" }
   | { readonly code: "changed_elsewhere" };
 
-/** Stores one file, to be used as proof later. It is checked while it arrives, so nothing bad is kept. */
-export async function uploadFile(
-  deps: ProofDependencies,
+type NewFile = { readonly name: string; readonly size: number; readonly content: Bytes };
+
+/** Stores one file, to be used as proof later. */
+export async function uploadFile(deps: ProofDependencies, owner: OwnerId, upload: NewFile): Promise<Result<FileProof, UploadError>> {
+  return upload.size > uploadLimit ? fail({ code: "file_too_large" }) : keepFile(deps, owner, upload);
+}
+
+export type PickError = UploadError | { readonly code: "picked_file_too_large" } | { readonly code: "picked_link_expired" };
+
+/** Stores a copy of a file picked from somewhere else, so the original can be moved or deleted. */
+export async function copyPickedFile(
+  deps: ProofDependencies & { readonly pickedFiles: PickedFiles },
   owner: OwnerId,
-  upload: { readonly name: string; readonly content: Bytes },
-): Promise<Result<FileProof, UploadError>> {
+  { name, link }: { readonly name: string; readonly link: string },
+): Promise<Result<FileProof, PickError>> {
+  const picked = await deps.pickedFiles.open(link);
+  if (picked === null) return fail({ code: "picked_link_expired" });
+  return picked.size > pickedLimit ? fail({ code: "picked_file_too_large" }) : keepFile(deps, owner, { name, ...picked });
+}
+
+/** The content is passed on untouched, which costs a server almost no processor time, and checked once it is stored. */
+async function keepFile(deps: ProofDependencies, owner: OwnerId, upload: NewFile): Promise<Result<FileProof, UploadError>> {
   const name = upload.name.trim();
   if (name === "" || name.length > fileNameLimit) return fail({ code: "file_name_invalid" });
+  if (!hasKnownEnding(name)) return fail({ code: "file_type_not_accepted" });
+  if (upload.size === 0) return fail({ code: "file_empty" });
 
   const file = deps.ids.file();
-  const received = { size: 0, head: new Uint8Array(0) };
+  await deps.storage.save(file, upload.content, upload.size);
+  let isKept = false;
   try {
-    await deps.storage.save(file, checkedContent(name, upload.content, received));
-  } catch (error) {
-    if (error instanceof Refused) return fail(error.reason);
-    throw error;
-  }
-
-  const proof = await describeFile(deps, { file, originalName: name, size: received.size }, received.head);
-  if (!proof.ok) {
-    await deps.storage.remove(file);
-    return proof;
-  }
-  const saved = await saveUpload(deps, owner, proof.value);
-  if (!saved.ok) await deps.storage.remove(file);
-  return saved;
-}
-
-/** Passes the content on, and stops it as soon as it is too large or turns out to be something else. */
-async function* checkedContent(
-  name: string,
-  content: Bytes,
-  received: { size: number; head: Uint8Array },
-): AsyncGenerator<Uint8Array> {
-  let isChecked = false;
-  const waiting: Uint8Array[] = [];
-  for await (const chunk of content) {
-    received.size += chunk.length;
-    if (received.size > uploadLimit) throw new Refused({ code: "file_too_large" });
-    if (isChecked) {
-      yield chunk;
-      continue;
-    }
-    received.head = joinHead(received.head, chunk);
-    waiting.push(chunk);
-    if (received.head.length < headLength) continue;
-    refuseUnknown(name, received.head);
-    isChecked = true;
-    yield* waiting;
-  }
-  if (received.size === 0) throw new Refused({ code: "file_empty" });
-  if (!isChecked) {
-    refuseUnknown(name, received.head);
-    yield* waiting;
+    const proof = await describeFile(deps, { file, originalName: name, size: upload.size });
+    const saved = proof.ok ? await saveUpload(deps, owner, proof.value) : proof;
+    isKept = saved.ok;
+    return saved;
+  } finally {
+    if (!isKept) await deps.storage.remove(file);
   }
 }
 
-function joinHead(head: Uint8Array, chunk: Uint8Array): Uint8Array<ArrayBuffer> {
-  return new Uint8Array([...head, ...chunk.subarray(0, headLength - head.length)]);
-}
-
-function refuseUnknown(name: string, head: Uint8Array): void {
-  const type = identifyFile(name, head);
-  if (!type.ok) throw new Refused(type.error);
-}
-
-/** Carries an expected refusal out of the storage adapter, which only knows that the content failed. */
-class Refused extends Error {
-  readonly reason: UploadError;
-
-  constructor(reason: UploadError) {
-    super(reason.code);
-    this.reason = reason;
-  }
+/** Reads the first bytes of a stored file. */
+async function readHead(deps: ProofDependencies, file: FileRef, size: number): Promise<Uint8Array> {
+  const content = await deps.storage.read(file, { first: 0, last: Math.min(headLength, size) - 1 });
+  if (content === null) throw new Error("A file is gone right after it was stored");
+  const head: number[] = [];
+  for await (const chunk of content) head.push(...chunk);
+  return Uint8Array.from(head);
 }
 
 async function describeFile(
   deps: ProofDependencies,
   details: { readonly file: FileRef; readonly originalName: string; readonly size: number },
-  head: Uint8Array,
 ): Promise<Result<FileProof, UploadError>> {
-  const type = identifyFile(details.originalName, head);
+  const type = identifyFile(details.originalName, await readHead(deps, details.file, details.size));
   if (!type.ok) return type;
   switch (type.value) {
     case "audio":

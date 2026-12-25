@@ -32,7 +32,7 @@ Just me for now. No sign-up, billing or multi-user UI in v1. Keep the boundaries
 | Surface | What it does |
 | --- | --- |
 | Mac (M3 Pro) | Everything: choose the week's menu, upload proof, complete objectives, edit the roadmap |
-| iPhone | See this week, browse history, view images, play audio, edit the roadmap |
+| iPhone | See this week, browse history, view images, play audio, and complete objectives with proof, and edit the roadmap. Swapping, editing from the weekly menu and tracks stay on the Mac |
 
 One responsive web app serves both. It is installed to the Mac Dock and the iPhone Home Screen.
 
@@ -40,9 +40,10 @@ One responsive web app serves both. It is installed to the Mac Dock and the iPho
 
 1. On Monday the app proposes a menu of 3 to 5 objectives. I can swap or edit any of them. An edit changes the objective everywhere, and objectives already completed keep the wording they had.
 2. The menu always has at least one **Ableton** objective, one **release setup** objective while any remain (except in Ableton-only weeks), and one **tiny** objective that takes 20 minutes or less. With a current track, its next step takes the place of an anytime Ableton objective.
-3. On the Mac, I attach proof in one of two ways, and can add a note:
+3. On the Mac or the iPhone, I attach proof, and can add a note:
    - **Pick from Dropbox**, for renders that are already there
-   - **Upload from the Mac**, for a ZIP or several audio files at once, such as the sounds from a sound design session
+   - **Upload files**, for a ZIP or several audio files at once, such as the sounds from a sound design session. On the iPhone, this also offers the photo library, for several photos at once
+   - **Paste a link or write a note**, where the objective accepts one
 
    Attaching proof is what allows an objective to be completed.
 4. The week is marked won. History shows the weeks and their proof.
@@ -66,7 +67,7 @@ A missed week is shown plainly and carries no penalty. The next week starts fres
 - When several files are uploaded together, show progress for each. If one fails, keep the others and let me retry it. The objective can be completed once at least one accepted file is stored.
 - Uploaded files are stored in the app's own Dropbox folder, separate from my normal folders.
 - A file picked from Dropbox is copied into the app's own folder, so moving or deleting my original doesn't break the history.
-- Limit each uploaded file to 90 MB, and explain the limit before upload. Larger files go through the Dropbox picker.
+- Limit each uploaded file to 90 MB, and explain the limit before upload. Larger files, up to 150 MB, go through the Dropbox picker.
 - v1 does not judge the proof. It checks that the file exists and is an accepted type.
 - This app is a progress log, not a backup of my music.
 
@@ -200,7 +201,7 @@ This comes first, because the SoundCloud profile is assumed to exist and nothing
 
 ## Not in v1
 
-App Store release, accounts, social features, AI feedback on tracks, phone uploads, native apps, points or badges.
+App Store release, accounts, social features, AI feedback on tracks, native apps, points or badges.
 
 ## Done when
 
@@ -208,7 +209,7 @@ App Store release, accounts, social features, AI feedback on tracks, phone uploa
 - [ ] Domain tests cover: a track's steps in order, only the current track on the menu, which roadmap steps it finishes, and which links count as a SoundCloud post this month
 - [ ] An automated check fails if the domain package imports an adapter or framework
 - [ ] A Playwright test uploads an MP3 on a desktop viewport, completes an objective, then plays it on an iPhone-sized viewport
-- [ ] The phone view offers no upload or complete actions, and can edit the roadmap
+- [ ] A Playwright test completes an objective on an iPhone-sized viewport with several photos. It can edit the roadmap too. The phone's weekly screen offers no swap, edit or track actions
 - [ ] A fixture ZIP lists its contents correctly, and an oversized file is refused with a clear message
 - [ ] The same contract tests pass against the local and production repository and storage adapters
 - [ ] A test uploads four MP3s together with one forced failure, retries it, and shows one set with four playable sounds

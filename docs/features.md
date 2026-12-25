@@ -1,13 +1,13 @@
 # Features
 
-> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen, following a track, the release status, uploading proof, completing an objective, history with playback, the roadmap page, editing the roadmap and the phone view are built, and work on one computer. Reminders, picking from Dropbox and opening the app on the iPhone are still planned.
+> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen, following a track, the release status, uploading proof, completing an objective, history with playback, the roadmap page and the phone view are built and online. Editing the roadmap on both devices is built. Picking from Dropbox and completing on the phone are built, and tested with a stand-in for Dropbox. Reminders are still planned.
 
 ## The weekly loop
 
 ```mermaid
 flowchart TD
     A[Monday: menu of 3 to 5 objectives] --> B[Work on one]
-    B --> C[Attach proof on the Mac]
+    B --> C[Attach proof]
     C --> D[Complete the objective]
     D --> E{Can it win this week?}
     E -- Yes --> F[Week won]
@@ -157,15 +157,16 @@ Tests: [the starter roadmap](../packages/adapters/test/seed.test.ts), [what the 
 | Link | A published track | Opens |
 | Text note | Only where the objective allows it | Shown |
 
-- Proof can be uploaded from the Mac. Picking it from Dropbox is planned for step 3.
-- Several files can be uploaded together. They are kept as one set. Each shows its own progress, and one that fails can be retried without sending the others again.
-- Each uploaded file can be up to 90 MB (90,000,000 bytes). Larger files go through the Dropbox picker, planned for step 3.
+- Proof can be added on the Mac and the iPhone. The iPhone's photo library is offered where an objective accepts images. Safari turns iPhone photos into JPGs on the way.
+- Online, files can also be picked from Dropbox, several at once. The app keeps its own copy, so moving or deleting the original changes nothing. The version for one computer has no Dropbox, so the button isn't there.
+- Several files can be added together. They are kept as one set. Three are sent at a time. Each shows its own progress, and one that fails can be retried without sending the others again.
+- Each uploaded file can be up to 90 MB (90,000,000 bytes). A file picked from Dropbox can be up to 150 MB.
 - A file has to be what its name says. A text file renamed to `.mp3` is refused, and so is a ZIP that can't be opened or has nothing in it.
 - A link has to be a full web address, starting with `https://` or `http://`. A note can be up to 5,000 characters.
 - A ZIP's list leaves out folders and the hidden files macOS adds.
 - The app checks that proof exists and is an accepted type. It does not judge the work.
 
-Tests: [accepted files](../packages/domain/test/files.test.ts), [uploading, completing and history](../packages/adapters/test/proof.test.ts), [sending and playing files](../apps/api/test/proof.test.ts), [the upload form](../tests/e2e/proof.spec.ts).
+Tests: [accepted files](../packages/domain/test/files.test.ts), [uploading, completing and history](../packages/adapters/test/proof.test.ts), [sending and playing files](../apps/api/test/proof.test.ts), [the upload form](../tests/e2e/proof.spec.ts), [picking from Dropbox and completing on a phone](../tests/e2e/pick.spec.ts). Those use a stand-in for Dropbox. Picking from the real one still needs a check by hand, most of all in the app on the iPhone's Home Screen.
 
 ## History
 
@@ -179,7 +180,7 @@ History lists every week, newest first, with what was completed and its proof. T
 - Once a track has a completed step, its name appears above the weeks. Choosing it shows only that track, from its first step to its last, and can play every version in order. Starting any other sound stops the sequence.
 - The player at the bottom keeps the current sound within reach while scrolling. It stops when I leave the page.
 - A ZIP lists its contents and can be downloaded. Images are shown, and PDFs and links open.
-- The waveform is measured in the browser when the file is uploaded. A sound it can't measure still plays, over a flat line.
+- The waveform is measured in the browser when the file is uploaded. On a phone, sounds over 40 MB aren't measured, to save memory. A sound without a waveform still plays, over a flat line.
 
 Tests: [history and playback](../tests/e2e/history.spec.ts), including a sound uploaded on a Mac-sized screen and played on an iPhone-sized one.
 
@@ -202,7 +203,7 @@ Through the [Claude connector](claude-connector.md), Claude can describe the wee
 | --- | :---: | :---: |
 | See this week, history and roadmap | Yes | Yes |
 | Play audio and view proof | Yes | Yes |
-| Attach proof and complete objectives | Yes | No |
+| Attach proof and complete objectives | Yes | Yes |
 | Name, change or rename a track | Yes | No |
 | Edit the roadmap | Yes | Yes |
 | Swap or edit from the weekly menu | Yes | No |

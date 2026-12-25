@@ -20,7 +20,7 @@ try {
     if (await page.goto(url).then(() => true, () => false)) break;
     await page.waitForTimeout(100);
   }
-  await page.request.post(`${url}/test/reset?now=2027-01-05T15:00:00Z`);
+  await page.request.post(`${url}/test/reset?now=2027-01-05T15:00:00Z&dropbox=on`);
   await page.request.get(`${url}/api/this-week`);
   await page.request.post(`${url}/test/clock?now=2027-01-12T15:00:00Z`);
   const track = (title: string, kind: string, from: string) =>
@@ -118,6 +118,23 @@ try {
   await touch.getByRole("button", { name: "Save order" }).waitFor();
   await touch.screenshot({ path: join(images, "reorder-iphone.png") });
 
+  await page.request.post(`${url}/test/reset?now=2027-01-05T15:00:00Z&dropbox=on`);
+  await page.request.get(`${url}/api/this-week`);
+  await page.request.post(`${url}/api/menu/swap`, { data: { replaced: "check-spotify-names", replacement: "texture-photos" } });
+  await touch.goto(url);
+  await touch.getByRole("button", { name: /^Take 20 photos/ }).click();
+  const photos = touch.locator("[data-objective=open]");
+  await photos.getByLabel(/^Files for/).setInputFiles(["IMG_0412.jpeg", "IMG_0413.jpeg", "IMG_0415.jpeg"].map((name) => ({
+    name, mimeType: "image/jpeg", buffer: Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(2_400_000)]),
+  })));
+  await photos.getByText("Uploaded", { exact: true }).nth(2).waitFor();
+  await photos.getByRole("button", { name: "Pick from Dropbox" }).scrollIntoViewIfNeeded();
+  await settle();
+  await touch.screenshot({ path: join(images, "complete-iphone.png") });
+
+  await page.request.post(`${url}/test/reset?now=2027-01-05T15:00:00Z`);
+  await track("Night Drive", "original", "arrange");
+  await completeWith(page.request, "audio", [sound("Night drive arranged.wav", fade)]);
   await touch.goto(url);
   await touch.getByRole("list", { name: "This week’s menu" }).waitFor();
   await touch.route("**/api/**", (route) => route.fulfill({ status: 401 }));

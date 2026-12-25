@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** planned, except the checks, the domain rules, the use cases for the current week, tracks, proof, history and the roadmap, the local SQLite repository and file storage, and the API and web app that run on one computer. The API also runs as a Cloudflare Worker with D1, Dropbox and Cloudflare Access, but only in tests: nothing is online yet. Update this page in the same pull request as any change to the structure.
+> **Status:** built and online, except the MCP server, Cron Triggers and the Notifier, which are planned for step 4. The version for one computer is built too. Update this page in the same pull request as any change to the structure.
 
 ## Overview
 
@@ -28,7 +28,7 @@ flowchart LR
     CLOCK --> SYS[System clock]
 ```
 
-Rounded shapes are ports. The API, the MCP server and Cron Triggers are entry points, and none of them contains rules. The [Claude connector](claude-connector.md) page describes the MCP server. `ProofPicker` is a port used by the React app, because Dropbox's file picker runs in the browser.
+Rounded shapes are ports. The API, the MCP server and Cron Triggers are entry points, and none of them contains rules. The [Claude connector](claude-connector.md) page describes the MCP server. `ProofPicker` has two halves: Dropbox's file picker runs [in the browser](../apps/web/src/dropbox-picker.ts), and the server opens the link it gives through the `PickedFiles` port.
 
 ## Ports and adapters
 
@@ -42,7 +42,7 @@ Rounded shapes are ports. The API, the MCP server and Cron Triggers are entry po
 | Scheduler | Cron Triggers | Called directly | Any job runner |
 | Clock | System clock | Fake clock | |
 
-The same contract tests run against the local and production versions of Repository and ProofStorage. They are in [`repository-contract.ts`](../packages/adapters/test/repository-contract.ts) and [`proof-storage-contract.ts`](../packages/adapters/test/proof-storage-contract.ts). D1 runs them in Cloudflare's local runtime. Dropbox runs them against [a stand-in](../packages/adapters/test/fake-dropbox.ts), so its first use with the real service still needs a check by hand. Only the Worker uses these two.
+The same contract tests run against the local and production versions of Repository and ProofStorage. They are in [`repository-contract.ts`](../packages/adapters/test/repository-contract.ts) and [`proof-storage-contract.ts`](../packages/adapters/test/proof-storage-contract.ts). D1 runs them in Cloudflare's local runtime. Dropbox runs them against [a stand-in](../packages/adapters/test/fake-dropbox.ts), so a change to how it is used still needs a check by hand with the real service. Only the Worker uses these two.
 
 A use case reads everything for one owner at once, together with a version number, and saves all its changes together. If anything else was saved in between, nothing is written, and the use case decides again from fresh records. This keeps two open windows from overwriting each other.
 
@@ -131,15 +131,19 @@ sequenceDiagram
     Me->>App: Pick from Dropbox
     App->>DBX: Open Chooser
     DBX-->>App: Short-lived direct link
-    App->>API: Attach link to objective
+    App->>API: Name and link
+    API->>API: Check that the link is Dropbox's
     API->>DBX: Download from the link
     DBX-->>API: File content
-    API->>DBX: Upload a copy to the app folder
-    API->>DB: Save proof and completion
-    API-->>App: Week status
+    API->>DBX: Upload a copy to the app folder as it arrives
+    API->>DBX: Read the first bytes, to check the type
+    API->>DB: Remember the upload
+    API-->>App: File ID, type and ZIP contents
 ```
 
-**Planned.** The app keeps its own copy, so moving or deleting the original does not break the history. Uploaded files go to the same app folder through the API.
+From here on it is an upload like any other. The app keeps its own copy, so moving or deleting the original does not break the history.
+
+Dropbox's own script has to run in the page for this, so it could do whatever the page can. It loads only online, once an objective that accepts files is opened. The link comes from the browser, so the server follows it only if it is one of Dropbox's.
 
 ## Uploading proof
 
@@ -153,7 +157,7 @@ sequenceDiagram
     Me->>App: Choose files
     loop Each file, on its own
         App->>API: Send the file
-        API->>Files: Save it, checking its size and first bytes on the way
+        API->>Files: Save it, then check its first bytes
         API->>DB: Remember the upload
         API-->>App: File ID, type and ZIP contents
     end
@@ -163,7 +167,7 @@ sequenceDiagram
     API-->>App: Whether it won the week
 ```
 
-A file that is refused or cut off is not kept. One that fails can be sent again without sending the others.
+A file that is cut off is never stored, and one that is refused is removed again. One that fails can be sent again without sending the others.
 
 A file is accepted if its name ends in a known type and its first bytes match. The type sent to the browser later comes from this check, never from the upload request.
 
@@ -183,18 +187,18 @@ sequenceDiagram
 
 Partial requests make seeking work. This path was the riskiest part of the design, so it was [tested with a real file](decisions/README.md#5-dropbox-for-proof-files) before the adapter was built. Cloudflare R2 remains the fallback.
 
-Files are sent to Dropbox in parts of 8 MB, so a large one never has to fit in memory. Dropbox shows a file only after its last part, so an upload that breaks off leaves nothing behind.
+A file is passed on to Dropbox as it arrives, without the app looking at it on the way. A large one never has to fit in memory, and costs almost none of the [10 milliseconds of processor time](https://developers.cloudflare.com/workers/platform/limits/#cpu-time) that the free plan allows for a request. Dropbox shows the file only after a last request that gives its size, so an upload that breaks off leaves nothing behind.
 
 ## Running online
 
-This is built and tested in Cloudflare's local runtime, but not deployed. [`worker.ts`](../apps/api/src/worker.ts) is the entry point, [`wrangler.jsonc`](../wrangler.jsonc) says how Cloudflare runs it, and [Going online](going-online.md) lists the steps.
+[`worker.ts`](../apps/api/src/worker.ts) is the entry point, [`wrangler.jsonc`](../wrangler.jsonc) says how Cloudflare runs it, and [Going online](going-online.md) lists the steps.
 
 - Cloudflare serves the web app's files itself, and sends only `/api` to the Worker. The files are the same for everyone and hold no personal data.
 - The Worker refuses everyone but me, brings the D1 database up to date, loads the starter roadmap into an empty one, then answers with the same API as on one computer.
 - Wrangler bundles it into one file. Code that needs Node, for SQLite and local files, has its own entry, `@one-thing/adapters/local`, so it can't end up in the bundle.
-- A Worker has 128 MB of memory. An uploaded ZIP can be 90 MB, so the app reads only the list of files at its end.
+- A Worker has 128 MB of memory. A ZIP can be 150 MB, so the app reads only the list of files at its end.
 - Once a sign-in expires, Cloudflare answers the web app's requests itself. The web app marks them with `X-Requested-With`, so the answer is a plain refusal instead of a redirect it can't follow, and then it offers to sign in again.
-- Dropbox may ask the app to slow down. The app waits up to 30 seconds and tries again, at most three times.
+- Dropbox may ask the app to slow down. The app waits up to 30 seconds and tries again, at most three times. Sending a file can't be repeated that way, so it fails and offers Retry.
 
 ## Running on one computer
 
@@ -208,18 +212,18 @@ This is built and tested in Cloudflare's local runtime, but not deployed. [`work
 
 ## Security
 
-This describes the hosted version, planned for step 3.
+This describes the online version.
 
 - Cloudflare Access allows only my email address. The Worker checks the Access token itself on every request, before it touches any data: [Cloudflare must have signed it](decisions/README.md#15-check-cloudflares-signature-in-the-app), for this app and for my address. My address is a setting, not part of the code.
 - The Dropbox app has access to its own folder only. Its refresh token is a server secret.
 - Proof files have no public links.
 - Secrets never enter the repository.
 
-## Planned layout
+## Layout
 
 ```text
 apps/web/          React app
-apps/api/          Worker: API routes, MCP server and scheduled jobs
+apps/api/          Worker: API routes, and later the MCP server and scheduled jobs
 packages/domain/   Rules, use cases and ports
 packages/adapters/ Implementations of the ports
 docs/              Documentation

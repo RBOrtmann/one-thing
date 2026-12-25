@@ -55,6 +55,8 @@ function Progress({ name, state, accepted }: { readonly name: string; readonly s
         </div>
       );
     }
+    case "copying":
+      return <p className="ml-8 text-[15px] text-muted">Copying from Dropbox</p>;
     case "stored":
       return (
         <p className="ml-8 text-[15px] text-muted">

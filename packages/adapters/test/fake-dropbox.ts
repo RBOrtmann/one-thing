@@ -8,6 +8,8 @@ export class FakeDropbox {
   readonly files = new Map<string, Buffer>();
   readonly calls: string[] = [];
   signIns = 0;
+  /** How long the last file was said to be, before it was sent. */
+  announced: string | null = null;
   /** What to answer instead, for the next request to this endpoint. */
   readonly failures = new Map<string, Response>();
   readonly #sessions = new Map<string, Buffer>();
@@ -36,7 +38,9 @@ export class FakeDropbox {
       const { path } = z.strictObject({ path: z.string() }).parse(JSON.parse(body.toString()));
       return this.files.delete(path) ? Response.json({}) : conflict("path_lookup/not_found/");
     }
-    return this.#content(endpoint, JSON.parse(request.headers.get("Dropbox-API-Arg") ?? "null"), body, request.headers.get("Range"));
+    return this.#content(endpoint, JSON.parse(request.headers.get("Dropbox-API-Arg") ?? "null"), body, {
+      range: request.headers.get("Range"), length: request.headers.get("Content-Length"),
+    });
   };
 
   #signIn(form: URLSearchParams): Response {
@@ -48,22 +52,14 @@ export class FakeDropbox {
     return Response.json({ access_token: this.#token, token_type: "bearer", expires_in: 14_400 });
   }
 
-  #content(endpoint: string, details: unknown, body: Buffer, range: string | null): Response {
+  #content(endpoint: string, details: unknown, body: Buffer, { range, length }: { range: string | null; length: string | null }): Response {
     switch (endpoint) {
-      case "files/upload":
-        return this.#commit(Commit.parse(details).path, body);
       case "files/upload_session/start": {
         z.strictObject({}).parse(details);
+        this.announced = length;
         const id = `session-${this.#sessions.size}`;
         this.#sessions.set(id, body);
         return Response.json({ session_id: id });
-      }
-      case "files/upload_session/append_v2": {
-        const { cursor } = z.strictObject({ cursor: Cursor }).parse(details);
-        const joined = this.#join(cursor, body);
-        if (joined === null) return conflict("incorrect_offset/");
-        this.#sessions.set(cursor.session_id, joined);
-        return Response.json(null);
       }
       case "files/upload_session/finish": {
         const { cursor, commit } = z.strictObject({ cursor: Cursor, commit: Commit }).parse(details);

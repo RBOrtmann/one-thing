@@ -16,6 +16,7 @@ const { assets, compatibility_date: compatibilityDate } = unstable_readConfig({ 
 const folder = mkdtempSync(join(tmpdir(), "one-thing-worker-"));
 const access = new FakeAccess();
 const dropbox = new FakeDropbox();
+const picked = "RIFF1234WAVEfmt ";
 const running: Miniflare[] = [];
 let script: string;
 
@@ -58,6 +59,7 @@ function start(token: string | null, settings: Record<string, string> = {}) {
         outboundService: {
           type: "fetcher",
           handler: async (sent) => {
+            if (new URL(sent.url).hostname === "dl.dropboxusercontent.com") return new RuntimeResponse(picked, { headers: { "Content-Length": String(picked.length) } });
             const answer = sent.url === `${access.team}/cdn-cgi/access/certs` ? await access.certs() : await dropbox.fetch(sent.url, {
               method: sent.method, headers: [...sent.headers], body: await sent.arrayBuffer(),
             });
@@ -92,6 +94,7 @@ test("plays the whole way through: the week, an upload to Dropbox, a win, and se
   });
   const file = FileView.parse(await uploaded.json());
   expect([...dropbox.files.keys()]).toEqual([`/proof/${file.file}`]);
+  expect(dropbox.announced).toBe("14");
 
   const completed = await request("/api/completions", {
     method: "POST",
@@ -104,6 +107,20 @@ test("plays the whole way through: the week, an upload to Dropbox, a win, and se
 
   const part = await request(`/api/files/${file.file}`, { headers: { Range: "bytes=4-6" } });
   expect([part.status, part.headers.get("Content-Range"), await part.text()]).toEqual([206, "bytes 4-6/14", "012"]);
+}, 30_000);
+
+test("copies a file picked from Dropbox into the app's own folder, and says how long it is", async () => {
+  const { request } = start(await access.token({ email: "owner@example.com" }));
+  expect(await (await request("/api/picker")).json()).toEqual({ appKey: "app-key" });
+  const pick = (link: string) => request("/api/uploads/picked", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Loop.wav", link }),
+  });
+  const file = FileView.parse(await (await pick("https://dl.dropboxusercontent.com/1/view/abc/Loop.wav")).json());
+  expect(file).toMatchObject({ type: "audio", size: picked.length });
+  expect(dropbox.files.get(`/proof/${file.file}`)?.toString()).toBe(picked);
+  // Cloudflare passes the download on as it arrives, and still knows its length.
+  expect(dropbox.announced).toBe(String(picked.length));
+  expect((await pick("https://example.com/Loop.wav")).status).toBe(400);
 }, 30_000);
 
 test.each<[string, () => Promise<string | null>]>([

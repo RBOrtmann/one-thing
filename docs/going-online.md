@@ -1,6 +1,6 @@
 # Going online
 
-> **Status:** in progress. The Dropbox app, the sign-in rule, the settings and the connection to GitHub are in place on the real services. They were set up through Cloudflare's API and a test page, so the commands below have not been tried there, and neither have the first deployment and the iPhone steps.
+> **Status:** done once, on the real services. The app is online and works from an iPhone's Home Screen. Some of it was set up through Cloudflare's API and a test page, so not every command below has been tried as written.
 
 This puts the app on Cloudflare, keeps its files in Dropbox, and installs it on an iPhone. It needs a Cloudflare account and a Dropbox account. Nothing personal goes into the repository: the settings live in Cloudflare as secrets.
 
@@ -18,7 +18,7 @@ Until the sign-in rule and the settings are in place, the API refuses every requ
 
 1. In the [Dropbox App Console](https://www.dropbox.com/developers/apps), create an app with **Scoped access** and **App folder**. The app can then see only its own folder.
 2. On the **Permissions** tab, turn on `files.content.write` and `files.content.read`, then submit.
-3. Copy the **App key** from the **Settings** tab.
+3. Copy the **App key** from the **Settings** tab. Leave the app secret where it is.
 4. Make up a random text of 43 to 128 letters and numbers, such as with `openssl rand -hex 32`. Open this address with both filled in, allow access, and copy the code Dropbox shows:
 
    ```text
@@ -49,6 +49,8 @@ This builds the app, creates its database, and prints its address. Wrangler may 
 3. Set the session to one month, so the phone rarely asks.
 4. Copy the application's **Audience (AUD) tag**.
 
+In the Dropbox app's **Settings** tab, add the app's address, without `https://`, under **Chooser / Saver / Embedder domains**. Dropbox's file picker opens only for the addresses listed there.
+
 ## 4. Settings
 
 Run `npx wrangler secret put NAME` for each one, and paste its value when asked:
@@ -68,6 +70,7 @@ Run `npx wrangler secret put NAME` for each one, and paste its value when asked:
 - Sign in. This week's menu appears.
 - `curl -i ADDRESS/api/this-week` has to answer with a redirect to the sign-in page or a refusal, never with data.
 - Upload a short sound on the Mac, complete something with it, then play it on the iPhone and skip to the middle.
+- Pick a file from Dropbox, on the Mac and in the iPhone's Home Screen app. Dropbox's picker once [didn't work in Home Screen apps](https://community.dropbox.com/en/discussion/128428/chooser-unable-to-communicate-with-parent-window-when-website-run-as-ios-desktop-shortcut). If it doesn't hand the file over there, use Upload files, which can open Dropbox through the Files app.
 
 ## 6. Install it on the iPhone
 

@@ -1,4 +1,4 @@
-import { uploadLimit, type ErrorCode, type ObjectiveView, type TrackStep } from "@one-thing/api/contract";
+import { pickedLimit, uploadLimit, type ErrorCode, type ObjectiveView, type TrackStep } from "@one-thing/api/contract";
 
 const format = (date: string, options: Intl.DateTimeFormatOptions): string =>
   new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...options }).format(new Date(`${date}T00:00:00Z`));
@@ -76,7 +76,7 @@ export function proofText(accepted: readonly ProofType[]): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** The file endings to offer in the file picker. */
+/** The file endings to offer in a file picker. On a phone, the ones for images also offer the photo library. */
 export function fileEndings(accepted: readonly ProofType[]): readonly string[] {
   return accepted.flatMap((type) => {
     switch (type) {
@@ -111,6 +111,10 @@ export function errorText(error: ErrorCode | "unreachable"): string {
       return `This file is over ${sizeText(uploadLimit)}. Export an MP3, or split the ZIP.`;
     case "file_type_not_accepted":
       return "This isn't an MP3, M4A, WAV, ZIP, PNG, JPG or PDF file.";
+    case "picked_file_too_large":
+      return `This file is over ${sizeText(pickedLimit)}. Export an MP3, or split the ZIP.`;
+    case "picked_link_expired":
+      return "Dropbox no longer offers this file. Remove it, then pick it again.";
     case "invalid_link":
       return "Paste the full link, starting with https:// or http://.";
     case "note_too_long":

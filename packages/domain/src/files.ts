@@ -2,8 +2,10 @@ import type { FileRef } from "./ids.ts";
 import type { FileProof, ProofType } from "./proof.ts";
 import { fail, ok, type Result } from "./result.ts";
 
-/** 90 MB as macOS counts it. */
+/** 90 MB as macOS counts it. Cloudflare refuses anything over 100 MB. */
 export const uploadLimit = 90_000_000;
+/** For a file picked from Dropbox, which takes no more than this in one request. */
+export const pickedLimit = 150_000_000;
 export const fileNameLimit = 255;
 
 type FileKind = {
@@ -49,6 +51,9 @@ function kindOf(name: string): FileKind | undefined {
   return kinds.get(/\.([^.]+)$/.exec(name)?.[1]?.toLowerCase() ?? "");
 }
 
+/** Whether a file with this name could be proof, before its content is known. */
+export const hasKnownEnding = (name: string): boolean => kindOf(name) !== undefined;
+
 /** Accepts a file if its name has a known ending and its content starts the way that kind should. */
 export function identifyFile(
   name: string,
@@ -68,12 +73,18 @@ export type ByteRange = { readonly first: number; readonly last: number };
 
 /** Keeps proof files. Files never change once saved. */
 export interface ProofStorage {
-  /** Saves the whole file or, if `content` fails partway, nothing. */
-  save(file: FileRef, content: Bytes): Promise<void>;
+  /** Saves the whole file or, if `content` fails partway or isn't exactly `size` bytes, nothing. */
+  save(file: FileRef, content: Bytes, size: number): Promise<void>;
   /** Returns null if there is no such file. */
   read(file: FileRef, range?: ByteRange): Promise<Bytes | null>;
   /** Does nothing if there is no such file. */
   remove(file: FileRef): Promise<void>;
+}
+
+/** Opens files that were picked from somewhere else, such as Dropbox. */
+export interface PickedFiles {
+  /** Returns null if the link has expired or isn't one from the picker. */
+  open(link: string): Promise<{ readonly size: number; readonly content: Bytes } | null>;
 }
 
 /** Lists the files in a ZIP, without folders. Reads only the parts it needs. Returns null if it can't be read. */

@@ -108,7 +108,7 @@ test("removes an objective from the roadmap and the menu, and puts it back", asy
   await expect(page.locator("summary", { hasText: "Removed" })).toBeHidden();
 });
 
-test("a phone can change the roadmap, but not the week", async ({ browser, baseURL }) => {
+test("a phone can change the roadmap, and leaves swapping, editing and tracks on the weekly screen to the Mac", async ({ browser, baseURL }) => {
   const context = await browser.newContext({
     viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, ...(baseURL === undefined ? {} : { baseURL }),
   });
@@ -138,8 +138,7 @@ test("a phone can change the roadmap, but not the week", async ({ browser, baseU
   await expect(phone.getByRole("button", { name: "Choose a track" })).toBeHidden();
   await phone.getByRole("button", { name: /Start a new 8-bar idea/ }).tap();
   const opened = phone.getByRole("dialog", { name: "Start a new 8-bar idea" });
-  await expect(opened).toContainText("Complete this on your Mac.");
-  await expect(opened.getByRole("button")).toHaveText(["Back to the week"]);
+  await expect(opened.getByRole("button")).toHaveText(["Back to the week", "Upload files", "Complete"]);
   await context.close();
 });
 

@@ -2,7 +2,7 @@
 import { trackSteps } from "@one-thing/domain";
 import { z } from "zod";
 
-export { noteLimit, trackSteps, uploadLimit, waveformLength } from "@one-thing/domain";
+export { noteLimit, pickedLimit, trackSteps, uploadLimit, waveformLength } from "@one-thing/domain";
 
 const Kind = z.enum(["ableton", "release_setup", "publish"]);
 const Size = z.enum(["tiny", "normal"]);
@@ -154,6 +154,12 @@ export type CompleteInput = z.infer<typeof CompleteInput>;
 export const CompletedView = z.object({ week: z.string(), wonWeek: z.boolean() });
 export type CompletedView = z.infer<typeof CompletedView>;
 
+/** The app key for Dropbox's file picker, or null where files can't be picked. */
+export const PickerView = z.object({ appKey: z.string().nullable() });
+export type PickerView = z.infer<typeof PickerView>;
+export const PickInput = z.object({ name: z.string(), link: z.string() });
+export type PickInput = z.infer<typeof PickInput>;
+
 export const SwapInput = z.object({ replaced: z.string(), replacement: z.string() });
 export const RenameInput = z.object({ title: z.string() });
 export const ObjectiveInput = z.object({
@@ -196,6 +202,8 @@ export const ErrorCode = z.enum([
   "objective_done",
   "objective_unavailable",
   "objective_unknown",
+  "picked_file_too_large",
+  "picked_link_expired",
   "proof_required",
   "proof_type_not_accepted",
   "server_error",

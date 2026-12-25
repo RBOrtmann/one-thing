@@ -91,27 +91,58 @@ test("shows a spin whose answer got lost, instead of using up the next one", asy
   await expect(loop(page).getByRole("alert")).toHaveCount(0);
 });
 
-test("a slow check from before a spin doesn't take its result away", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/spin");
-  let release = (): void => undefined;
+/** Comes back to the page, and holds the answer to the check that this starts until `release` is called. */
+async function checkSlowly(page: Page) {
+  let letGo = (): void => undefined;
   const held = new Promise<void>((resolve) => {
-    release = resolve;
+    letGo = resolve;
   });
   await page.route("**/api/spinners", async (route) => {
     const response = await route.fetch();
     await held;
     await route.fulfill({ response });
   }, { times: 1 });
-  const old = page.waitForRequest("**/api/spinners");
+  const started = page.waitForRequest("**/api/spinners");
   await page.evaluate("window.dispatchEvent(new Event('focus'))");
-  const request = await old;
+  const request = await started;
+  return async () => {
+    letGo();
+    await (await request.response())?.finished();
+    // Long enough for the page to show it, if it were going to.
+    await page.waitForTimeout(200);
+  };
+}
+
+test("a slow check from before a spin doesn't take its result away", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/spin");
+  await expect(loop(page)).toBeVisible();
+  const release = await checkSlowly(page);
   await loop(page).getByRole("button", { name: "Spin for a loop" }).click();
   await expect(loop(page).getByText(/BPM$/)).toBeVisible();
-  release();
-  await (await request.response())?.finished();
-  await expect(loop(page).getByText(/BPM$/)).toBeVisible();
+  await release();
   await expect(loop(page).getByRole("button", { name: "Spin again for a loop" })).toBeVisible();
+});
+
+test("a slow check doesn't undo what a later one found, and a failed one changes nothing", async ({ page, request }) => {
+  await page.goto("/spin");
+  await expect(loop(page)).toBeVisible();
+  const release = await checkSlowly(page);
+  // The held answer has to be the one from before this spin.
+  await page.waitForTimeout(200);
+  await request.post("/api/spins", { data: { type: "loop" } });
+  await page.evaluate("window.dispatchEvent(new Event('focus'))");
+  const again = loop(page).getByRole("button", { name: "Spin again for a loop" });
+  await expect(again).toBeVisible();
+  await release();
+  await expect(again).toBeVisible();
+
+  await page.route("**/api/spinners", (route) => route.abort());
+  const failed = page.waitForEvent("requestfailed");
+  await page.evaluate("window.dispatchEvent(new Event('focus'))");
+  await failed;
+  await page.waitForTimeout(200);
+  await expect(again).toBeVisible();
 });
 
 test("doesn't overwrite lists that were changed on another device", async ({ page, context }) => {

@@ -7,25 +7,26 @@ import { Spinner } from "./spinner.tsx";
 /** Two spinners that choose for me when I have no idea what to make. */
 export function SpinPage() {
   const [answer, setAnswer] = useState<Answer<SpinnersView> | null>(null);
-  const latest = useRef(0);
-  const load = useCallback(async () => {
-    latest.current += 1;
-    const request = latest.current;
+  /** How many times I have asked, and which of those the page shows the answer to. */
+  const asked = useRef(0);
+  const shown = useRef(0);
+  const ask = useCallback(async (keepsShownOnFailure: boolean) => {
+    asked.current += 1;
+    const request = asked.current;
     const next = await api.spinners();
-    // Answers can arrive out of order.
-    if (request === latest.current) setAnswer(next);
+    // Answers can arrive out of order, so an older one never replaces a newer one.
+    if (request > shown.current && (next.ok || !keepsShownOnFailure)) {
+      shown.current = request;
+      setAnswer(next);
+    }
     return next;
   }, []);
+  const load = useCallback(() => ask(false), [ask]);
   useEffect(() => {
     void load();
     // A page left open overnight has new spins in the morning. If that can't be checked, what is shown stays.
-    const refresh = async () => {
-      const request = latest.current;
-      const next = await api.spinners();
-      if (next.ok && request === latest.current) setAnswer(next);
-    };
     const onReturn = () => {
-      if (document.visibilityState === "visible") void refresh();
+      if (document.visibilityState === "visible") void ask(true);
     };
     document.addEventListener("visibilitychange", onReturn);
     window.addEventListener("focus", onReturn);
@@ -33,7 +34,7 @@ export function SpinPage() {
       document.removeEventListener("visibilitychange", onReturn);
       window.removeEventListener("focus", onReturn);
     };
-  }, [load]);
+  }, [ask, load]);
 
   if (answer === null) return null;
   if (!answer.ok) return <LoadFailed error={answer.error} retry={() => load().then(() => undefined)} />;

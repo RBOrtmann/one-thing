@@ -1,8 +1,8 @@
 # Claude connector
 
-> **Status:** planned for build step 4. Using it from Claude Duet is not yet confirmed. See [Test this first](#test-this-first).
+> **Status:** the first tool, `get_this_week`, is built and tested here. It hasn't been connected to Claude yet, and the other four tools are planned. See [Test this first](#test-this-first).
 
-The app will include a small MCP server, so Claude can read the week's objectives, talk about them and make limited changes. It is added to a Claude account as a custom connector.
+The app includes a small MCP server at `/mcp`, so Claude can read the week's objectives and talk about them. Limited changes are planned. It is added to a Claude account as a custom connector.
 
 ## How it fits
 
@@ -20,13 +20,15 @@ The MCP server calls the same use cases as the web app. It cannot skip a rule, b
 
 ## Tools
 
-| Tool | Does | Changes data |
-| --- | --- | :---: |
-| `get_this_week` | Returns the menu, status, days left, Ableton count, current track and release status | No |
-| `get_history` | Returns past weeks, with proof names but no files | No |
-| `get_roadmap` | Returns stages, progress and what comes next | No |
-| `swap_objective` | Replaces a menu item, within the menu rules | Yes |
-| `add_objective` | Adds an objective to the roadmap, by the same rules as the app | Yes |
+| Tool | Does | Changes data | Status |
+| --- | --- | :---: | --- |
+| `get_this_week` | Returns the menu, status, days left, Ableton count, current track and release status | No | Built |
+| `get_history` | Returns past weeks, with proof names but no files | No | Planned |
+| `get_roadmap` | Returns stages, progress and what comes next | No | Planned |
+| `swap_objective` | Replaces a menu item, within the menu rules | Yes | Planned |
+| `add_objective` | Adds an objective to the roadmap, by the same rules as the app | Yes | Planned |
+
+Asking for the week starts it if I haven't opened the app yet that week, the same as opening the app does. Nothing else changes.
 
 **Completing an objective is not a tool.** Attaching proof is the point of the app, so it stays with me in the app. The connector also can't remove anything or edit history.
 
@@ -42,17 +44,20 @@ The last one is a routine in Claude Duet. If it proves reliable, it may replace 
 ## Security
 
 - The server requires sign-in through Cloudflare Access and accepts only my account.
+- That sign-in is [separate from the app's](decisions/README.md#22-a-sign-in-of-its-own-for-the-connector). What Claude holds opens `/mcp` and nothing else, so it can't reach the API, proof files or the export. Until it is set up, the connector is off.
 - Read tools are marked read-only.
 - Claude Duet can act without asking in some cases, so the write tools are limited to small changes that are easy to undo.
-- Each change records whether it came from the app or the connector.
+- Planned with the write tools: each change records whether it came from the app or the connector.
 - Arguments are validated like any other input. See the [TypeScript guide](typescript.md#validate-everything-that-crosses-a-boundary).
-- Results never include file contents, file links, tokens or email addresses.
+- Results never include file contents, file links, notes, tokens or my email address. A title is sent as I wrote it.
+
+Tests: [the connector](../apps/api/test/connector.test.ts), [who may use it](../apps/api/test/worker.test.ts).
 
 ## Test this first
 
 Claude supports custom connectors, and Claude Duet uses the apps connected to a Claude account. Its help page doesn't say whether that includes custom ones. Before building all five tools:
 
-1. Deploy `get_this_week` with sample data, behind the real sign-in.
+1. Deploy `get_this_week` behind the real sign-in. It reads my real week, because the finished tool needs no throwaway code. [Going online](going-online.md#7-connect-claude) has the steps.
 2. Add it as a custom connector in Claude, and check it in a normal chat.
 3. Ask Claude Duet the same question.
 4. Create a routine that uses it, and confirm it runs unattended.

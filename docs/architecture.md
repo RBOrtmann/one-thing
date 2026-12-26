@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** built and online, except the MCP server, Cron Triggers and the Notifier, which are planned for step 4. The version for one computer is built too. Update this page in the same pull request as any change to the structure.
+> **Status:** built and online, except Cron Triggers and the Notifier, which are planned for step 4. The MCP server is built with its first tool, and waits for a sign-in rule before it answers anyone. The version for one computer is built too. Update this page in the same pull request as any change to the structure.
 
 ## Overview
 
@@ -207,7 +207,7 @@ The API packs [the export](features.md#keeping-a-copy) while it is being downloa
 
 [`worker.ts`](../apps/api/src/worker.ts) is the entry point, [`wrangler.jsonc`](../wrangler.jsonc) says how Cloudflare runs it, and [Going online](going-online.md) lists the steps.
 
-- Cloudflare serves the web app's files itself, and sends only `/api` to the Worker. The files are the same for everyone and hold no personal data.
+- Cloudflare serves the web app's files itself, and sends only `/api` and `/mcp` to the Worker. The files are the same for everyone and hold no personal data.
 - The Worker refuses everyone but me, brings the D1 database up to date, loads the starter roadmap into an empty one, then answers with the same API as on one computer.
 - Wrangler bundles it into one file. Code that needs Node, for SQLite and local files, has its own entry, `@one-thing/adapters/local`, so it can't end up in the bundle.
 - A Worker has 128 MB of memory. A ZIP can be 150 MB, so the app reads only the list of files at its end.
@@ -229,6 +229,7 @@ The API packs [the export](features.md#keeping-a-copy) while it is being downloa
 This describes the online version.
 
 - Cloudflare Access allows only my email address. The Worker checks the Access token itself on every request, before it touches any data: [Cloudflare must have signed it](decisions/README.md#15-check-cloudflares-signature-in-the-app), for this app and for my address. My address is a setting, not part of the code.
+- The Claude connector at `/mcp` has [a sign-in of its own](decisions/README.md#22-a-sign-in-of-its-own-for-the-connector), checked the same way. Neither sign-in opens the other's part.
 - The Dropbox app has access to its own folder only. Its refresh token is a server secret.
 - Proof files have no public links.
 - Secrets never enter the repository.
@@ -237,7 +238,7 @@ This describes the online version.
 
 ```text
 apps/web/          React app
-apps/api/          Worker: API routes, and later the MCP server and scheduled jobs
+apps/api/          Worker: API routes, the MCP server, and later scheduled jobs
 packages/domain/   Rules, use cases and ports
 packages/adapters/ Implementations of the ports
 docs/              Documentation

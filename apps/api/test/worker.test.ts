@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -107,6 +107,11 @@ test("plays the whole way through: the week, an upload to Dropbox, a win, and se
 
   const part = await request(`/api/files/${file.file}`, { headers: { Range: "bytes=4-6" } });
   expect([part.status, part.headers.get("Content-Range"), await part.text()]).toEqual([206, "bytes 4-6/14", "012"]);
+
+  // In Cloudflare's runtime, because the download uses a kind of pipe that only exists there.
+  const everything = await request("/api/export/1");
+  const names = execFileSync("tar", ["-t"], { input: new Uint8Array(await everything.arrayBuffer()), encoding: "utf8" });
+  expect(names.trim().split("\n")).toEqual(["data.json", `proof/${history.weeks[0]?.id ?? ""}/Loop.mp3`]);
 }, 30_000);
 
 test("copies a file picked from Dropbox into the app's own folder, and says how long it is", async () => {
@@ -131,7 +136,7 @@ test.each<[string, () => Promise<string | null>]>([
 ])("refuses everything if %s", async (_, token) => {
   const { request, tables } = start(await token());
   const calls = dropbox.calls.length;
-  for (const path of ["/api", "/api/this-week", "/api/history", "/api/files/some-file", "/api/anything"]) {
+  for (const path of ["/api", "/api/this-week", "/api/history", "/api/files/some-file", "/api/export", "/api/export/1", "/api/anything"]) {
     // A header or cookie without a signature doesn't help.
     const response = await request(path, {
       headers: { "Cf-Access-Authenticated-User-Email": "owner@example.com", Cookie: "CF_Authorization=a.b.c" },

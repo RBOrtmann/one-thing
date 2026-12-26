@@ -55,6 +55,10 @@ Choosing a track above the weeks shows its versions, oldest step first, with a b
 
 ![History filtered to Night Drive: its arrangement, then its mix, each with a waveform, under a Play every version in order button](images/track-history-mac.png)
 
+The page ends with a way to keep a copy of everything. It is there only on the Mac:
+
+![The bottom of History on the Mac: a line across the page, the heading Keep a copy, a sentence saying what is in it and how large it is, and a Download everything button](images/export-mac.png)
+
 ## Roadmap
 
 ![Roadmap on the Mac: the current stage is a large yellow sheet with the number 1, a drawing and two steps, one done. The four later stages are closed strips, each with a count of what is done](images/roadmap-mac.png)

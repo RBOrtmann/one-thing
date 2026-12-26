@@ -1,13 +1,13 @@
-import { FileRefText, MilestoneIdText, ObjectiveIdText, toStream, TrackIdText } from "@one-thing/adapters";
+import { FileRefText, MilestoneIdText, ObjectiveIdText, tarOf, toStream, TrackIdText, type TarFile } from "@one-thing/adapters";
 import {
-  addObjective, chooseTrack, completeWithProof, contentTypeOf, copyPickedFile, editObjective, editSpinner, findFile, getHistory, getRoadmap, getSpinners, getSwapOptions, getThisWeek, isFileProof, removeObjective, renameObjective,
-  renameTrack, reorderObjectives, restoreObjective, spin, startTrack, swapObjective, uploadFile, type Bytes, type FileProof, type HistoryWeek, type Objective, type ObjectiveId,
+  addObjective, chooseTrack, completeWithProof, contentTypeOf, copyPickedFile, editObjective, editSpinner, findFile, getExport, getHistory, getRoadmap, getSpinners, getSwapOptions, getThisWeek, isFileProof, removeObjective, renameObjective,
+  renameTrack, reorderObjectives, restoreObjective, spin, startTrack, swapObjective, uploadFile, type Bytes, type Export, type ExportedFile, type FileProof, type HistoryWeek, type Objective, type ObjectiveId,
   type OwnerId, type PickedFiles, type Proof, type ProofDependencies, type Random, type RoadmapOverview, type SpinnerOverview, type ThisWeek, type TrackDependencies, type TrackProgress,
 } from "@one-thing/domain";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import {
-  ChooseTrackInput, CompleteInput, ObjectiveInput, OrderInput, PickInput, RemovedInput, RenameInput, SpinInput, SpinnerListsInput, SpinnerType, StartTrackInput, SwapInput, type ErrorCode, type FileView, type HistoryView, type ObjectiveView, type PickerView, type ProofView, type RoadmapView, type SpinnersView,
+  ChooseTrackInput, CompleteInput, ObjectiveInput, OrderInput, PickInput, RemovedInput, RenameInput, SpinInput, SpinnerListsInput, SpinnerType, StartTrackInput, SwapInput, type ErrorCode, type ExportView, type FileView, type HistoryView, type ObjectiveView, type PickerView, type ProofView, type RoadmapView, type SpinnersView,
   type ThisWeekView, type TrackView,
 } from "./contract.ts";
 import { parseRange } from "./range.ts";
@@ -182,6 +182,28 @@ export function createApi(deps: ApiDependencies, identity: Identity, picker: Pic
     return sendFile(deps, proof, context.req.header("Range"));
   });
 
+  api.get("/export", async (context) => context.json(exportView(await getExport(deps, context.get("owner")))));
+
+  api.get("/export/:part", async (context) => {
+    const { records, parts } = await getExport(deps, context.get("owner"));
+    const number = Number(context.req.param("part"));
+    const files = parts[number - 1];
+    if (files === undefined) return refuse(context, "not_found");
+    const now = deps.clock.now();
+    const list = parts.flatMap((part, index) => part.map((each) => ({ ...each, part: index + 1 })));
+    const data = { exportedAt: now, timeZone: deps.timeZone, ...records, files: list };
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: deps.timeZone, dateStyle: "short" }).format(now);
+    const name = `one-thing-${day}${parts.length === 1 ? "" : `-part-${number}-of-${parts.length}`}.tar`;
+    return new Response(tarOf(exportedFiles(deps, JSON.stringify(data, null, 2), files), now), {
+      headers: {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/x-tar",
+        "Content-Disposition": `attachment; filename="${name}"`,
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  });
+
   // A route, because an app that includes this one would ignore its notFound handler.
   api.all("*", (context) => refuse(context, "not_found"));
   api.onError((error, context) => {
@@ -240,6 +262,26 @@ async function sendFile(deps: ProofDependencies, proof: FileProof, header: strin
       return respond(await deps.storage.read(proof.file, range), 206, headers);
     }
   }
+}
+
+/**
+ * What one download holds: every record, then its share of the proof. A file that is gone from the storage is listed
+ * at the end, because a download that always failed over it would be worse.
+ */
+async function* exportedFiles({ storage }: ProofDependencies, data: string, files: readonly ExportedFile[]): AsyncGenerator<TarFile> {
+  yield textFile("data.json", data);
+  const missing: string[] = [];
+  for (const { file, path, size } of files) {
+    const content = await storage.read(file);
+    if (content === null) missing.push(path);
+    else yield { path, size, content };
+  }
+  if (missing.length > 0) yield textFile("missing.txt", `These files are gone from the storage:\n${missing.join("\n")}\n`);
+}
+
+function textFile(path: string, text: string): TarFile {
+  const content = new Blob([text]);
+  return { path, size: content.size, content: content.stream() };
 }
 
 function respond(content: Bytes | null, status: number, headers: Headers): Response {
@@ -383,6 +425,10 @@ function spinnersView(spinners: readonly SpinnerOverview[]): SpinnersView {
       left,
     })),
   };
+}
+
+function exportView({ parts }: Export): ExportView {
+  return { parts: parts.map((files) => ({ files: files.length, size: files.reduce((sum, each) => sum + each.size, 0) })) };
 }
 
 function thisWeekView({ week, days, standing, menu, onTheSide, tracks, releases, year }: ThisWeek): ThisWeekView {

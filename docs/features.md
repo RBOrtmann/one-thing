@@ -1,6 +1,6 @@
 # Features
 
-> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen, following a track, the release status, uploading proof, completing an objective, history with playback, the roadmap page and the phone view are built and online. So are picking from Dropbox and completing on the phone. Editing the roadmap and the two spinners are built, on both devices. Reminders are still planned.
+> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen, following a track, the release status, uploading proof, completing an objective, history with playback, the roadmap page and the phone view are built and online. So are picking from Dropbox and completing on the phone. Editing the roadmap and the two spinners are built, on both devices. Downloading a copy of everything is built, on the Mac. Reminders are still planned.
 
 ## The weekly loop
 
@@ -184,6 +184,21 @@ History lists every week, newest first, with what was completed and its proof. T
 
 Tests: [history and playback](../tests/e2e/history.spec.ts), including a sound uploaded on a Mac-sized screen and played on an iPhone-sized one.
 
+## Keeping a copy
+
+On the Mac, "Keep a copy" at the bottom of History downloads everything as a TAR file, which macOS opens with a double-click.
+
+- `proof` holds every proof file under its own name, in a folder for its week, such as `proof/2027-W01/Loop.wav`. If a week has two files with the same name, the second gets a number.
+- `data.json` holds the weeks, completions, notes, links, roadmap, tracks and spinners, as text any program can read. A spinner is in it once I have spun it or edited its lists. Its list of files says which one belongs to which ID.
+- A download holds up to 40 proof files. With more, there are several downloads, and each has the whole `data.json`. The full ones stay the same as I add proof, so later I only need the last one and any new ones.
+- Files I uploaded without completing anything aren't in it.
+- If a file is gone from the storage, the rest still downloads, and `missing.txt` names it.
+- It is a copy to keep, not a backup the app can read back in.
+
+An iPhone leaves it out, like other downloads that belong on the Mac.
+
+Tests: [what is in it](../packages/domain/test/export.test.ts), [the file](../packages/adapters/test/tar.test.ts), [downloading it](../apps/api/test/proof.test.ts), [on the screen](../tests/e2e/history.spec.ts).
+
 ## Spinners
 
 The Spin page chooses something to make when I have no idea where to start.
@@ -228,6 +243,7 @@ Through the [Claude connector](claude-connector.md), Claude can describe the wee
 | Edit the roadmap | Yes | Yes |
 | Spin for an idea and edit the lists | Yes | Yes |
 | Swap or edit from the weekly menu | Yes | No |
+| Download a copy of everything | Yes | No |
 
 Online, the app asks me to sign in. Once that runs out, the next thing the app tries, such as opening a page or playing a sound, shows "You are signed out" with a button to sign in again. What was already on the page stays. An open objective or dialog covers that line until it closes. Pressing something in it that needs the server shows "You are signed out. Reload the page to sign in." there. Signing in reloads the page, so files that were being added have to be added again. Tests: [an expired sign-in](../tests/e2e/signed-out.spec.ts).
 

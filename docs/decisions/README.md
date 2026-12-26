@@ -24,6 +24,7 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 18 | [Files are passed on first and checked after](#18-files-are-passed-on-first-and-checked-after) | Accepted |
 | 19 | [Edit the roadmap in the app, and keep what is removed](#19-edit-the-roadmap-in-the-app-and-keep-what-is-removed) | Accepted |
 | 20 | [Spinners that are limited and saved](#20-spinners-that-are-limited-and-saved) | Accepted |
+| 21 | [Export as a TAR, made while it downloads](#21-export-as-a-tar-made-while-it-downloads) | Accepted |
 
 ## 1. One web app for Mac and iPhone
 
@@ -207,3 +208,14 @@ The Dropbox file picker worked on the iPhone too, but asking Dropbox to save fro
 **Trade-off:** past spins aren't kept, so I can't look up an idea from last week. An older version of the app can't open the database after this upgrade.
 
 **Revisit if:** I want to see which spins became tracks, or two a day turns out to be the wrong number.
+
+## 21. Export as a TAR, made while it downloads
+
+**Why:** the export has to hold every proof file under a name I recognize, and the free plan gives a request about 10 milliseconds of processor time. A ZIP needs a checksum of every byte, so the app would have to read it all. A TAR needs only the name and size in front of each file, so Cloudflare can pass the files on by itself. macOS opens both.
+
+- **Not Dropbox's own folder download:** it is one request, but the files there are named by random ID.
+- **No library:** writing the format takes about 60 lines, and the tests unpack the result with the system's own `tar`.
+
+**Trade-off:** many files take several downloads, and Windows needs a recent version to open a TAR. The processor time online hasn't been measured yet.
+
+**Revisit if:** the download is stopped for using too much processor time, or I want the app to read a copy back in.

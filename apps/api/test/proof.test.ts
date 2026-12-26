@@ -1,11 +1,12 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FakeClock, listArchive, OwnerIdText, randomIds, seedRoadmap, systemRandom, TimeZoneText } from "@one-thing/adapters";
 import { LocalProofStorage, SqliteRepository } from "@one-thing/adapters/local";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { createApi } from "../src/app.ts";
-import { ErrorView, FileView, HistoryView } from "../src/contract.ts";
+import { ErrorView, ExportView, FileView, HistoryView } from "../src/contract.ts";
 
 const owner = OwnerIdText.parse("me");
 const stranger = OwnerIdText.parse("someone-else");
@@ -136,6 +137,69 @@ describe("downloading", () => {
     who = null;
     expect(await refusal(await api.request(`/files/${file}`))).toEqual([401, "signed_out"]);
     expect(await refusal(await upload("a.mp3", sound))).toEqual([401, "signed_out"]);
+  });
+});
+
+describe("exporting", () => {
+  const unpacked = async (path: string) => {
+    const response = await api.request(path);
+    const target = mkdtempSync(join(folder, "export-"));
+    writeFileSync(join(target, "all.tar"), new Uint8Array(await response.arrayBuffer()));
+    execFileSync("tar", ["-xf", "all.tar", "--warning=no-timestamp"], { cwd: target });
+    const data: unknown = JSON.parse(readFileSync(join(target, "data.json"), "utf8"));
+    return { headers: response.headers, data, read: (name: string) => readFileSync(join(target, name), "utf8"), names: readdirSync(target) };
+  };
+
+  test("holds every record and every proof file, under its own name", async () => {
+    const mp3 = await uploaded("Nächte.mp3");
+    await uploaded("Never used.mp3");
+    await complete({ objectiveId: "new-idea", note: "Rough.", proofs: [{ type: "upload", file: mp3.file, waveform: null }] });
+    expect(ExportView.parse(await (await api.request("/export")).json())).toEqual({ parts: [{ files: 1, size: sound.length }] });
+
+    const { headers, data, read, names } = await unpacked("/export/1");
+    expect(headers.get("Content-Disposition")).toBe('attachment; filename="one-thing-2027-01-05.tar"');
+    expect(read("proof/2027-W01/Nächte.mp3")).toBe(sound);
+    expect(names.toSorted()).toEqual(["all.tar", "data.json", "proof"]);
+    expect(data).toMatchObject({
+      exportedAt: "2027-01-05T15:00:00.000Z",
+      timeZone: "America/New_York",
+      weeks: [{ id: "2027-W01", status: "won" }],
+      completions: [{ objectiveId: "new-idea", note: "Rough.", proofs: [{ file: mp3.file }] }],
+      files: [{ file: mp3.file, path: "proof/2027-W01/Nächte.mp3", size: sound.length, part: 1 }],
+    });
+    expect(JSON.stringify(data)).not.toContain("Never used");
+  });
+
+  test("goes on without a file that is gone, and says which", async () => {
+    const [gone, kept] = [await uploaded("Gone.mp3"), await uploaded("Kept.mp3")];
+    const proofs = [gone, kept].map(({ file }) => ({ type: "upload", file, waveform: null }));
+    await complete({ objectiveId: "new-idea", note: "", proofs });
+    rmSync(join(folder, gone.file));
+    const { read } = await unpacked("/export/1");
+    expect(read("missing.txt")).toBe("These files are gone from the storage:\nproof/2027-W01/Gone.mp3\n");
+    expect(read("proof/2027-W01/Kept.mp3")).toBe(sound);
+  });
+
+  test("comes in parts once there are many files, each with the full list", async () => {
+    const files = await Promise.all(Array.from({ length: 41 }, () => uploaded("Loop.mp3")));
+    await complete({ objectiveId: "new-idea", note: "", proofs: files.map(({ file }) => ({ type: "upload", file, waveform: null })) });
+    expect(ExportView.parse(await (await api.request("/export")).json()).parts.map((part) => part.files)).toEqual([40, 1]);
+    const { headers, data, read } = await unpacked("/export/2");
+    expect(headers.get("Content-Disposition")).toBe('attachment; filename="one-thing-2027-01-05-part-2-of-2.tar"');
+    expect(read("proof/2027-W01/Loop (41).mp3")).toBe(sound);
+    expect(data).toHaveProperty("files.length", 41);
+    for (const part of ["0", "3", "1.5", "nope"]) {
+      expect(await refusal(await api.request(`/export/${part}`))).toEqual([404, "not_found"]);
+    }
+  });
+
+  test("never holds another person's data, and nothing for anyone signed out", async () => {
+    const { file } = await uploaded("a.mp3");
+    await complete({ objectiveId: "new-idea", note: "", proofs: [{ type: "upload", file, waveform: null }] });
+    who = stranger;
+    expect((await unpacked("/export/1")).data).toMatchObject({ completions: [], files: [] });
+    who = null;
+    for (const path of ["/export", "/export/1"]) expect(await refusal(await api.request(path))).toEqual([401, "signed_out"]);
   });
 });
 

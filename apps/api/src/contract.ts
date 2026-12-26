@@ -203,6 +203,11 @@ const ListText = z.object({ ideas: z.array(z.string()), twists: z.array(z.string
 export const SpinnerListsInput = ListText.extend({ before: ListText });
 export type SpinnerListsInput = z.infer<typeof SpinnerListsInput>;
 
+const ExportPart = z.object({ files: z.int(), size: z.int() });
+/** The downloads that together hold everything. `size` counts only the proof files. */
+export const ExportView = z.object({ parts: z.array(ExportPart) });
+export type ExportView = z.infer<typeof ExportView>;
+
 export const ErrorCode = z.enum([
   "already_completed",
   "archive_unreadable",

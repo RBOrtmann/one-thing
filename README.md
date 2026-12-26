@@ -38,7 +38,7 @@ React, TypeScript, Vite, Tailwind CSS and shadcn/ui, with a small API on Cloudfl
 - [x] **1.** Domain rules, local storage, starter roadmap and the weekly screen
 - [x] **2.** Proof upload, completion and history
 - [x] **3.** Dropbox, deployment, the Roadmap screen with editing, and the phone view
-- [ ] **4.** Claude connector, reminders and export
+- [ ] **4.** Claude connector, reminders and export. The export is built
 
 ## Running it
 
@@ -57,7 +57,9 @@ Open <http://localhost:8787>. To change a setting, put it in front of the comman
 | `ONE_THING_PORT` | `8787` |
 | `ONE_THING_TIME_ZONE` | The computer's time zone, such as `America/New_York` |
 
-To back up, stop the app and copy the data folder. To start over, stop the app and move that folder away.
+To keep a copy of everything, online or on one computer, open History on the Mac and choose **Download everything**. [Features](docs/features.md#keeping-a-copy) says what is in it. The app can't read a copy back in yet.
+
+To back up the version on one computer so it can be put back, stop the app and copy the data folder. To start over, stop the app and move that folder away.
 
 To run the checks:
 

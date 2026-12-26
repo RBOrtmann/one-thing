@@ -2,7 +2,7 @@
 
 > **Status:** the first tool, `get_this_week`, is built and tested here. It hasn't been connected to Claude yet, and the other four tools are planned. See [Test this first](#test-this-first).
 
-The app includes a small MCP server at `/mcp`, so Claude can read the week's objectives, talk about them and make limited changes. It is added to a Claude account as a custom connector.
+The app includes a small MCP server at `/mcp`, so Claude can read the week's objectives and talk about them. Limited changes are planned. It is added to a Claude account as a custom connector.
 
 ## How it fits
 

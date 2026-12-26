@@ -1,12 +1,18 @@
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { FakeClock, listArchive, OwnerIdText, randomIds, seedRoadmap, systemRandom, TimeZoneText } from "@one-thing/adapters";
 import { LocalProofStorage, SqliteRepository } from "@one-thing/adapters/local";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 import { createApi } from "../src/app.ts";
 import { createConnector } from "../src/connector.ts";
 
 const owner = OwnerIdText.parse("me");
+const folder = mkdtempSync(join(tmpdir(), "one-thing-connector-"));
+afterAll(() => {
+  rmSync(folder, { recursive: true });
+});
 let who: typeof owner | null;
 let clock: FakeClock;
 let api: ReturnType<typeof createApi>;
@@ -20,7 +26,7 @@ beforeEach(async () => {
   await repository.addRoadmap(owner, seedRoadmap(owner));
   const deps = {
     repository, clock, listArchive, ids: randomIds, random: systemRandom,
-    storage: new LocalProofStorage(tmpdir()), // these tests store no files
+    storage: new LocalProofStorage(folder),
     timeZone: TimeZoneText.parse("America/New_York"),
   };
   api = createApi(deps, () => Promise.resolve(who));
@@ -80,6 +86,33 @@ describe("get_this_week", () => {
       ]) as unknown,
       currentTrack: { title: "Night Drive", steps: [{ step: "arrange", done: true }, { step: "mix", done: false }, { step: "master", done: false }, { step: "publish", done: false }] },
       releases: { last: null, onSoundCloudThisMonth: false },
+    });
+  });
+
+  test("names the track I'm finishing, not one I set aside, and counts an Ableton win", async () => {
+    await send("/tracks", { title: "Old Bootleg", kind: "remix", from: "mix" });
+    await send("/tracks", { title: "Night Drive", kind: "original", from: "mix" });
+    expect(await thisWeek()).toMatchObject({ currentTrack: { title: "Night Drive" } });
+    const stored = await api.request("/uploads?name=Mix.mp3", {
+      method: "POST", headers: { "Content-Type": "application/octet-stream", "Content-Length": "9" }, body: "ID3 sound",
+    });
+    const { file } = z.object({ file: z.string() }).parse(await stored.json());
+    const { objectives, tracks } = await repository.read(owner);
+    const mix = objectives.find((each) => each.trackStep === "mix" && each.trackId === tracks.find((track) => track.title === "Night Drive")?.id);
+    const done = await send("/completions", { objectiveId: mix?.id, note: "", proofs: [{ type: "upload", file, waveform: null }] });
+    expect(done.status).toBe(200);
+    expect(await thisWeek()).toMatchObject({
+      status: "won", ableton: { won: 1 }, menu: expect.arrayContaining([expect.objectContaining({ title: mix?.title, completed: true })]) as unknown,
+    });
+    await api.request("/tracks/current", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: null }) });
+    expect(await thisWeek()).toMatchObject({ currentTrack: null });
+  });
+
+  test("lists setup tasks apart in a week that only Ableton can win", async () => {
+    clock.set("2027-01-19T15:00:00Z");
+    expect(await thisWeek()).toMatchObject({
+      ableton: { won: 0, mode: "ableton_only" },
+      canBeDoneWithoutWinning: expect.arrayContaining([expect.objectContaining({ title: expect.any(String) as unknown, size: "normal" })]) as unknown,
     });
   });
 

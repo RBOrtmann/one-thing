@@ -1,5 +1,5 @@
 import {
-  CompletedView, Done, ErrorView, FileView, HistoryView, PickerView, RoadmapView, SpinnersView, SwapOptionsView, ThisWeekView, type CompleteInput, type ErrorCode,
+  CompletedView, Done, ErrorView, ExportView, FileView, HistoryView, PickerView, RoadmapView, SpinnersView, SwapOptionsView, ThisWeekView, type CompleteInput, type ErrorCode,
   type ObjectiveInput, type OrderInput, type PickInput, type SpinnerListsInput, type SpinnerType, type StartTrackInput,
 } from "@one-thing/api/contract";
 import type { z } from "zod";
@@ -95,6 +95,7 @@ export const api = {
   spinners: () => send(SpinnersView, "/spinners"),
   spin: (type: SpinnerType) => send(Done, "/spins", "POST", { type }),
   editSpinner: (type: SpinnerType, input: SpinnerListsInput) => send(Done, `/spinners/${type}`, "PUT", input),
+  export: () => send(ExportView, "/export"),
   history: () => send(HistoryView, "/history"),
   complete: (input: CompleteInput) => send(CompletedView, "/completions", "POST", input),
   thisWeek: () => send(ThisWeekView, "/this-week"),

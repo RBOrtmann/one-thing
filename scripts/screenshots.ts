@@ -162,6 +162,11 @@ try {
   await page.getByRole("button", { name: "Night Drive", exact: true }).click();
   await page.waitForTimeout(1500);
   await page.screenshot({ path: join(images, "track-history-mac.png") });
+
+  await page.getByRole("button", { name: "Every week" }).click();
+  await page.getByRole("link", { name: "Download everything" }).scrollIntoViewIfNeeded();
+  await settle();
+  await page.screenshot({ path: join(images, "export-mac.png") });
 } finally {
   await browser.close();
   server.kill();

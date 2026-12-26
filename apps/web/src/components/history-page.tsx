@@ -1,9 +1,11 @@
 import { trackSteps, type CompletionView, type HistoryView } from "@one-thing/api/contract";
 import { useCallback, useEffect, useState } from "react";
 import { api, type Answer } from "../api.ts";
+import { isReadOnly } from "../device.ts";
 import { printFor } from "../prints.ts";
 import { kindName, weekRange } from "../words.ts";
 import { Button } from "./button.tsx";
+import { ExportSection } from "./export-section.tsx";
 import { LoadFailed } from "./load-failed.tsx";
 import { PlayerBar } from "./player-bar.tsx";
 import { ProofList } from "./proof.tsx";
@@ -62,6 +64,7 @@ export function HistoryPage() {
           )}
         </>
       )}
+      {!isReadOnly && <ExportSection />}
       <PlayerBar player={player} />
     </main>
   );

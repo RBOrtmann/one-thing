@@ -1,4 +1,4 @@
-import { pickedLimit, uploadLimit, type ErrorCode, type ObjectiveView, type TrackStep } from "@one-thing/api/contract";
+import { pickedLimit, uploadLimit, type ErrorCode, type ExportView, type ObjectiveView, type TrackStep } from "@one-thing/api/contract";
 
 const format = (date: string, options: Intl.DateTimeFormatOptions): string =>
   new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...options }).format(new Date(`${date}T00:00:00Z`));
@@ -52,6 +52,15 @@ export function stepName(step: TrackStep): string {
 export function sizeText(bytes: number): string {
   if (bytes < 1_000_000) return `${Math.max(1, Math.round(bytes / 1000))} KB`;
   return `${(bytes / 1_000_000).toFixed(bytes < 10_000_000 ? 1 : 0)} MB`;
+}
+
+/** What the downloads hold, such as "Your weeks, roadmap and tracks, with 12 proof files (214 MB)." */
+export function exportText(parts: ExportView["parts"]): string {
+  const files = parts.reduce((sum, each) => sum + each.files, 0);
+  const size = parts.reduce((sum, each) => sum + each.size, 0);
+  const proof = files === 0 ? "" : `, with ${files} proof ${files === 1 ? "file" : "files"} (${sizeText(size)})`;
+  const split = parts.length === 1 ? "" : " It takes more than one download, and every one has the full list.";
+  return `Your weeks, roadmap, tracks and spinner lists${proof}.${split}`;
 }
 
 type ProofType = ObjectiveView["acceptedProofs"][number];

@@ -10,3 +10,4 @@ export * from "./parsing.ts";
 export * from "./random.ts";
 export * from "./seed.ts";
 export * from "./streams.ts";
+export * from "./tar.ts";

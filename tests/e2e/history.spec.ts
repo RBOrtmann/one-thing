@@ -174,6 +174,24 @@ test("shows ZIP contents, images, links and notes, and states a missed week plai
   expect((await download).suggestedFilename()).toBe("session.zip");
 });
 
+test("everything can be downloaded on the Mac, and the phone leaves it out", async ({ page, request, browser, baseURL }) => {
+  await completeWith(request, "audio", [{ name: "One.wav", content: tone() }, { name: "Two.wav", content: tone() }]);
+  await page.goto("/history");
+  const copy = page.getByRole("region", { name: "Keep a copy" });
+  await expect(copy).toContainText("with 2 proof files");
+  const download = page.waitForEvent("download");
+  await copy.getByRole("link", { name: "Download everything" }).click();
+  expect((await download).suggestedFilename()).toBe("one-thing-2027-01-05.tar");
+  expect(await (await download).failure()).toBeNull();
+
+  const context = await browser.newContext({ ...iPhone, ...(baseURL === undefined ? {} : { baseURL }) });
+  const phone = await context.newPage();
+  await phone.goto("/history");
+  await expect(phone.getByRole("list", { name: "Weeks" })).toBeVisible();
+  await expect(phone.getByRole("region", { name: "Keep a copy" })).toHaveCount(0);
+  await context.close();
+});
+
 test("says so when the history can't be loaded", async ({ page }) => {
   await page.route("**/api/history", (route) => route.abort());
   await page.goto("/history");

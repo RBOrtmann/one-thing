@@ -199,6 +199,10 @@ Partial requests make seeking work. This path was the riskiest part of the desig
 
 A file is passed on to Dropbox as it arrives, without the app looking at it on the way. A large one never has to fit in memory, and its size adds little processor time. The first real copy, of 17 MB, used 11 milliseconds for the whole request. The free plan allows [10 milliseconds, with some room for going over now and then](https://developers.cloudflare.com/workers/platform/limits/#cpu-time). Dropbox shows the file only after a last request that gives its size, so an upload that breaks off leaves nothing behind.
 
+## Downloading everything
+
+The API packs [the export](features.md#keeping-a-copy) while it is being downloaded: first the records as JSON, then one proof file after another, straight from Dropbox. Nothing is stored on the way, and no file has to fit in memory. It is a TAR instead of a ZIP, [to save processor time](decisions/README.md#21-export-as-a-tar-made-while-it-downloads). Cloudflare's free plan allows 50 requests to other services for each download, so one holds at most 40 files. The browser isn't told the size ahead of time. If Dropbox fails partway, the download fails too, instead of ending early as if it were complete.
+
 ## Running online
 
 [`worker.ts`](../apps/api/src/worker.ts) is the entry point, [`wrangler.jsonc`](../wrangler.jsonc) says how Cloudflare runs it, and [Going online](going-online.md) lists the steps.

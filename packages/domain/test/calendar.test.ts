@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
-  localDateAt, monthOf, nextWeek, parseLocalDate, parseTimeZone, parseWeekId, weekAt, weekDays, weeksBetween, weeksInMonth, weeksInYear,
+  daysLeftIn, localDateAt, monthOf, nextWeek, parseLocalDate, parseTimeZone, parseWeekId, weekAt, weekDays, weeksBetween, weeksInMonth, weeksInYear,
   type CompletionId, type WeekId,
 } from "../src/index.ts";
 import { completionId, week, zone } from "./build.ts";
@@ -40,6 +40,17 @@ test("a week runs from Monday to Sunday, across New Year too", () => {
   expect(weekDays(week("2027-W02"))).toEqual({ monday: "2027-01-11", sunday: "2027-01-17" });
   expect(weekDays(week("2026-W53"))).toEqual({ monday: "2026-12-28", sunday: "2027-01-03" });
   expect(weekDays(week("2025-W01"))).toEqual({ monday: "2024-12-30", sunday: "2025-01-05" });
+});
+
+test("counts the days left with today as one of them, by the calendar in my time zone", () => {
+  const left = (instant: string) => daysLeftIn(week("2027-W10"), new Date(instant), zone("America/New_York"));
+  expect(left("2027-03-08T05:00:00Z")).toBe(7);
+  expect(left("2027-03-14T04:59:59Z")).toBe(2);
+  // The clocks change on this Sunday, which makes it an hour shorter.
+  expect(left("2027-03-14T05:00:00Z")).toBe(1);
+  expect(left("2027-03-15T03:59:59Z")).toBe(1);
+  expect(left("2027-03-15T04:00:00Z")).toBe(0);
+  expect(left("2027-04-01T04:00:00Z")).toBe(0);
 });
 
 test("weeks follow each other across New Year", () => {

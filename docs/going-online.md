@@ -82,6 +82,19 @@ On the Mac, open the address in Safari and choose **File**, then **Add to Dock**
 
 Each device keeps the icon from the day you added the app. After the icon changes, remove the app from the Home Screen or the Dock and add it again. Your weeks, roadmap and proof are online, so removing it doesn't delete them.
 
+## 7. Connect Claude
+
+> **Status:** planned. The app's side is built, and these steps haven't been tried yet.
+
+The [Claude connector](claude-connector.md) is off until it has a sign-in rule of its own.
+
+1. In Cloudflare's **Zero Trust** dashboard, under **Access controls** and **Applications**, add a self-hosted application for the app's address with the path `mcp`. Allow only your own email address.
+2. In its **Advanced settings**, turn on **Managed OAuth**, and allow the redirect address `https://claude.ai/api/mcp/auth_callback`. Leave the application for the rest of the app as it is.
+3. Copy the new application's Audience tag, and save it with `npx wrangler secret put CONNECTOR_AUDIENCE`. It has to differ from `ACCESS_AUDIENCE`.
+4. In Claude's settings, add a custom connector with the app's address followed by `/mcp`, and sign in.
+
+To disconnect Claude, delete that application or the `CONNECTOR_AUDIENCE` secret.
+
 ## Deploying changes
 
 Once this is connected, every merge to `main` goes online by itself. Protect `main` first, as [Workflow](workflow.md#enforcement) describes. GitHub does this for a public repository, or for a private one on a paid plan.

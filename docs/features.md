@@ -230,7 +230,7 @@ If a Claude Duet routine covers this reliably, it may replace these notification
 
 ## Asking Claude
 
-Through the [Claude connector](claude-connector.md), Claude can describe the week, suggest what fits the time I have, swap a menu item or save a new objective. It can't complete an objective.
+Planned, with the first of five tools built: through the [Claude connector](claude-connector.md), Claude can describe the week, suggest what fits the time I have, swap a menu item or save a new objective. It can't complete an objective.
 
 ## What each device can do
 

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { Miniflare, Response as RuntimeResponse, type RequestInit } from "miniflare";
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { unstable_readConfig } from "wrangler";
 import { FakeAccess } from "../../../packages/adapters/test/fake-access.ts";
 import { FakeDropbox } from "../../../packages/adapters/test/fake-dropbox.ts";
@@ -146,6 +146,38 @@ test.each<[string, () => Promise<string | null>]>([
   expect(dropbox.calls).toHaveLength(calls);
   expect(await tables()).toEqual([]);
 }, 30_000);
+
+describe("the Claude connector", () => {
+  const audience = "connector-audience";
+  const call = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_this_week" } }) };
+
+  test("answers with its own sign-in, which doesn't open the app", async () => {
+    const { request, tables } = start(await access.token({ aud: [audience] }), { CONNECTOR_AUDIENCE: audience });
+    for (const path of ["/api/this-week", "/api/completions", "/api/files/some-file", "/api/export/1", "/api//mcp"]) {
+      expect((await request(path)).status).toBe(401);
+    }
+    expect(await tables()).toEqual([]);
+    const answer = await request("/mcp", call);
+    expect([answer.status, await answer.text()]).toEqual([200, expect.stringContaining("daysLeft")]);
+  }, 30_000);
+
+  test.each<[string, () => Promise<string | null>]>([
+    ["nobody signed in", () => Promise.resolve(null)],
+    ["someone else signed in", () => access.token({ aud: [audience], email: "stranger@example.com" })],
+    ["the sign-in was for the app itself", () => access.token()],
+    ["the sign-in is forged", () => new FakeAccess().token({ aud: [audience] })],
+  ])("refuses if %s", async (_, token) => {
+    const { request, tables } = start(await token(), { CONNECTOR_AUDIENCE: audience });
+    for (const path of ["/mcp", "/mcp/", "/mcp/anything"]) expect((await request(path, call)).status).toBe(401);
+    expect(await tables()).toEqual([]);
+  }, 30_000);
+
+  test("is off without a sign-in of its own, and can't share the app's", async () => {
+    const token = await access.token();
+    expect((await start(token).request("/mcp", call)).status).toBe(404);
+    expect((await start(token, { CONNECTOR_AUDIENCE: access.audience }).request("/mcp", call)).status).toBe(500);
+  }, 30_000);
+});
 
 test("sends the web app for every page, and never in place of the API", async () => {
   const { request } = start(await access.token());

@@ -25,6 +25,8 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 19 | [Edit the roadmap in the app, and keep what is removed](#19-edit-the-roadmap-in-the-app-and-keep-what-is-removed) | Accepted |
 | 20 | [Spinners that are limited and saved](#20-spinners-that-are-limited-and-saved) | Accepted |
 | 21 | [Export as a TAR, made while it downloads](#21-export-as-a-tar-made-while-it-downloads) | Accepted |
+| 22 | [A sign-in of its own for the connector](#22-a-sign-in-of-its-own-for-the-connector) | Accepted, pending the first connection |
+| 23 | [The connector's protocol without a library](#23-the-connectors-protocol-without-a-library) | Accepted |
 
 ## 1. One web app for Mac and iPhone
 
@@ -219,3 +221,21 @@ The Dropbox file picker worked on the iPhone too, but asking Dropbox to save fro
 **Trade-off:** many files take several downloads, and Windows needs a recent version to open a TAR. The processor time online hasn't been measured yet.
 
 **Revisit if:** the download is stopped for using too much processor time, or I want the app to read a copy back in.
+
+## 22. A sign-in of its own for the connector
+
+**Why:** Claude signs in through Cloudflare's [Managed OAuth](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/managed-oauth/), and keeps a token for the whole Access application it signed in to. With the app's own application, that token would also open the API, where objectives are completed and files are read. A second application for `/mcp` alone has its own Audience tag, and the Worker checks which one a request came through. "Claude can't complete an objective" is then enforced by the sign-in too, not only by leaving the tool out.
+
+**Trade-off:** one more application and one more secret to set up.
+
+**Revisit if:** Cloudflare can't guard one path of a Worker that is protected as a whole. The connector could then be a Worker of its own.
+
+## 23. The connector's protocol without a library
+
+**Why:** the connector answers a handful of small JSON messages, never streams, and keeps no sessions. That is about 60 lines. The official MCP library would add several packages to the part of the app that faces the internet.
+
+- **The version with a handshake:** Claude's connectors use it today. The [2026-07-28 version](https://modelcontextprotocol.io/specification/2026-07-28/changelog) drops the handshake, and Claude is only starting to support it. The app turns that one down in the way that tells a client to fall back.
+
+**Trade-off:** changes to the protocol have to be followed by hand.
+
+**Revisit if:** Claude stops supporting the handshake, or a tool needs more than one answer to one question.

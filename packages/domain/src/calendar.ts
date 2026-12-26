@@ -90,6 +90,11 @@ export function weekDays(week: WeekId): { readonly monday: LocalDate; readonly s
   return { monday: dateFromDay(monday), sunday: dateFromDay(monday + 6) };
 }
 
+/** The days left in a week at `instant`, with today as one of them. */
+export function daysLeftIn(week: WeekId, instant: Date, zone: TimeZone): number {
+  return Math.max(0, dayFromDate(weekDays(week).sunday) - dayFromDate(localDateAt(instant, zone)) + 1);
+}
+
 export function nextWeek(week: WeekId): WeekId {
   return weekFromMonday(mondayFromWeek(week) + 7);
 }

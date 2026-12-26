@@ -1,4 +1,4 @@
-import { isFileProof } from "./files.ts";
+import { fileNameLimit, isFileProof } from "./files.ts";
 import type { FileRef, OwnerId } from "./ids.ts";
 import type { Records, Repository } from "./ports.ts";
 
@@ -51,6 +51,13 @@ function freePath(folder: string, name: string, taken: ReadonlySet<string>): str
   const dot = name.lastIndexOf(".");
   const [stem, ending] = dot === -1 ? [name, ""] : [name.slice(0, dot), name.slice(dot)];
   let path = `${folder}/${name}`;
-  for (let number = 2; taken.has(comparable(path)); number += 1) path = `${folder}/${stem} (${number})${ending}`;
+  for (let number = 2; taken.has(comparable(path)); number += 1) path = `${folder}/${numbered(stem, ` (${number})${ending}`)}`;
   return path;
+}
+
+/** Shortens a very long name to make room for the number, because a Mac refuses names over the limit. */
+function numbered(stem: string, rest: string): string {
+  const letters = Array.from(stem);
+  while (letters.join("").length + rest.length > fileNameLimit) letters.pop();
+  return letters.join("") + rest;
 }

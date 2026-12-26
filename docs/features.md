@@ -195,7 +195,7 @@ On the Mac, "Keep a copy" at the bottom of History downloads everything as a TAR
 - If a file is gone from the storage, the rest still downloads, and `missing.txt` names it.
 - It is a copy to keep, not a backup the app can read back in.
 
-An iPhone leaves it out, like other downloads that belong on the Mac.
+An iPhone leaves it out.
 
 Tests: [what is in it](../packages/domain/test/export.test.ts), [the file](../packages/adapters/test/tar.test.ts), [downloading it](../apps/api/test/proof.test.ts), [on the screen](../tests/e2e/history.spec.ts).
 

@@ -59,6 +59,14 @@ test("puts files in a folder for their week, and numbers names a Mac would call 
   ]);
 });
 
+test("keeps a numbered name within what a Mac allows, without cutting a letter in half", async () => {
+  const long = `${"n".repeat(249)}\u{1f3b9}.wav`;
+  expect(long).toHaveLength(255);
+  expect(await paths(file("f1", long), file("f2", long))).toEqual([
+    `proof/2027-W01/${long}`, `proof/2027-W01/${"n".repeat(247)} (2).wav`,
+  ]);
+});
+
 test("never lets a name lead to another folder", async () => {
   expect(await paths(file("f1", "../../a.png"), file("f2", "C:\\b\u0000\n.png"))).toEqual([
     "proof/2027-W01/.._.._a.png", "proof/2027-W01/C__b__.png",

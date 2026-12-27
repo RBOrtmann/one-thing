@@ -14,7 +14,7 @@ export function Waveform({ levels, share = 0, className = "" }: Props) {
         <i
           // The bars never move or change, so their place is their identity.
           key={index}
-          className={`min-w-px flex-1 animate-grow ${index / levels.length < share ? "bg-flame" : "bg-current"}`}
+          className={`min-w-px flex-1 animate-grow ${index / levels.length < share ? "played" : "bg-current"}`}
           style={{ height: `${Math.max(8, level * 0.9)}%`, animationDelay: `${index * 8}ms` }}
         />
       ))}

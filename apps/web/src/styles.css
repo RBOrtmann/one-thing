@@ -131,6 +131,13 @@
   .on-print .slip {
     background-color: var(--color-paper);
   }
+  /* The part of a waveform that has played. Orange is as dark as some of the prints, so it would vanish there. */
+  .played {
+    background-color: var(--color-flame);
+  }
+  .on-print .played {
+    background-color: var(--color-paper);
+  }
   .lamp {
     clip-path: polygon(30% 2%, 72% 0, 98% 32%, 96% 72%, 66% 100%, 28% 96%, 0 66%, 4% 28%);
   }

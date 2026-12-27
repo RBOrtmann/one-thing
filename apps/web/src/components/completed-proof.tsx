@@ -26,7 +26,7 @@ export function CompletedProof({ completion, week, isOpen }: Props) {
     <div className={current === null ? "" : "pb-24"}>
       {completion.note !== null && <Note text={completion.note} />}
       <ProofList proofs={completion.proofs} week={week} player={player} addressOf={fileAddress} />
-      <PlayerBar player={player} coversTabs />
+      <PlayerBar player={player} isInObjective />
     </div>
   );
 }

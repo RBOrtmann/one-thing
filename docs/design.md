@@ -146,11 +146,11 @@ flowchart LR
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `paper` | `#ebe0cc` | Page background, dialogs, fields, and notes on a print |
+| `paper` | `#ebe0cc` | Page background, dialogs, fields, and notes and playback position on a print |
 | `ink` | `#17140f` | Text, outlines, main buttons, the player and the tabs on a phone |
 | `muted` | `#5c5344` | Secondary text on `paper` |
 | `off` | `#d3c4a5` | Weeks and Ableton shapes not won, completed prints, and notes on `paper` |
-| `flame` | `#f0481e` | Weeks won, completed objectives, playback position, current page |
+| `flame` | `#f0481e` | Weeks won, completed objectives, playback position on `paper`, current page |
 | `ember` | `#d63a0f` | The orange word in a large heading, where `flame` is too light to read |
 | `teal`, `marigold`, `pink`, `olive` | `#3f8fa3`, `#e9a820`, `#ef9bb5`, `#8c9636` | The prints |
 

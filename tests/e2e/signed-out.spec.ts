@@ -66,3 +66,13 @@ test("offers to sign in when a sound can't play because the sign-in expired", as
   await expect(page.getByRole("alert").filter({ hasText: "You are signed out." })).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign in" })).toBeInViewport();
 });
+
+test("says so inside an open objective when its sound can't play because the sign-in expired", async ({ page, request }) => {
+  const title = await completeWith(request, "audio", [{ name: "Loop.wav", content: tone() }]);
+  await page.goto("/");
+  await page.getByRole("list", { name: "This week’s menu" }).getByRole("button", { name: title }).click();
+  const opened = page.getByRole("dialog", { name: title });
+  await page.route("**/api/**", (route) => route.fulfill(expired));
+  await opened.getByRole("button", { name: "Play Loop.wav" }).click();
+  await expect(opened.getByRole("alert")).toHaveText("You are signed out. Reload the page to sign in.");
+});

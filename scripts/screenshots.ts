@@ -82,7 +82,7 @@ try {
   await page.request.post(`${url}/test/clock?now=2027-03-02T15:00:00Z`);
   await completeWith(page.request, "note", [{ text: "Two are still releasing. Neither makes house." }]);
   await page.request.post(`${url}/test/clock?now=2027-03-09T15:00:00Z`);
-  await completeWith(page.request, "audio", [sound("Night drive sketch.wav", swell)], "Slower than the last one. Keep the bass, change the drums.");
+  await completeWith(page.request, "audio", [sound("Night drive sketch.wav", swell)], "Slower than the last one. Bass from https://example.com/bass-lesson");
 
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   for (const [screen, name] of [[phone, "history-iphone.png"], [page, "history-mac.png"]] as const) {

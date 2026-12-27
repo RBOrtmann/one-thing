@@ -302,12 +302,15 @@ for (const width of [1440, 1280, 800, 390]) {
 test("an objective completed this week opens with its note and proof, and its sounds play", async ({ page, request }) => {
   const title = await completeWith(request, "audio", [
     { name: "Growl.wav", content: tone(5) }, { name: "Growl eq.wav", content: tone(5) },
-  ], "Mostly bass.\nLouder next time.");
+  ], "Mostly bass.\nLike https://example.com/live?t=3723.");
   await page.goto("/");
   const card = page.getByRole("list", { name: "This week’s menu" }).getByRole("button", { name: title });
   await card.click();
   const opened = page.getByRole("dialog", { name: title });
-  await expect(opened.getByRole("note")).toHaveText("Mostly bass.\nLouder next time.");
+  await expect(opened.getByRole("note")).toHaveText("Mostly bass.\nLike https://example.com/live?t=3723.");
+  const link = opened.getByRole("note").getByRole("link", { name: "https://example.com/live?t=3723", exact: true });
+  await expect(link).toHaveAttribute("href", "https://example.com/live?t=3723");
+  await expect(link).toHaveAttribute("target", "_blank");
   await expect(opened.getByRole("list", { name: "2 sounds" }).getByRole("listitem")).toHaveCount(2);
 
   await opened.getByRole("button", { name: "Play Growl eq.wav" }).click();

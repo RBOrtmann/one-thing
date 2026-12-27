@@ -30,6 +30,10 @@ Completing an objective that wins the week floods the window with orange, starti
 
 ![This week screen after winning: the heading says This week is won, one Ableton shape is orange, the year is above the prints with this week's square filled in, and the completed print is faded, with an orange frame and a seal with a check](images/won-mac.png)
 
+Opening a completed objective shows what was added to it, in the same way as the history:
+
+![A completed objective open on its color: Completed this week, a note on a slip of cream paper, and a waveform with a play button](images/completed-mac.png)
+
 Changing the track opens a dialog. It lists the ones set aside, then asks for a name, the next step and whether it is an original:
 
 ![Change track dialog with one track to go back to, a name field, the four steps, original or remix, and three buttons](images/track-mac.png)
@@ -44,6 +48,7 @@ Swapping opens a dialog that lists only what fits:
 
 - Each completed objective keeps its drawing. If it has sounds, a record sits behind the print, and slides out and spins while one plays.
 - Audio proof appears as a waveform and plays in place. The waveform is also the slider.
+- A note is on its own slip of paper, so it can't be mistaken for a label or a file name. The slip is `off` on the page and `paper` on a print's color.
 - The player stays within reach of a thumb while browsing.
 - A missed week is an empty outline, stated plainly, with no warning color.
 
@@ -141,10 +146,10 @@ flowchart LR
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `paper` | `#ebe0cc` | Page background, dialogs and fields |
+| `paper` | `#ebe0cc` | Page background, dialogs, fields, and notes on a print |
 | `ink` | `#17140f` | Text, outlines, main buttons, the player and the tabs on a phone |
 | `muted` | `#5c5344` | Secondary text on `paper` |
-| `off` | `#d3c4a5` | Weeks and Ableton shapes not won, and completed prints |
+| `off` | `#d3c4a5` | Weeks and Ableton shapes not won, completed prints, and notes on `paper` |
 | `flame` | `#f0481e` | Weeks won, completed objectives, playback position, current page |
 | `ember` | `#d63a0f` | The orange word in a large heading, where `flame` is too light to read |
 | `teal`, `marigold`, `pink`, `olive` | `#3f8fa3`, `#e9a820`, `#ef9bb5`, `#8c9636` | The prints |

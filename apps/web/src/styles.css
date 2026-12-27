@@ -123,6 +123,14 @@
   .sheet:focus-visible {
     outline-offset: -6px;
   }
+  /* A note. On a print's color, only paper is light enough to stand out and read. */
+  .slip {
+    background-color: var(--color-off);
+    clip-path: polygon(0 3%, 99.3% 0, 100% 96%, 0.6% 100%);
+  }
+  .on-print .slip {
+    background-color: var(--color-paper);
+  }
   .lamp {
     clip-path: polygon(30% 2%, 72% 0, 98% 32%, 96% 72%, 66% 100%, 28% 96%, 0 66%, 4% 28%);
   }

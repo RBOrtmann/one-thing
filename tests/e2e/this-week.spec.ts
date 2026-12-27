@@ -1,5 +1,7 @@
 import { ThisWeekView } from "@one-thing/api/contract";
 import { expect, test } from "@playwright/test";
+import { completeWith } from "./complete.ts";
+import { tone } from "./sounds.ts";
 
 test.beforeEach(async ({ request }) => {
   await request.post("/test/reset");
@@ -296,3 +298,37 @@ for (const width of [1440, 1280, 800, 390]) {
     }
   });
 }
+
+test("an objective completed this week opens with its note and proof, and its sounds play", async ({ page, request }) => {
+  const title = await completeWith(request, "audio", [
+    { name: "Growl.wav", content: tone(5) }, { name: "Growl eq.wav", content: tone(5) },
+  ], "Mostly bass.\nLouder next time.");
+  await page.goto("/");
+  const card = page.getByRole("list", { name: "This week’s menu" }).getByRole("button", { name: title });
+  await card.click();
+  const opened = page.getByRole("dialog", { name: title });
+  await expect(opened.getByRole("note")).toHaveText("Mostly bass.\nLouder next time.");
+  await expect(opened.getByRole("list", { name: "2 sounds" }).getByRole("listitem")).toHaveCount(2);
+
+  await opened.getByRole("button", { name: "Play Growl eq.wav" }).click();
+  const player = page.getByRole("region", { name: "Player" });
+  await expect(player).toContainText(/0:0\d of 0:05/);
+  await expect(player).toContainText("January 4 to 10");
+  // Closing the page ends the sound, and opening it again doesn't bring it back.
+  await page.keyboard.press("Escape");
+  await expect(card).toBeFocused();
+  await expect(player).toHaveCount(0);
+  await card.click();
+  await expect(opened.getByRole("button", { name: "Play Growl eq.wav" })).toBeVisible();
+  await expect(player).toHaveCount(0);
+});
+
+test("an objective completed with a picture shows it", async ({ page, request }) => {
+  await page.goto("/");
+  const title = await completeWith(request, "document", [{ name: "Proof.png", content: await page.screenshot() }]);
+  await page.reload();
+  await page.getByRole("list", { name: "This week’s menu" }).getByRole("button", { name: title }).click();
+  const opened = page.getByRole("dialog", { name: title });
+  await expect(opened.getByRole("img", { name: "Proof.png" })).toHaveJSProperty("naturalWidth", 1280);
+  await expect(opened.getByRole("note")).toHaveCount(0);
+});

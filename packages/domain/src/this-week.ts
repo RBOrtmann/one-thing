@@ -16,6 +16,8 @@ export type MenuEntry = {
   /** What to show. An objective completed this week keeps the title it was completed with. */
   readonly title: string;
   readonly completed: boolean;
+  /** What was recorded for it this week. Null for a roadmap step that a track's step finished, because that one has the proof. */
+  readonly completion: Completion | null;
   /** Roadmap steps that completing this finishes too. */
   readonly alsoFinishes: readonly Objective[];
 };
@@ -174,6 +176,7 @@ export async function getThisWeek(
         title: completion?.title ?? objective.title,
         // Finishing a track's step can finish a roadmap step that is on the menu too.
         completed: completion !== undefined || objective.progress === "done",
+        completion: completion ?? null,
         alsoFinishes: completion === undefined ? finishedWith(objective, state.value) : [],
       };
     }),

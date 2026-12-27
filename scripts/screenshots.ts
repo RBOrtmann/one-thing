@@ -82,7 +82,7 @@ try {
   await page.request.post(`${url}/test/clock?now=2027-03-02T15:00:00Z`);
   await completeWith(page.request, "note", [{ text: "Two are still releasing. Neither makes house." }]);
   await page.request.post(`${url}/test/clock?now=2027-03-09T15:00:00Z`);
-  await completeWith(page.request, "audio", [sound("Night drive sketch.wav", swell)]);
+  await completeWith(page.request, "audio", [sound("Night drive sketch.wav", swell)], "Slower than the last one. Keep the bass, change the drums.");
 
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   for (const [screen, name] of [[phone, "history-iphone.png"], [page, "history-mac.png"]] as const) {
@@ -117,6 +117,13 @@ try {
   await phone.evaluate("document.fonts.ready");
   await phone.waitForTimeout(1000);
   await phone.screenshot({ path: join(images, "shared-iphone.png") });
+
+  await page.goto(url);
+  await menu.getByRole("button", { name: /Completed$/ }).click();
+  await opened.getByRole("note").waitFor();
+  await page.mouse.move(0, 0);
+  await settle();
+  await page.screenshot({ path: join(images, "completed-mac.png") });
 
   await page.request.post(`${url}/test/reset?now=2027-01-05T15:00:00Z`);
   await track("Night Drive", "original", "arrange");

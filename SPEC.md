@@ -49,6 +49,8 @@ One responsive web app serves both. It is installed to the Mac Dock and the iPho
 4. The week is marked won. History shows the weeks and their proof.
 5. If nothing is done by Thursday, I get a reminder. If nothing is done by Sunday, I get one more that suggests a tiny objective that can win that week.
 
+From the history, I can share an achievement with friends. The app makes a link to send in Messages, with a picture and the objective as its preview. A friend opens it without signing in, sees the objective, its week, its pictures and links, and plays its sounds. Notes, PDFs and ZIPs stay private. I can turn a link off, and it never works again.
+
 A missed week is shown plainly and carries no penalty. The next week starts fresh.
 
 ## Spinners
@@ -87,6 +89,7 @@ Each one can be spun twice a day, so spinning doesn't become a way to put off ma
 - **Track**: title, kind (`original`, `remix`) and status (`current`, `set_aside`, `released`). Its remaining steps are one-time objectives
 - **Week**: ISO week in my time zone, its menu, and a status (`open`, `won`, `missed`)
 - **Completion**: objective, week, timestamp, note, one or more proofs
+- **Share**: a completion and the unguessable ID in its link
 - **Proof**: type, file reference, size, original file name
 - **Spinner**: type (`loop`, `sound`), my own lists if I changed them, and the latest spin
 
@@ -123,7 +126,7 @@ Every record carries an `ownerId` from day one, so adding users is not a rewrite
 - Play files through the API, with support for byte-range requests so seeking works on iPhone. Don't store Dropbox links, because they expire.
 - Before building this adapter, prove the whole path with one real file: choose, copy, then play and seek on the iPhone. If it fails, use Cloudflare R2 instead.
 
-**Security:** the whole app sits behind Cloudflare Access, and the API validates the Access token itself. No proof file gets a public link.
+**Security:** the whole app sits behind Cloudflare Access, except the links I choose to share, under `/share`. The API validates the Access token itself. A shared link opens one achievement and its sounds and pictures, through the app. No proof file gets a public Dropbox link.
 
 **Why not iCloud:** a web app can't read or write my iCloud Drive directly. Using Apple's CloudKit instead would tie storage to a paid Apple developer account. The storage port leaves room for it if this becomes a native app.
 
@@ -213,7 +216,7 @@ This comes first, because the SoundCloud profile is assumed to exist and nothing
 
 ## Not in v1
 
-App Store release, accounts, social features, AI feedback on tracks, native apps, points or badges.
+App Store release, accounts, social features beyond sharing a link, AI feedback on tracks, native apps, points or badges.
 
 ## Done when
 
@@ -227,7 +230,7 @@ App Store release, accounts, social features, AI feedback on tracks, native apps
 - [ ] The same contract tests pass against the local and production repository and storage adapters
 - [ ] A test uploads four MP3s together with one forced failure, retries it, and shows one set with four playable sounds
 - [ ] Deleting the original after picking it from Dropbox leaves the proof playable
-- [ ] Requests without a valid Access token are refused, including direct file URLs
+- [ ] Requests without a valid Access token are refused, including direct file URLs. Only a link I shared opens without one, and nothing opens it once it is turned off
 - [ ] Reminder timing is tested with a fake clock
 - [ ] Type check, lint and all tests pass in CI, using the settings in docs/typescript.md with no file-wide exceptions
 - [ ] Type tests prove that a completion without proof and a won week without a winner do not compile

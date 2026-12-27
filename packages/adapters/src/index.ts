@@ -7,6 +7,7 @@ export * from "./dropbox.ts";
 export * from "./dropbox-picked-files.ts";
 export * from "./ids.ts";
 export * from "./parsing.ts";
+export * from "./photo-details.ts";
 export * from "./random.ts";
 export * from "./seed.ts";
 export * from "./streams.ts";

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
 import { isReadOnly } from "../device.ts";
 import { pointOf, type Point } from "../motion.ts";
-import type { Print } from "../prints.ts";
+import type { Print } from "@one-thing/api/prints";
 import { kindName, weekNumber } from "../words.ts";
 import { Button } from "./button.tsx";
 import { Drawing, groundLook } from "./drawing.tsx";

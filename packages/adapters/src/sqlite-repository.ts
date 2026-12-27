@@ -1,8 +1,8 @@
 import { DatabaseSync } from "node:sqlite";
-import type { Changes, OwnerId, Records, Repository, Roadmap } from "@one-thing/domain";
+import type { Changes, OwnerId, Records, Repository, Roadmap, SharedCompletion, ShareId } from "@one-thing/domain";
 import { z } from "zod";
 import { migrations } from "./migrations.ts";
-import { insertRoadmap, readRecords, readVersion, recordsFrom, saveChanges, versionFrom, type Statement } from "./rows.ts";
+import { insertRoadmap, readRecords, readShare, readVersion, recordsFrom, saveChanges, sharedFrom, versionFrom, type Statement } from "./rows.ts";
 
 /** Keeps the data in one SQLite file, or in memory with `:memory:`. */
 export class SqliteRepository implements Repository {
@@ -36,6 +36,10 @@ export class SqliteRepository implements Repository {
       this.#write(saveChanges(owner, changes));
       return "saved";
     });
+  }
+
+  readShared(id: ShareId): Promise<SharedCompletion | null> {
+    return this.#transaction(() => sharedFrom(this.#rows(readShare(id))));
   }
 
   #version(owner: OwnerId): number {

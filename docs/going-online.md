@@ -95,6 +95,18 @@ The [Claude connector](claude-connector.md) is off until it has a sign-in rule o
 
 To disconnect Claude, delete that application or the `CONNECTOR_AUDIENCE` secret.
 
+## 8. Let friends open shared links
+
+> **Status:** planned. The app's side is built.
+
+Until this is done, a shared link asks for a sign-in.
+
+1. In Cloudflare's **Zero Trust** dashboard, under **Access controls** and **Applications**, edit the application for the whole app.
+2. Under **Destinations**, manage the public paths, and add `/share/*`. Add nothing else.
+3. Save the application, then check it in a private window. A shared link opens, and the app's address and `ADDRESS/api/this-week` still ask for a sign-in.
+
+To stop all sharing at once, remove that path. To stop one link, turn it off in History.
+
 ## Deploying changes
 
 Once this is connected, every merge to `main` goes online by itself. Protect `main` first, as [Workflow](workflow.md#enforcement) describes. GitHub does this for a public repository, or for a private one on a paid plan.

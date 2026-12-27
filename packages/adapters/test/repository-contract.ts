@@ -1,6 +1,6 @@
 import {
-  parseCompletionId, parseFileRef, parseLocalDate, parseObjectiveId, parseOwnerId, parseTrackId, parseWebLink, parseWeekId, type Completion, type FileProof, type Objective, type Repository,
-  type Result, type Spinner, type SpinnerLists, type Track, type Week,
+  parseCompletionId, parseFileRef, parseLocalDate, parseObjectiveId, parseOwnerId, parseShareId, parseTrackId, parseWebLink, parseWeekId, type Completion, type FileProof, type Objective, type Repository,
+  type Result, type Share, type Spinner, type SpinnerLists, type Track, type Week,
 } from "@one-thing/domain";
 import { beforeEach, describe, expect, test } from "vitest";
 import { seedRoadmap } from "../src/index.ts";
@@ -73,7 +73,7 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
         milestones: roadmap.milestones.toReversed(),
         objectives: roadmap.objectives.toReversed(),
       });
-      expect(await other.read(owner)).toEqual({ ...roadmap, version, weeks: [], completions: [], tracks: [], uploads: [], removed: [], spinners: [] });
+      expect(await other.read(owner)).toEqual({ ...roadmap, version, weeks: [], completions: [], tracks: [], uploads: [], removed: [], spinners: [], shares: [] });
     });
 
     test("adds a roadmap once, so a restart doesn't undo edits", async () => {
@@ -85,7 +85,7 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
 
     test("keeps owners apart", async () => {
       await repository.save(owner, version, { weeks: [week] });
-      expect(await repository.read(stranger)).toMatchObject({ milestones: [], objectives: [], weeks: [], completions: [], tracks: [], uploads: [], removed: [], spinners: [] });
+      expect(await repository.read(stranger)).toMatchObject({ milestones: [], objectives: [], weeks: [], completions: [], tracks: [], uploads: [], removed: [], spinners: [], shares: [] });
       const theirs = { ...idea, ownerId: stranger, title: "Theirs" };
       await repository.addRoadmap(stranger, { milestones: [], objectives: [theirs] });
       expect((await repository.read(stranger)).objectives).toEqual([theirs]);
@@ -132,6 +132,26 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
       const changed: Spinner = { ...loop, lists, spin: { ...spin, tempo: null, isRespin: true } };
       await repository.save(owner, version + 1, { spinners: [changed] });
       expect((await repository.read(owner)).spinners).toEqual([changed, sound]);
+    });
+
+    test("finds a shared completion by its link alone, until sharing stops", async () => {
+      const share = (id: string): Share => ({ id: must(parseShareId(id)), ownerId: owner, completionId: completionId("c1") });
+      const step: Objective = { ...distributor, trackStep: "mix" };
+      await repository.save(owner, version, { weeks: [won], objectives: [step], completion: completion("c1") });
+      expect(await repository.readShared(share("s1").id)).toBeNull();
+      await repository.save(owner, version + 1, { share: share("s1") });
+      expect((await repository.read(owner)).shares).toEqual([share("s1")]);
+      expect((await repository.read(stranger)).shares).toEqual([]);
+      expect(await repository.readShared(share("s1").id)).toEqual({ completion: completion("c1"), step: "mix" });
+      expect(await repository.readShared(share("s2").id)).toBeNull();
+
+      // A removed objective keeps its history, so its links keep working too.
+      await repository.save(owner, version + 2, { removed: [step] });
+      expect(await repository.readShared(share("s1").id)).not.toBeNull();
+      await expect(repository.save(owner, version + 3, { share: share("s2") })).rejects.toThrow();
+      await repository.save(owner, version + 3, { unshared: completionId("c1") });
+      expect(await repository.readShared(share("s1").id)).toBeNull();
+      expect((await repository.read(owner)).shares).toEqual([]);
     });
 
     test("refuses a second current track", async () => {

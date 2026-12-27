@@ -1,4 +1,4 @@
-// The online version, for Cloudflare Workers. Cloudflare serves the web app itself and sends only /api and /mcp here.
+// The online version, for Cloudflare Workers. Cloudflare serves the web app itself and sends only /api, /mcp and /share here.
 import {
   AccessSignIn, D1Repository, DropboxPickedFiles, DropboxProofStorage, listArchive, randomIds, seedRoadmap, systemClock, systemRandom, TimeZoneText, type D1,
 } from "@one-thing/adapters";
@@ -8,6 +8,7 @@ import { createApi } from "./app.ts";
 import { createConnector } from "./connector.ts";
 import type { ErrorCode } from "./contract.ts";
 import { onlyOwner } from "./owner.ts";
+import { createShares } from "./share.ts";
 
 export const Settings = z.object({
   /** Where my Cloudflare team signs in. */
@@ -26,23 +27,32 @@ type Environment = z.input<typeof Settings> & { readonly DB: D1 };
 
 // Kept between requests, so only the first one has to fetch keys and open the database.
 const signIns = new Map<string, AccessSignIn>();
-let app: Hono | null = null;
+let opened: Opened | null = null;
+
+/** `shares` is apart from the rest, so a request without a sign-in can't reach anything else, however it is written. */
+type Opened = { readonly app: Hono; readonly shares: Hono };
 
 export default {
   async fetch(request: Request, environment: Environment): Promise<Response> {
     try {
       const settings = Settings.parse(environment);
+      const { pathname } = new URL(request.url);
+      // Friends have no sign-in. This is the only part that works without one.
+      if (/^\/share(?:\/|$)/.test(pathname)) {
+        opened ??= await open(environment.DB, settings);
+        return await opened.shares.fetch(request);
+      }
       // Claude's sign-in opens only the connector, and mine only the app.
-      const isConnector = /^\/mcp(?:\/|$)/.test(new URL(request.url).pathname);
+      const isConnector = /^\/mcp(?:\/|$)/.test(pathname);
       const audience = isConnector ? settings.CONNECTOR_AUDIENCE : settings.ACCESS_AUDIENCE;
       if (audience === undefined) return refuse("not_found", 404);
-      // This comes first, so a stranger never reaches the data.
+      // This comes first, so a stranger never reaches the rest of the data.
       const signIn = signIns.get(audience) ?? new AccessSignIn({ team: settings.ACCESS_TEAM, audience });
       signIns.set(audience, signIn);
       const email = await signIn.emailFrom(request);
       if (email?.toLowerCase() !== settings.OWNER_EMAIL.toLowerCase()) return refuse("signed_out", 401);
-      app ??= await open(environment.DB, settings);
-      return await app.fetch(request);
+      opened ??= await open(environment.DB, settings);
+      return await opened.app.fetch(request);
     } catch (error) {
       console.error(error);
       return refuse("server_error", 500);
@@ -50,15 +60,17 @@ export default {
   },
 };
 
-async function open(db: D1, settings: z.output<typeof Settings>): Promise<Hono> {
+async function open(db: D1, settings: z.output<typeof Settings>): Promise<Opened> {
   const repository = await D1Repository.open(db);
   await repository.addRoadmap(onlyOwner, seedRoadmap(onlyOwner));
   const storage = new DropboxProofStorage({ appKey: settings.DROPBOX_APP_KEY, refreshToken: settings.DROPBOX_REFRESH_TOKEN });
   const deps = { repository, storage, listArchive, ids: randomIds, random: systemRandom, clock: systemClock, timeZone: settings.TIME_ZONE };
-  const opened = new Hono();
-  opened.route("/api", createApi(deps, () => Promise.resolve(onlyOwner), { appKey: settings.DROPBOX_APP_KEY, pickedFiles: new DropboxPickedFiles() }));
-  opened.route("/mcp", createConnector(deps, () => Promise.resolve(onlyOwner)));
-  return opened;
+  const app = new Hono();
+  app.route("/api", createApi(deps, () => Promise.resolve(onlyOwner), { appKey: settings.DROPBOX_APP_KEY, pickedFiles: new DropboxPickedFiles() }));
+  app.route("/mcp", createConnector(deps, () => Promise.resolve(onlyOwner)));
+  const shares = new Hono();
+  shares.route("/share", createShares(deps));
+  return { app, shares };
 }
 
 function refuse(error: ErrorCode, status: number): Response {

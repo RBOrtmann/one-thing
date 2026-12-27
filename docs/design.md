@@ -59,6 +59,20 @@ The page ends with a way to keep a copy of everything. It is there only on the M
 
 ![The bottom of History on the Mac: a line across the page, the heading Keep a copy, a sentence saying what is in it and how large it is, and a Download everything button](images/export-mac.png)
 
+## Sharing
+
+Every completed objective with a sound, picture or link has a Share button under its proof. It opens a dialog that first says what friends will see, and makes the link only after a second button:
+
+![Share dialog over the dimmed history: what a friend sees and what stays private, the link in a field, and the Copy link, Turn off link and Close buttons](images/share-mac.png)
+
+A friend sees one page, with the same print, record and waveforms as the history, and no way into the rest of the app:
+
+<img src="images/shared-iphone.png" width="320" alt="A shared achievement on an iPhone: a teal print of headphones with a record behind it, the title Recreate a sound from a reference track, its week, and a waveform with a play button">
+
+The preview in Messages is the objective's drawing on its color. It has no words, because the title is shown under it:
+
+<img src="../apps/web/public/share/art/metronome.png" width="320" alt="The preview picture for Start a new 8-bar idea: a cut-paper metronome on pink">
+
 ## Roadmap
 
 ![Roadmap on the Mac: the current stage is a large yellow sheet with the number 1, a drawing and two steps, one done. The four later stages are closed strips, each with a count of what is done](images/roadmap-mac.png)
@@ -112,6 +126,8 @@ Only the online version asks for a sign-in. When it runs out, a line with a Sign
 ```mermaid
 flowchart LR
     W[This week, built] --- H[History, built]
+    H --> X[Share a link, built]
+    X --> Y[A friend's page, built]
     H --- R[Roadmap, built]
     R --- S[Spin, built]
     S --> L[Edit lists, built]
@@ -137,9 +153,9 @@ The tokens are defined in [`styles.css`](../apps/web/src/styles.css), with Tailw
 
 **Type:** Schibsted Grotesk, an open source typeface. Headings use its heaviest weight, set tight. Sentence case throughout.
 
-**Drawings:** 14 cut-paper drawings, a record and a wheel, with ink speckles for shading. Every objective in the starter roadmap has one chosen for it in [`prints.ts`](../apps/web/src/prints.ts). Each step of a track has one too. Any other objective added later gets the one for its kind. Prints shown together get different colors, until all four are used.
+**Drawings:** 14 cut-paper drawings, a record and a wheel, with ink speckles for shading. Every objective in the starter roadmap has one chosen for it in [`prints.ts`](../apps/api/src/prints.ts). Each step of a track has one too. Any other objective added later gets the one for its kind. Prints shown together get different colors, until all four are used.
 
-The drawings are made by [`draw-prints.ts`](../scripts/draw-prints.ts). Change them there and run `npm run prints`, instead of editing `prints.svg`.
+The drawings are made by [`draw-prints.ts`](../scripts/draw-prints.ts). Change them there and run `npm run prints`, instead of editing `prints.svg`. The same command makes the preview pictures for shared links.
 
 <img src="../apps/web/public/mark-180.png" width="90" alt="The app's icon: a number 1 cut out of a six-sided piece of orange paper, with ink speckles and a black shadow, on cream">
 

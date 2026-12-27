@@ -164,6 +164,7 @@ describe("two things at the same moment", () => {
       ...deps,
       repository: {
         read: (each) => repository.read(each),
+        readShared: (share) => repository.readShared(share),
         addRoadmap: (each, roadmap) => repository.addRoadmap(each, roadmap),
         save: () => Promise.resolve("changed_elsewhere"),
       },

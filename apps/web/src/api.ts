@@ -1,5 +1,5 @@
 import {
-  CompletedView, Done, ErrorView, ExportView, FileView, HistoryView, PickerView, RoadmapView, SpinnersView, SwapOptionsView, ThisWeekView, type CompleteInput, type ErrorCode,
+  CompletedView, Done, ErrorView, ExportView, FileView, HistoryView, PickerView, RoadmapView, ShareView, SpinnersView, SwapOptionsView, ThisWeekView, type CompleteInput, type ErrorCode,
   type ObjectiveInput, type OrderInput, type PickInput, type SpinnerListsInput, type SpinnerType, type StartTrackInput,
 } from "@one-thing/api/contract";
 import type { z } from "zod";
@@ -75,10 +75,12 @@ function upload(file: File, onProgress: (share: number) => void, signal: AbortSi
   });
 }
 
+export const fileAddress = (file: string): string => `/api/files/${encodeURIComponent(file)}`;
+
 /** The content of a stored file, or null if it can't be fetched. */
 async function content(file: string, signal: AbortSignal): Promise<ArrayBuffer | null> {
   try {
-    const response = await fetch(`/api/files/${encodeURIComponent(file)}`, { headers: background, signal });
+    const response = await fetch(fileAddress(file), { headers: background, signal });
     return response.ok ? await response.arrayBuffer() : null;
   } catch (error) {
     if (!signal.aborted) console.error(error);
@@ -96,6 +98,7 @@ export const api = {
   spin: (type: SpinnerType) => send(Done, "/spins", "POST", { type }),
   editSpinner: (type: SpinnerType, input: SpinnerListsInput) => send(Done, `/spinners/${type}`, "PUT", input),
   export: () => send(ExportView, "/export"),
+  setShared: (completion: string, shared: boolean) => send(ShareView, `/completions/${encodeURIComponent(completion)}/shared`, "PUT", { shared }),
   history: () => send(HistoryView, "/history"),
   complete: (input: CompleteInput) => send(CompletedView, "/completions", "POST", input),
   thisWeek: () => send(ThisWeekView, "/this-week"),

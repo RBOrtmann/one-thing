@@ -13,6 +13,7 @@ export * from "./proof.ts";
 export * from "./releases.ts";
 export * from "./result.ts";
 export * from "./roadmap.ts";
+export * from "./share.ts";
 export * from "./spinners.ts";
 export * from "./starter-spinners.ts";
 export * from "./this-week.ts";

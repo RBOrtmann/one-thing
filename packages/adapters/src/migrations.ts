@@ -86,4 +86,12 @@ export const migrations: readonly string[] = [
     PRIMARY KEY (owner_id, type)
   ) STRICT;
   `,
+  // Links that friends can open. Turning one off removes its row, and a new link gets a new ID.
+  `
+  CREATE TABLE shares (
+    id TEXT NOT NULL PRIMARY KEY, owner_id TEXT NOT NULL, completion_id TEXT NOT NULL,
+    UNIQUE (owner_id, completion_id),
+    FOREIGN KEY (owner_id, completion_id) REFERENCES completions (owner_id, id)
+  ) STRICT;
+  `,
 ];

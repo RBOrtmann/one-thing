@@ -5,11 +5,12 @@
   "main": "apps/api/src/worker.ts",
   "compatibility_date": "2026-12-01",
   "build": { "command": "npm run build" },
-  // Cloudflare sends the web app's files itself. Only /api and /mcp, the Claude connector, reach the code.
+  // Cloudflare sends the web app's files itself. Only /api, /mcp, the Claude connector, and /share,
+  // the links for friends, reach the code. The pictures and scripts for those links are files like the others.
   "assets": {
     "directory": "apps/web/dist",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api", "/api/*", "/mcp", "/mcp/*"]
+    "run_worker_first": ["/api", "/api/*", "/mcp", "/mcp/*", "/share", "/share/*", "!/share/app/*", "!/share/art/*"]
   },
   // Cloudflare makes this database on the first deployment, and keeps it linked after that.
   "d1_databases": [{ "binding": "DB" }],

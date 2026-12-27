@@ -13,7 +13,8 @@ A personal app for making steady progress toward releasing music. Each week offe
 3. One completed objective wins the week. At least two weeks a month must be won in Ableton.
 4. I name one track to finish, and its next step stays on the menu until it is released.
 5. On the iPhone, I can complete objectives and play back what I made.
-6. When I have no idea what to make, a spinner picks a genre for a loop, or a sound to design.
+6. I can send a friend a link to something I finished, and they can play it without signing in.
+7. When I have no idea what to make, a spinner picks a genre for a loop, or a sound to design.
 
 ## Documentation
 

@@ -94,6 +94,10 @@ export const CompletionView = z.object({
   /** The track this was a step of. */
   track: z.object({ id: z.string(), title: z.string(), step: TrackStep }).nullable(),
   proofs: z.array(ProofView),
+  /** Whether it has any proof a friend may see. */
+  canShare: z.boolean(),
+  /** The ID in the link friends can open, if it is shared. */
+  share: z.string().nullable(),
 });
 export type CompletionView = z.infer<typeof CompletionView>;
 
@@ -109,6 +113,21 @@ export const HistoryView = z.object({
   ),
 });
 export type HistoryView = z.infer<typeof HistoryView>;
+
+export const SharedInput = z.object({ shared: z.boolean() });
+export const ShareView = z.object({ share: z.string().nullable() });
+export type ShareView = z.infer<typeof ShareView>;
+/** All that a friend's browser gets. Each file goes by its place in the list, not by its real ID. */
+export const SharedView = z.object({
+  objectiveId: z.string(),
+  title: z.string(),
+  kind: Kind,
+  step: TrackStep.nullable(),
+  monday: z.iso.date(),
+  sunday: z.iso.date(),
+  proofs: z.array(ProofView),
+});
+export type SharedView = z.infer<typeof SharedView>;
 
 export const RoadmapStepView = z.object({
   objective: ObjectiveView,
@@ -213,6 +232,7 @@ export const ErrorCode = z.enum([
   "archive_unreadable",
   "breaks_menu_rules",
   "changed_elsewhere",
+  "completion_unknown",
   "entry_too_long",
   "file_empty",
   "file_name_invalid",
@@ -230,6 +250,7 @@ export const ErrorCode = z.enum([
   "not_found",
   "not_on_menu",
   "note_too_long",
+  "nothing_to_share",
   "objective_done",
   "objective_unavailable",
   "objective_unknown",

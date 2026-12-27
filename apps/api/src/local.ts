@@ -4,6 +4,7 @@ import { seedRoadmap } from "@one-thing/adapters";
 import { Hono } from "hono";
 import { createApi, type ApiDependencies, type Picker } from "./app.ts";
 import { onlyOwner } from "./owner.ts";
+import { createShares } from "./share.ts";
 
 const webFolder = `${import.meta.dirname}/../../web/dist`;
 const localNames = new Set(["localhost", "127.0.0.1"]);
@@ -21,6 +22,7 @@ export async function createLocalApp(deps: ApiDependencies, picker: Picker | nul
   });
   app.route("/api", createApi(deps, () => Promise.resolve(onlyOwner), picker));
   app.use(serveStatic({ root: webFolder }));
+  app.route("/share", createShares(deps));
   app.get("*", serveStatic({ root: webFolder, path: "index.html" }));
   return app;
 }

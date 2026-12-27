@@ -1,8 +1,9 @@
-import type { OwnerId } from "./ids.ts";
+import type { CompletionId, OwnerId, ShareId } from "./ids.ts";
 import type { Milestone, Objective } from "./objective.ts";
 import type { FileProof } from "./proof.ts";
+import type { Share } from "./share.ts";
 import type { Spinner } from "./spinners.ts";
-import type { Track } from "./track.ts";
+import type { Track, TrackStep } from "./track.ts";
 import type { Completion, Week } from "./week.ts";
 
 export interface Clock {
@@ -37,6 +38,8 @@ export type Records = Roadmap & {
   readonly uploads: readonly FileProof[];
   /** Only the ones that have been spun or edited. */
   readonly spinners: readonly Spinner[];
+  /** The completions that friends can open by link. */
+  readonly shares: readonly Share[];
 };
 
 /** Records to add or replace. A completion can only be added, and takes its files out of the uploads. */
@@ -50,7 +53,13 @@ export type Changes = {
   readonly completion?: Completion;
   readonly upload?: FileProof;
   readonly spinners?: readonly Spinner[];
+  readonly share?: Share;
+  /** Stops sharing this completion. */
+  readonly unshared?: CompletionId;
 };
+
+/** What a link leads to. The step is the one its objective is of a track, if any. */
+export type SharedCompletion = { readonly completion: Completion; readonly step: TrackStep | null };
 
 /** Stores everything except proof files. It holds no rules: the use cases decide what to save. */
 export interface Repository {
@@ -59,4 +68,6 @@ export interface Repository {
   addRoadmap(owner: OwnerId, roadmap: Roadmap): Promise<boolean>;
   /** Saves all the changes together, or none of them if anything changed since `version` was read. */
   save(owner: OwnerId, version: number, changes: Changes): Promise<"saved" | "changed_elsewhere">;
+  /** Finds the one completion a link leads to, whoever owns it. Reads nothing else, because anyone can ask. */
+  readShared(id: ShareId): Promise<SharedCompletion | null>;
 }

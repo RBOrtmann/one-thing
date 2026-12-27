@@ -112,6 +112,8 @@ export function errorText(error: ErrorCode | "unreachable"): string {
       return "That swap would leave the menu without something it needs. Pick another.";
     case "changed_elsewhere":
       return "Something changed in another window. Reload the page and try again.";
+    case "completion_unknown":
+      return "That one isn't in the history any more. Reload the page.";
     case "entry_too_long":
       return "One of the lines is over 80 characters. Shorten it.";
     case "file_empty":
@@ -138,6 +140,8 @@ export function errorText(error: ErrorCode | "unreachable"): string {
       return "Paste the full link, starting with https:// or http://.";
     case "note_too_long":
       return "Keep the note to 5,000 characters or fewer.";
+    case "nothing_to_share":
+      return "Only sounds, pictures and links can be shared, and this has none.";
     case "needed_for_menus":
       return "Every week needs something to offer, so keep at least three Ableton objectives for any week, one of them 20 minutes or less. Add another first.";
     case "objective_done":

@@ -33,6 +33,7 @@ function makeOld(path: string): void {
     'compare-distributors', 'create-distributor-account', 'save-covers', 'pick-colors', 'text-logo', 'texture-photos',
     'make-profile-images', 'shortlist-designers'`;
   db.exec(`
+    DROP TABLE shares;
     DROP TABLE tracks;
     DROP TABLE spinners;
     ALTER TABLE objectives DROP COLUMN track_id;

@@ -1,9 +1,11 @@
-import type { CompletionId, FileRef, ObjectiveId, TrackId } from "@one-thing/domain";
-import { CompletionIdText, FileRefText, ObjectiveIdText, TrackIdText } from "./parsing.ts";
+import type { CompletionId, FileRef, ObjectiveId, ShareId, TrackId } from "@one-thing/domain";
+import { CompletionIdText, FileRefText, ObjectiveIdText, ShareIdText, TrackIdText } from "./parsing.ts";
 
 export const randomIds = {
   completion: (): CompletionId => CompletionIdText.parse(crypto.randomUUID()),
   track: (): TrackId => TrackIdText.parse(crypto.randomUUID()),
   objective: (): ObjectiveId => ObjectiveIdText.parse(crypto.randomUUID()),
+  /** Whoever knows it can open the link, so it has to be impossible to guess. This has 122 random bits. */
+  share: (): ShareId => ShareIdText.parse(crypto.randomUUID()),
   file: (): FileRef => FileRefText.parse(crypto.randomUUID()),
 };

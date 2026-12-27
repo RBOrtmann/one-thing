@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { unstable_readConfig } from "wrangler";
 import { FakeAccess } from "../../../packages/adapters/test/fake-access.ts";
 import { FakeDropbox } from "../../../packages/adapters/test/fake-dropbox.ts";
-import { ErrorView, FileView, HistoryView, ThisWeekView } from "../src/contract.ts";
+import { ErrorView, FileView, HistoryView, SharedView, ShareView, ThisWeekView } from "../src/contract.ts";
 
 // What `wrangler deploy` would send, in Cloudflare's own local runtime, with its D1. Dropbox and Cloudflare's sign-in are stand-ins.
 const root = join(import.meta.dirname, "../../..");
@@ -78,7 +78,9 @@ function start(token: string | null, settings: Record<string, string> = {}) {
     const db = await runtime.getD1Database("DB");
     return (await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf%' ESCAPE '\\'").all()).results;
   };
-  return { request, tables };
+  /** Someone without any sign-in. */
+  const friend = (path: string, headers: Record<string, string> = {}) => runtime.dispatchFetch(`https://one-thing.example${path}`, { headers });
+  return { request, friend, tables };
 }
 
 test("plays the whole way through: the week, an upload to Dropbox, a win, and seeking in the history", async () => {
@@ -145,6 +147,49 @@ test.each<[string, () => Promise<string | null>]>([
   }
   expect(dropbox.calls).toHaveLength(calls);
   expect(await tables()).toEqual([]);
+}, 30_000);
+
+test("a link opens one achievement without a sign-in, and nothing else", async () => {
+  const { request, friend } = start(await access.token());
+  await request("/api/this-week");
+  const uploaded = await request("/api/uploads?name=Loop.mp3", {
+    method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: "ID3 0123456789",
+  });
+  const { file } = FileView.parse(await uploaded.json());
+  const json = { "Content-Type": "application/json" };
+  await request("/api/completions", {
+    method: "POST", headers: json, body: JSON.stringify({ objectiveId: "new-idea", note: "", proofs: [{ type: "upload", file, waveform: null }] }),
+  });
+  const completion = HistoryView.parse(await (await request("/api/history")).json()).weeks[0]?.completions[0]?.id ?? "";
+  const setShared = async (shared: boolean) =>
+    ShareView.parse(await (await request(`/api/completions/${completion}/shared`, { method: "PUT", headers: json, body: JSON.stringify({ shared }) })).json()).share;
+  const link = `/share/${await setShared(true) ?? ""}`;
+
+  const page = await friend(link, { "Sec-Fetch-Mode": "navigate" });
+  expect([page.status, await page.text()]).toEqual([200, expect.stringContaining('property="og:title" content="Start a new 8-bar idea"')]);
+  expect(SharedView.parse(await (await friend(`${link}/about`)).json()).proofs).toHaveLength(1);
+  const part = await friend(`${link}/files/0`, { Range: "bytes=4-6" });
+  expect([part.status, part.headers.get("Content-Range"), await part.text()]).toEqual([206, "bytes 4-6/14", "012"]);
+  // What the page and its preview are made of is public too.
+  for (const [path, type] of [["app/share.js", "javascript"], ["app/share.css", "css"], ["art/metronome.png", "image/png"], ["art/icon.png", "image/png"]] as const) {
+    const asset = await friend(`/share/${path}`);
+    expect([path, asset.status, asset.headers.get("Content-Type")]).toEqual([path, 200, expect.stringContaining(type)]);
+    await asset.arrayBuffer();
+  }
+
+  const elsewhere = [
+    "/api/this-week", "/api/history", `/api/files/${file}`, `/api/completions/${completion}/shared`, "/share/../api/history", "/share/%2e%2e/api/history",
+    "/api/share/x", "//share/../api/history", "/sharex", "/share/..%2fapi/history", "/share//api/history", "/share/api/history", "/share/mcp",
+  ];
+  for (const path of elsewhere) {
+    const response = await friend(path);
+    const text = await response.text();
+    expect(text, path).not.toMatch(/new-idea|8-bar|Loop\.mp3/);
+    if (path.startsWith("/api")) expect([path, response.status]).toEqual([path, 401]);
+  }
+
+  await setShared(false);
+  for (const path of [link, `${link}/about`, `${link}/files/0`]) expect((await friend(path)).status).toBe(404);
 }, 30_000);
 
 describe("the Claude connector", () => {

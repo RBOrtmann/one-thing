@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api } from "../api.ts";
 
 export type Track = { readonly file: string; readonly name: string; readonly week: string };
 
@@ -20,8 +19,11 @@ export type Player = {
   readonly playAll: (tracks: readonly Track[]) => void;
 };
 
+/** Where a page gets its files, and what else to do when one can't be played. Neither may change while the page is open. */
+export type SoundSource = { readonly addressOf: (file: string) => string; readonly onFailure: () => void };
+
 /** One audio element for the whole page, so only one sound plays at a time. */
-export function usePlayer(): Player {
+export function usePlayer({ addressOf, onFailure }: SoundSource): Player {
   const [current, setCurrent] = useState<Playing | null>(null);
   const element = useRef<HTMLAudioElement | null>(null);
   const upNext = useRef<readonly Track[]>([]);
@@ -46,8 +48,7 @@ export function usePlayer(): Player {
       },
       error: () => {
         change({ status: "failed" });
-        // A player doesn't say why it failed. If the sign-in expired, any request finds out, and the page says so.
-        void api.roadmap();
+        onFailure();
       },
       loadedmetadata: () => {
         if (startAt.current !== null && Number.isFinite(audio.duration)) audio.currentTime = startAt.current * audio.duration;
@@ -65,7 +66,7 @@ export function usePlayer(): Player {
       audio.removeAttribute("src");
       element.current = null;
     };
-  }, []);
+  }, [onFailure]);
 
   const start = useCallback((track: Track, share: number | null) => {
     const audio = element.current;
@@ -73,9 +74,9 @@ export function usePlayer(): Player {
     startAt.current = share;
     upNext.current = [];
     setCurrent({ track, status: "paused", position: 0, length: null });
-    audio.src = `/api/files/${encodeURIComponent(track.file)}`;
+    audio.src = addressOf(track.file);
     play(audio);
-  }, []);
+  }, [addressOf]);
 
   const playAll = useCallback((tracks: readonly Track[]) => {
     const [first, ...others] = tracks;

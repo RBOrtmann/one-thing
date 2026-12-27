@@ -2,7 +2,7 @@ import type { SpinnersView, SpinnerType, SpinnerView } from "@one-thing/api/cont
 import { useEffect, useRef, useState } from "react";
 import { api, type Answer } from "../api.ts";
 import { ended, prefersStill } from "../motion.ts";
-import type { Ground } from "../prints.ts";
+import type { Ground } from "@one-thing/api/prints";
 import { errorText, fullDayName } from "../words.ts";
 import { Button } from "./button.tsx";
 import { Drawing, groundLook } from "./drawing.tsx";

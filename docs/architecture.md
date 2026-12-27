@@ -9,6 +9,8 @@ The app uses ports and adapters. The domain holds the rules and knows nothing ab
 ```mermaid
 flowchart LR
     UI[React app] --> API[API on Workers]
+    FRIEND[A friend's browser] --> SHARE[Shared links on Workers]
+    SHARE --> UC
     API --> ID([Identity]) --> ACC[Cloudflare Access]
     API --> UC[Use cases]
     CL[Claude] --> MCP[MCP server on Workers]
@@ -30,7 +32,7 @@ flowchart LR
     RANDOM --> NUM[System random numbers]
 ```
 
-Rounded shapes are ports. The API, the MCP server and Cron Triggers are entry points, and none of them contains rules. The [Claude connector](claude-connector.md) page describes the MCP server. `ProofPicker` has two halves: Dropbox's file picker runs [in the browser](../apps/web/src/dropbox-picker.ts), and the server opens the link it gives through the `PickedFiles` port.
+Rounded shapes are ports. The API, the shared links, the MCP server and Cron Triggers are entry points, and none of them contains rules. The [Claude connector](claude-connector.md) page describes the MCP server. `ProofPicker` has two halves: Dropbox's file picker runs [in the browser](../apps/web/src/dropbox-picker.ts), and the server opens the link it gives through the `PickedFiles` port.
 
 ## Ports and adapters
 
@@ -60,6 +62,7 @@ erDiagram
     WEEK ||--o{ COMPLETION : records
     OBJECTIVE ||--o{ COMPLETION : "is completed by"
     COMPLETION ||--|{ PROOF : "is backed by"
+    COMPLETION ||--o| SHARE : "can be opened by"
     UPLOAD |o--o| PROOF : "can become"
 
     OBJECTIVE }o--o{ OBJECTIVE : "waits for"
@@ -108,6 +111,9 @@ erDiagram
         string entries "ZIP only"
         string waveform "audio only"
     }
+    SHARE {
+        string id "random, and the end of the link"
+    }
     SPINNER {
         string type "loop, sound"
         string lists "mine, or empty for the app's own"
@@ -120,6 +126,8 @@ erDiagram
 ```
 
 A spinner stands on its own: nothing else refers to it. It has a record only once I spin it or edit its lists. A spin is a copy of what came up, so editing the lists doesn't change it.
+
+A share lets whoever knows its ID see one completion. Turning a link off removes the record, so the ID leads nowhere from then on. A friend's request reads only the completion behind the link, not all the records.
 
 An upload is a file that has been stored and checked, and is waiting to be used. Completing an objective with it turns it into proof. The server remembers what it found, so the browser only sends back the file's ID. Uploads that are never used stay on disk for now.
 
@@ -199,6 +207,30 @@ Partial requests make seeking work. This path was the riskiest part of the desig
 
 A file is passed on to Dropbox as it arrives, without the app looking at it on the way. A large one never has to fit in memory, and its size adds little processor time. The first real copy, of 17 MB, used 11 milliseconds for the whole request. The free plan allows [10 milliseconds, with some room for going over now and then](https://developers.cloudflare.com/workers/platform/limits/#cpu-time). Dropbox shows the file only after a last request that gives its size, so an upload that breaks off leaves nothing behind.
 
+## Opening a shared link
+
+```mermaid
+sequenceDiagram
+    actor Friend
+    participant Messages
+    participant Share as /share on Workers
+    participant DB as D1
+    participant DBX as Dropbox
+    Messages->>Share: Get the page
+    Share->>DB: Find the completion behind this ID
+    Share-->>Messages: Title and picture for the preview
+    Friend->>Share: Open the page, then its content
+    Share-->>Friend: Objective, week, and a list of sounds, pictures and links
+    Friend->>Share: File 0 of this link
+    Share->>DB: Find it again, so a link that was turned off stops at once
+    Share->>DBX: Fetch it
+    Share-->>Friend: The sound, or the photo without its details
+```
+
+- Messages doesn't run scripts, so the server writes the title and picture into the page. [Apple's guide](https://developer.apple.com/documentation/technotes/tn3156-create-rich-previews-for-messages) says what it looks for.
+- [`share.ts`](../apps/api/src/share.ts) answers these requests. It is never told who the owner is, so it can reach only what a link leads to. A file goes by its place in the list, not by its real ID.
+- The page is a second, small build of the web app, with its own [Vite settings](../apps/web/vite.share.config.ts). Everything it loads is under `/share`.
+
 ## Downloading everything
 
 The API packs [the export](features.md#keeping-a-copy) while it is being downloaded: first the records as JSON, then one proof file after another, straight from Dropbox. Nothing is stored on the way, and no file has to fit in memory. It is a TAR instead of a ZIP, [to save processor time](decisions/README.md#21-export-as-a-tar-made-while-it-downloads). Cloudflare's free plan allows 50 requests to other services for each download, so one holds at most 40 files. The browser isn't told the size ahead of time. If Dropbox fails partway, the download fails too, instead of ending early as if it were complete.
@@ -207,8 +239,8 @@ The API packs [the export](features.md#keeping-a-copy) while it is being downloa
 
 [`worker.ts`](../apps/api/src/worker.ts) is the entry point, [`wrangler.jsonc`](../wrangler.jsonc) says how Cloudflare runs it, and [Going online](going-online.md) lists the steps.
 
-- Cloudflare serves the web app's files itself, and sends only `/api` and `/mcp` to the Worker. The files are the same for everyone and hold no personal data.
-- The Worker refuses everyone but me, brings the D1 database up to date, loads the starter roadmap into an empty one, then answers with the same API as on one computer.
+- Cloudflare serves the web app's files itself, and sends only `/api`, `/mcp` and `/share` to the Worker, apart from the shared page's own files in `/share/app` and `/share/art`. The files are the same for everyone and hold no personal data.
+- Outside `/share`, the Worker refuses everyone but me. It brings the D1 database up to date, loads the starter roadmap into an empty one, then answers with the same API as on one computer.
 - Wrangler bundles it into one file. Code that needs Node, for SQLite and local files, has its own entry, `@one-thing/adapters/local`, so it can't end up in the bundle.
 - A Worker has 128 MB of memory. A ZIP can be 150 MB, so the app reads only the list of files at its end.
 - Once a sign-in expires, Cloudflare answers the web app's requests itself. The web app marks them with `X-Requested-With`, so the answer is a plain refusal instead of a redirect it can't follow, and then it offers to sign in again.
@@ -231,14 +263,14 @@ This describes the online version.
 - Cloudflare Access allows only my email address. The Worker checks the Access token itself on every request, before it touches any data: [Cloudflare must have signed it](decisions/README.md#15-check-cloudflares-signature-in-the-app), for this app and for my address. My address is a setting, not part of the code.
 - The Claude connector at `/mcp` has [a sign-in of its own](decisions/README.md#22-a-sign-in-of-its-own-for-the-connector), checked the same way. Neither sign-in opens the other's part.
 - The Dropbox app has access to its own folder only. Its refresh token is a server secret.
-- Proof files have no public links.
+- Links I share are [the one part that works without a sign-in](decisions/README.md#24-shared-links-under-one-public-path). They open only what I shared, and proof files have no public Dropbox links. The page allows scripts only from the app itself, sends no address to the websites it links to, and asks search engines to stay away.
 - Secrets never enter the repository.
 
 ## Layout
 
 ```text
 apps/web/          React app
-apps/api/          Worker: API routes, the MCP server, and later scheduled jobs
+apps/api/          Worker: API routes, the MCP server, shared links, and later scheduled jobs
 packages/domain/   Rules, use cases and ports
 packages/adapters/ Implementations of the ports
 docs/              Documentation

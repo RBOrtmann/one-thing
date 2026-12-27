@@ -60,6 +60,7 @@ const interrupt = (times: number) => {
     ...deps,
     repository: {
       read: (who) => repository.read(who),
+      readShared: (share) => repository.readShared(share),
       addRoadmap: (who, roadmap) => repository.addRoadmap(who, roadmap),
       save: async (who, version, changes) => {
         if (left > 0) {

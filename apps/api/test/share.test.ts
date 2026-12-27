@@ -62,6 +62,12 @@ test("a friend sees the achievement and plays it, and learns nothing else", asyn
 
   const part = await friend.request(`/${id}/files/0`, { headers: { Range: "bytes=4-6" } });
   expect([part.status, part.headers.get("Content-Range"), await part.text()]).toEqual([206, "bytes 4-6/14", "012"]);
+  const missing = await friend.request(`/${id}/files/9`);
+  for (const { headers } of [part, missing, await friend.request(`/${id}/about`)]) {
+    expect(headers.get("Content-Security-Policy")).toContain("default-src 'self'");
+    expect([headers.get("Referrer-Policy"), headers.get("X-Robots-Tag"), headers.get("X-Content-Type-Options")]).toEqual(["no-referrer", "noindex, nofollow", "nosniff"]);
+  }
+  expect([part.headers.get("Cache-Control"), missing.headers.get("Cache-Control")]).toEqual(["private, no-cache", "no-store"]);
   for (const place of ["1", "-1", "00000", "x", sound.file]) expect((await friend.request(`/${id}/files/${place}`)).status).toBe(404);
 });
 

@@ -44,6 +44,18 @@ test.each([1, 7, 10_000])("blanks where a photo was taken, and keeps its length 
   for (const kept of ["JFIF", "ICC_PROFILE\0colors", "Adobe"]) expect(start).toContain(kept);
 });
 
+test.each([1, 7, 10_000])("blanks a second picture after the first, and details between scans, in pieces of %i", async (size) => {
+  // The table holds what would end the picture anywhere else, and the data has escaped and restart bytes.
+  const table = part(0xc4, Buffer.from([1, 0xff, 0xd9, 2]));
+  const scan = Buffer.concat([part(0xda, Buffer.from([1, 2, 3])), Buffer.from([7, 0xff, 0, 8, 0xff, 0xd3, 9])]);
+  const first = Buffer.concat([Buffer.from([0xff, 0xd8]), scan, table, scan]);
+  const second = Buffer.concat([photo(part(0xe1, details(6, false))), text("trailing GPS")]);
+  const between = part(0xe1, text("GPS"));
+  const end = Buffer.from([0xff, 0xd9]);
+  const cleaned = await clean(Buffer.concat([first, between, scan, end, second]), size);
+  expect(cleaned).toEqual(Buffer.concat([first, part(0xe1, Buffer.alloc(3)), scan, end, Buffer.alloc(second.length)]));
+});
+
 test.each([[6, true], [8, false], [3, true]])("keeps which way is up (%i)", async (turn, isLittle) => {
   const cleaned = await clean(photo(part(0xe1, details(turn, isLittle))));
   // After the start of the file and of this part: "Exif", the byte order, and one entry.

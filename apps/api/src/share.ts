@@ -15,13 +15,14 @@ export function createShares(deps: Dependencies): Hono {
   const shares = new Hono();
 
   shares.use(async (context, next) => {
-    // Never kept, so a link that is turned off stops working at once.
-    context.header("Cache-Control", "no-store");
+    await next();
+    // After the answer is made, because a file comes as a finished one. It says itself that a browser has to ask again
+    // each time. Nothing else is kept at all, so a link that is turned off stops working at once.
+    if (!context.res.headers.has("Cache-Control")) context.header("Cache-Control", "no-store");
     context.header("Content-Security-Policy", "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
     context.header("Referrer-Policy", "no-referrer");
     context.header("X-Content-Type-Options", "nosniff");
     context.header("X-Robots-Tag", "noindex, nofollow");
-    return next();
   });
 
   const find = async (context: Context): Promise<SharedAchievement | null> => {

@@ -4,35 +4,99 @@ import type { Bytes } from "@one-thing/domain";
 const searchLimit = 4_000_000;
 
 /**
- * Blanks what a camera writes into a JPEG, such as where it was taken, and keeps which way is up. The length stays the
+ * Blanks what a camera writes into a JPEG, such as where it was taken, and keeps which way is up. Whatever follows the
+ * picture is blanked too, because some cameras add a second one there, with details of its own. The length stays the
  * same. If the start of the photo can't be understood, it fails instead of sending details along.
  */
 export async function* withoutPhotoDetails(photo: Bytes): AsyncGenerator<Uint8Array> {
   let start: Uint8Array = new Uint8Array();
-  let isClean = false;
+  let blankRest: ((bytes: Uint8Array) => void) | null = null;
   for await (const chunk of photo) {
-    if (isClean) {
-      yield chunk;
+    if (blankRest !== null) {
+      const copy = Uint8Array.from(chunk);
+      blankRest(copy);
+      yield copy;
       continue;
     }
     const longer = new Uint8Array(start.length + chunk.length);
     longer.set(start);
     longer.set(chunk, start.length);
     start = longer;
-    isClean = blankDetails(start);
-    if (isClean) yield start;
-    else if (start.length > searchLimit) break;
+    const picture = blankDetails(start);
+    if (picture !== null) {
+      blankRest = pictureCleaner();
+      blankRest(start.subarray(picture));
+      yield start;
+    } else if (start.length > searchLimit) break;
   }
-  if (!isClean) throw new Error("This JPEG's details can't be found, so it isn't sent");
+  if (blankRest === null) throw new Error("This JPEG's details can't be found, so it isn't sent");
 }
 
-/** Changes the bytes in place once every part before the picture itself has arrived. Returns false until then. */
-function blankDetails(bytes: Uint8Array): boolean {
+/** Everything an app or camera may add, and comments. */
+const isAdded = (marker: number): boolean => (marker >= 0xe0 && marker <= 0xef) || marker === 0xfe;
+
+/**
+ * Takes the picture itself piece by piece, in order, and changes it in place. Its data may come in several scans with
+ * other parts between them. Inside the data, 0xff is always followed by something that isn't the start of a part.
+ */
+function pictureCleaner(): (bytes: Uint8Array) => void {
+  type State =
+    | { readonly type: "data" | "marker" | "ended" }
+    | { readonly type: "length"; readonly marker: number; readonly high: number | null }
+    | { readonly type: "part"; readonly marker: number; readonly left: number };
+  let state: State = { type: "data" };
+  return (bytes) => {
+    let at = 0;
+    while (at < bytes.length) {
+      switch (state.type) {
+        case "data": {
+          const next = bytes.indexOf(0xff, at);
+          if (next === -1) return;
+          at = next + 1;
+          state = { type: "marker" };
+          break;
+        }
+        case "marker": {
+          const marker = bytes[at] ?? 0;
+          at += 1;
+          if (marker === 0xff) break;
+          if (marker === 0xd9) state = { type: "ended" };
+          else if (marker <= 0x01 || (marker >= 0xd0 && marker <= 0xd8)) state = { type: "data" };
+          else state = { type: "length", marker, high: null };
+          break;
+        }
+        case "length": {
+          const value = bytes[at] ?? 0;
+          at += 1;
+          state = state.high === null
+            ? { ...state, high: value }
+            // The length counts its own two bytes.
+            : { type: "part", marker: state.marker, left: Math.max(0, state.high * 256 + value - 2) };
+          break;
+        }
+        case "part": {
+          const end = Math.min(bytes.length, at + state.left);
+          if (isAdded(state.marker)) bytes.fill(0, at, end);
+          const left: number = state.left - (end - at);
+          at = end;
+          state = left === 0 ? { type: "data" } : { ...state, left };
+          break;
+        }
+        case "ended":
+          bytes.fill(0, at);
+          return;
+      }
+    }
+  };
+}
+
+/** Changes the bytes in place once every part before the picture itself has arrived. Returns where the picture starts, or null until then. */
+function blankDetails(bytes: Uint8Array): number | null {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
   const parts: { readonly marker: number; readonly from: number; readonly to: number }[] = [];
   let at = 2;
   for (;;) {
-    if (at + 4 > bytes.length) return false;
+    if (at + 4 > bytes.length) return null;
     if (view.getUint8(at) !== 0xff) throw new Error("This isn't a JPEG the app understands");
     const marker = view.getUint8(at + 1);
     // Any number of these may stand before a marker.
@@ -43,16 +107,14 @@ function blankDetails(bytes: Uint8Array): boolean {
     // The picture itself starts here.
     if (marker === 0xda) break;
     const to = at + 2 + view.getUint16(at + 2);
-    if (to > bytes.length) return false;
+    if (to > bytes.length) return null;
     parts.push({ marker, from: at + 4, to });
     at = to;
   }
   for (const { marker, from, to } of parts) {
-    // Everything an app or camera may add, and comments. The picture needs three of them: 0 is the header, 2 holds
-    // the colors, and 14 says how they are stored.
-    const isDetail = (marker >= 0xe1 && marker <= 0xef && marker !== 0xe2 && marker !== 0xee) || marker === 0xfe;
-    const isColors = marker === 0xe2 && startsWith(bytes, from, "ICC_PROFILE");
-    if (!isDetail && (marker !== 0xe2 || isColors)) continue;
+    // The picture needs three of them: 0 is the header, 2 can hold the colors, and 14 says how they are stored.
+    const isNeeded = marker === 0xe0 || marker === 0xee || (marker === 0xe2 && startsWith(bytes, from, "ICC_PROFILE"));
+    if (!isAdded(marker) || isNeeded) continue;
     const turn = marker === 0xe1 ? orientation(view, from, to) : null;
     bytes.fill(0, from, to);
     if (turn !== null && to - from >= turnOnly.length) {
@@ -60,7 +122,7 @@ function blankDetails(bytes: Uint8Array): boolean {
       view.setUint16(from + turnAt, turn);
     }
   }
-  return true;
+  return at;
 }
 
 const startsWith = (bytes: Uint8Array, at: number, text: string): boolean =>

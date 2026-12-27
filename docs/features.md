@@ -193,7 +193,7 @@ Tests: [history and playback](../tests/e2e/history.spec.ts), including a sound u
 - Messages shows a preview: the drawing of the objective, with its title under it.
 - A friend opens the link without signing in. They see the objective, its week, and its pictures and links, and can play its sounds, under their file names.
 - Notes, PDFs and ZIPs are never shown, and the page doesn't mention them. An objective with nothing else has no Share button.
-- Photos are sent without their details, such as where they were taken. That covers JPGs, which is what an iPhone's photos arrive as. A PNG is sent as it is.
+- Photos are sent without their details, such as where they were taken. Anything a camera adds after the picture is blanked too. That covers JPGs, which is what an iPhone's photos arrive as. A PNG is sent as it is.
 - The link is long and random, so it can't be guessed. Whoever has it can open it, pass it on, and save what it plays. Search engines are asked to leave it out.
 - **Shared** opens the link again, to send, copy or turn off. A link that is turned off never works again, and sharing the same objective later makes a new one. A preview that was already sent stays in the conversation, because Messages keeps its own copy.
 - **Send** opens the iPhone's or Mac's own share sheet, in browsers that have one.

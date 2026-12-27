@@ -17,6 +17,8 @@ export type Player = {
   readonly seek: (track: Track, share: number) => void;
   /** Plays several, one after another. Starting any other sound ends it. */
   readonly playAll: (tracks: readonly Track[]) => void;
+  /** Ends the sound and takes the player away. */
+  readonly stop: () => void;
 };
 
 /** Where a page gets its files, and what else to do when one can't be played. Neither may change while the page is open. */
@@ -96,6 +98,12 @@ export function usePlayer({ addressOf, onFailure }: SoundSource): Player {
     };
   }, [playAll]);
 
+  const stop = useCallback(() => {
+    element.current?.pause();
+    upNext.current = [];
+    setCurrent(null);
+  }, []);
+
   const toggle = (track: Track) => {
     const audio = element.current;
     if (audio === null) return;
@@ -112,7 +120,7 @@ export function usePlayer({ addressOf, onFailure }: SoundSource): Player {
     else audio.currentTime = share * current.length;
   };
 
-  return { current, toggle, seek, playAll };
+  return { current, toggle, seek, playAll, stop };
 }
 
 /** Browsers reject this when a sound is stopped before it starts, or can't be played. The events above cover both. */

@@ -135,7 +135,7 @@ export function ThisWeek({ week, reload }: Props) {
         className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none"
       >
         {week.menu.map((item, index) => (
-          <MenuItem key={item.id} isCompleted={item.completed} alsoFinishes={item.alsoFinishes} isOnMenu {...itemProps(item, index)} />
+          <MenuItem key={item.id} isCompleted={item.completed} completion={item.completion} alsoFinishes={item.alsoFinishes} isOnMenu {...itemProps(item, index)} />
         ))}
       </ul>
       {week.onTheSide.length > 0 && (
@@ -145,7 +145,7 @@ export function ThisWeek({ week, reload }: Props) {
           </h2>
           <ul aria-labelledby="side" className="grid gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-5">
             {week.onTheSide.map((item, index) => (
-              <MenuItem key={item.id} isCompleted={false} alsoFinishes={[]} isOnMenu={false} {...itemProps(item, week.menu.length + index)} />
+              <MenuItem key={item.id} isCompleted={false} completion={null} alsoFinishes={[]} isOnMenu={false} {...itemProps(item, week.menu.length + index)} />
             ))}
           </ul>
         </section>

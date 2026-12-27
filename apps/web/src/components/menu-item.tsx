@@ -1,11 +1,12 @@
-import type { CompletedView, ObjectiveView, ThisWeekView } from "@one-thing/api/contract";
+import type { CompletedView, MenuItemView, ObjectiveView, ThisWeekView } from "@one-thing/api/contract";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
 import { isReadOnly } from "../device.ts";
 import { pointOf, type Point } from "../motion.ts";
 import type { Print } from "@one-thing/api/prints";
-import { kindName, weekNumber } from "../words.ts";
+import { kindName, weekNumber, weekRange } from "../words.ts";
 import { Button } from "./button.tsx";
+import { CompletedProof } from "./completed-proof.tsx";
 import { Drawing, groundLook } from "./drawing.tsx";
 import { Facts } from "./facts.tsx";
 import { ObjectivePage } from "./objective-page.tsx";
@@ -22,6 +23,8 @@ type Props = {
   /** Its place in the row, from 0. */
   readonly place: number;
   readonly isCompleted: boolean;
+  /** What was added when it was completed. */
+  readonly completion: MenuItemView["completion"];
   /** Titles of the roadmap steps it finishes too. */
   readonly alsoFinishes: readonly string[];
   /** Only an item on the menu can be swapped. */
@@ -40,7 +43,7 @@ const turns = ["-3.5deg", "-1.2deg", "1.5deg", "3.5deg"];
 const drops = ["12px", "0px", "2px", "14px"];
 
 export function MenuItem(props: Props) {
-  const { item, week, print, place, isCompleted, alsoFinishes, isOnMenu, isOpen, origin, onOpen, onClose, onSwapped, onCompleted, reload } = props;
+  const { item, week, print, place, isCompleted, completion, alsoFinishes, isOnMenu, isOpen, origin, onOpen, onClose, onSwapped, onCompleted, reload } = props;
   const card = useRef<HTMLButtonElement>(null);
   const { print: hanging, ...tilt } = useTilt();
   const wasOpen = useRef(isOpen);
@@ -98,7 +101,12 @@ export function MenuItem(props: Props) {
         onClose={onClose}
       >
         {isCompleted ? (
-          <p className="mt-6 text-[19px] font-extrabold">Completed this week.</p>
+          <>
+            <p className="mt-6 text-[19px] font-extrabold">Completed this week.</p>
+            {completion !== null && (
+              <CompletedProof completion={completion} week={weekRange(week.monday, week.sunday)} isOpen={isOpen} />
+            )}
+          </>
         ) : (
           <>
             <Facts objective={item} ableton={week.ableton} />

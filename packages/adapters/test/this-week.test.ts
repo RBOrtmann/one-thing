@@ -96,6 +96,11 @@ describe("this week", () => {
     expect((await look()).menu.map((each) => each.completed)).toEqual([false, false, false, true]);
   });
 
+  test("a completed objective comes with what was added to it, and an open one with nothing", async () => {
+    await finish("check-spotify-names", page);
+    expect((await look()).menu.map((each) => each.completion?.proofs ?? null)).toEqual([null, null, null, [page]]);
+  });
+
   test("a completed objective keeps its wording on this week's menu when it is renamed", async () => {
     await finish("new-idea", sound);
     must(await renameObjective(deps, owner, id("new-idea"), "Start a 16-bar idea"));
@@ -108,7 +113,7 @@ describe("this week", () => {
     const [replaced] = await menuIds();
     if (replaced === undefined) throw new Error("expected a menu");
     must(await swapObjective(deps, owner, { replaced: id(replaced), replacement: id("new-idea") }));
-    expect((await look()).menu[0]).toMatchObject({ objective: { id: "new-idea" }, completed: false });
+    expect((await look()).menu[0]).toMatchObject({ objective: { id: "new-idea" }, completed: false, completion: null });
   });
 });
 

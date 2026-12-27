@@ -2,29 +2,23 @@ import { trackSteps, type CompletionView, type HistoryView } from "@one-thing/ap
 import { useCallback, useEffect, useState } from "react";
 import { api, fileAddress, type Answer } from "../api.ts";
 import { isReadOnly } from "../device.ts";
+import { ownSounds } from "../own-sounds.ts";
 import { printFor } from "@one-thing/api/prints";
 import { kindName, weekRange } from "../words.ts";
 import { Button } from "./button.tsx";
 import { ExportSection } from "./export-section.tsx";
 import { LoadFailed } from "./load-failed.tsx";
+import { Note } from "./note.tsx";
 import { PlayerBar } from "./player-bar.tsx";
 import { ProofList } from "./proof.tsx";
 import { ShareButton } from "./share-button.tsx";
 import { Sleeve } from "./sleeve.tsx";
-import { usePlayer, type Player, type SoundSource, type Track } from "./use-player.ts";
-
-const source: SoundSource = {
-  addressOf: fileAddress,
-  onFailure: () => {
-    // A player doesn't say why it failed. If the sign-in expired, any request finds out, and the page says so.
-    void api.roadmap();
-  },
-};
+import { usePlayer, type Player, type Track } from "./use-player.ts";
 
 export function HistoryPage() {
   const [answer, setAnswer] = useState<Answer<HistoryView> | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
-  const player = usePlayer(source);
+  const player = usePlayer(ownSounds);
   const load = useCallback(async () => {
     setAnswer(await api.history());
   }, []);
@@ -191,7 +185,7 @@ function Completion({ completion, week, player, reload }: CompletionProps) {
           {completion.title}
         </h3>
         <p className="mt-1.5 text-muted">{kindName(completion.kind)}</p>
-        {completion.note !== null && <p className="mt-1 whitespace-pre-line">{completion.note}</p>}
+        {completion.note !== null && <Note text={completion.note} />}
         <ProofList proofs={completion.proofs} week={week} player={player} addressOf={fileAddress} />
         {completion.canShare && <ShareButton completion={completion} reload={reload} />}
       </div>

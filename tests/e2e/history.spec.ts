@@ -163,8 +163,8 @@ test("shows ZIP contents, images, links and notes, and states a missed week plai
   await image.scrollIntoViewIfNeeded();
   await expect(image).toHaveJSProperty("naturalWidth", 1280);
   await expect(weeks.getByText("Nothing this week")).toHaveCount(1);
-  await expect(weeks.getByText("Mostly bass.")).toBeVisible();
-  await expect(weeks.getByText(/Two of them/)).toBeVisible();
+  await expect(weeks.getByRole("note").filter({ hasText: "Mostly bass." })).toBeVisible();
+  await expect(weeks.getByRole("note").filter({ hasText: /Two of them/ })).toBeVisible();
   await weeks.getByText("session.zip, 3 files").click();
   await expect(weeks.getByRole("list", { name: "Inside session.zip" }).getByRole("listitem")).toHaveText([
     "Racks/Warm bass.adg", "Racks/Höhen.adv", "Samples/Kick 01.wav",

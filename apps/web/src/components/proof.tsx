@@ -1,5 +1,6 @@
 import type { ProofView } from "@one-thing/api/contract";
 import { sizeText } from "../words.ts";
+import { Note } from "./note.tsx";
 import { Sound } from "./sound.tsx";
 import type { Player } from "./use-player.ts";
 
@@ -78,6 +79,6 @@ function OtherProof({ proof, addressOf }: OtherProps) {
         </p>
       );
     case "note":
-      return <p className="mt-1 whitespace-pre-line">{proof.text}</p>;
+      return <Note text={proof.text} />;
   }
 }

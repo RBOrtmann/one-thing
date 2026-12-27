@@ -1,0 +1,32 @@
+import type { MenuItemView } from "@one-thing/api/contract";
+import { useEffect } from "react";
+import { fileAddress } from "../api.ts";
+import { ownSounds } from "../own-sounds.ts";
+import { Note } from "./note.tsx";
+import { PlayerBar } from "./player-bar.tsx";
+import { ProofList } from "./proof.tsx";
+import { usePlayer } from "./use-player.ts";
+
+type Props = {
+  readonly completion: NonNullable<MenuItemView["completion"]>;
+  /** The dates of the week, shown in the player. */
+  readonly week: string;
+  readonly isOpen: boolean;
+};
+
+/** What was added to an objective completed this week, shown where it was added. */
+export function CompletedProof({ completion, week, isOpen }: Props) {
+  const player = usePlayer(ownSounds);
+  const { current, stop } = player;
+  // The page stays in the document after it is closed, and would keep playing.
+  useEffect(() => {
+    if (!isOpen) stop();
+  }, [isOpen, stop]);
+  return (
+    <div className={current === null ? "" : "pb-24"}>
+      {completion.note !== null && <Note text={completion.note} />}
+      <ProofList proofs={completion.proofs} week={week} player={player} addressOf={fileAddress} />
+      <PlayerBar player={player} isInObjective />
+    </div>
+  );
+}

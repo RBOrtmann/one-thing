@@ -27,8 +27,25 @@ export const ObjectiveView = z.object({
 });
 export type ObjectiveView = z.infer<typeof ObjectiveView>;
 
+const storedFile = { file: z.string(), name: z.string(), size: z.int() };
+export const FileView = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("audio"), waveform: z.array(z.number()).nullable(), ...storedFile }),
+  z.object({ type: z.literal("archive"), entries: z.array(z.string()), ...storedFile }),
+  z.object({ type: z.literal("document"), isImage: z.boolean(), ...storedFile }),
+]);
+export type FileView = z.infer<typeof FileView>;
+
+export const ProofView = z.discriminatedUnion("type", [
+  FileView,
+  z.object({ type: z.literal("link"), url: z.url({ protocol: /^https?$/ }) }),
+  z.object({ type: z.literal("note"), text: z.string() }),
+]);
+export type ProofView = z.infer<typeof ProofView>;
+
 export const MenuItemView = ObjectiveView.extend({
   completed: z.boolean(),
+  /** What was added when it was completed. Null while it is open, and when something else finished it. */
+  completion: z.object({ note: z.string().nullable(), proofs: z.array(ProofView) }).nullable(),
   /** Titles of the roadmap steps that completing it finishes too. */
   alsoFinishes: z.array(z.string()),
 });
@@ -69,21 +86,6 @@ export type ThisWeekView = z.infer<typeof ThisWeekView>;
 
 export const SwapOptionsView = z.object({ objectives: z.array(ObjectiveView) });
 export const Done = z.object({ done: z.literal(true) });
-
-const storedFile = { file: z.string(), name: z.string(), size: z.int() };
-export const FileView = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("audio"), waveform: z.array(z.number()).nullable(), ...storedFile }),
-  z.object({ type: z.literal("archive"), entries: z.array(z.string()), ...storedFile }),
-  z.object({ type: z.literal("document"), isImage: z.boolean(), ...storedFile }),
-]);
-export type FileView = z.infer<typeof FileView>;
-
-export const ProofView = z.discriminatedUnion("type", [
-  FileView,
-  z.object({ type: z.literal("link"), url: z.url({ protocol: /^https?$/ }) }),
-  z.object({ type: z.literal("note"), text: z.string() }),
-]);
-export type ProofView = z.infer<typeof ProofView>;
 
 export const CompletionView = z.object({
   id: z.string(),

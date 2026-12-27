@@ -18,7 +18,7 @@ export function noteParts(note: string): readonly NotePart[] {
 /** Leaves out what ends the sentence and not the address. A closing bracket stays if it was opened in the address. */
 function withoutPunctuation(found: string): string {
   let address = found;
-  while (/[.,;:!?'’*\]]$/.test(address) || (address.endsWith(")") && address.split(")").length > address.split("(").length)) {
+  while (/[.,;:!?…'’*\]]$/.test(address) || (address.endsWith(")") && address.split(")").length > address.split("(").length)) {
     address = address.slice(0, -1);
   }
   return address;

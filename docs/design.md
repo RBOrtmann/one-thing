@@ -189,7 +189,7 @@ Dialogs, menus, forms and other standard parts come from shadcn/ui, restyled wit
 - An open objective works as a dialog: the week behind it can't be reached, Escape closes it, and the focus returns to its print.
 - The drawings are decoration, so screen readers skip them.
 - Shapes and squares always have a text equivalent, so color is never the only signal.
-- Touch targets are at least 44 by 44 points.
+- Touch targets are at least 44 by 44 points, except links inside a note, which are as tall as their line so that neighbors don't overlap.
 - With reduced motion on, nothing in the table above moves. Objectives open and close at once, and a spin shows its result right away.
 
 ## Updating the images

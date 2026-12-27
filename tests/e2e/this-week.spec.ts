@@ -335,3 +335,15 @@ test("an objective completed with a picture shows it", async ({ page, request })
   await expect(opened.getByRole("img", { name: "Proof.png" })).toHaveJSProperty("naturalWidth", 1280);
   await expect(opened.getByRole("note")).toHaveCount(0);
 });
+
+test("links on neighboring lines of a note don't overlap, so each opens its own address", async ({ page, request }) => {
+  const title = await completeWith(request, "audio", [{ name: "Growl.wav", content: tone() }], "https://example.com/one\nhttps://example.com/two");
+  await page.goto("/");
+  await page.getByRole("list", { name: "This week’s menu" }).getByRole("button", { name: title }).click();
+  const links = page.getByRole("dialog", { name: title }).getByRole("note").getByRole("link");
+  await expect(links).toHaveCount(2);
+  await page.waitForTimeout(1200);
+  const [one, two] = [await links.nth(0).boundingBox(), await links.nth(1).boundingBox()];
+  if (one === null || two === null) throw new Error("The links aren't on the screen");
+  expect(one.y + one.height).toBeLessThanOrEqual(two.y);
+});

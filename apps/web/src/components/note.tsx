@@ -8,8 +8,8 @@ export function Note({ text }: { readonly text: string }) {
         part.type === "text" ? (
           part.text
         ) : (
-          // A note never changes once it is saved, so a link's place is its identity. The padding makes it easier to tap.
-          <a key={index} href={part.text} target="_blank" rel="noreferrer" className="py-3 underline underline-offset-4">
+          // A note never changes once it is saved, so a link's place is its identity.
+          <a key={index} href={part.text} target="_blank" rel="noreferrer" className="underline underline-offset-4 focus-visible:outline-offset-1">
             {part.text}
           </a>
         ),

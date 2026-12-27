@@ -15,8 +15,8 @@ test("finds the addresses in a note and keeps everything else as it was", () => 
 });
 
 test("leaves out punctuation around an address, but not a bracket that belongs to it", () => {
-  expect(links("(see https://example.com/a), “https://example.com/b”, https://example.com/c?!")).toEqual([
-    "https://example.com/a", "https://example.com/b", "https://example.com/c",
+  expect(links("(see https://example.com/a), “https://example.com/b”, https://example.com/c?! https://example.com/d…")).toEqual([
+    "https://example.com/a", "https://example.com/b", "https://example.com/c", "https://example.com/d",
   ]);
   expect(links("https://example.com/Bass_(sound)")).toEqual(["https://example.com/Bass_(sound)"]);
 });

@@ -1,4 +1,4 @@
-import { createReadStream, createWriteStream, mkdirSync } from "node:fs";
+import { createReadStream, mkdirSync } from "node:fs";
 import { open, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
@@ -17,7 +17,9 @@ export class LocalProofStorage implements ProofStorage {
     const path = this.#path(file);
     const unfinished = `${path}.unfinished`;
     try {
-      await pipeline(exactly(content, size), createWriteStream(unfinished, { flags: "wx" }));
+      // Opened first, because a stream that fails while still opening its file can create it after the cleanup below.
+      const handle = await open(unfinished, "wx");
+      await pipeline(exactly(content, size), handle.createWriteStream());
       await rename(unfinished, path);
     } catch (error) {
       await rm(unfinished, { force: true });

@@ -32,7 +32,7 @@ Completing an objective that wins the week floods the window with orange, starti
 
 Opening a completed objective shows what was added to it, in the same way as the history:
 
-![A completed objective open on its color: Completed this week, a note on a slip of cream paper, and a waveform with a play button](images/completed-mac.png)
+![A completed objective open on its color: Completed this week, a note with an underlined link on a slip of cream paper, and a waveform with a play button](images/completed-mac.png)
 
 Changing the track opens a dialog. It lists the ones set aside, then asks for a name, the next step and whether it is an original:
 
@@ -48,7 +48,7 @@ Swapping opens a dialog that lists only what fits:
 
 - Each completed objective keeps its drawing. If it has sounds, a record sits behind the print, and slides out and spins while one plays.
 - Audio proof appears as a waveform and plays in place. The waveform is also the slider.
-- A note is on its own slip of paper, so it can't be mistaken for a label or a file name. The slip is `off` on the page and `paper` on a print's color.
+- A note is on its own slip of paper, so it can't be mistaken for a label or a file name. Web addresses in it are underlined links. The slip is `off` on the page and `paper` on a print's color.
 - The player stays within reach of a thumb while browsing.
 - A missed week is an empty outline, stated plainly, with no warning color.
 
@@ -189,7 +189,7 @@ Dialogs, menus, forms and other standard parts come from shadcn/ui, restyled wit
 - An open objective works as a dialog: the week behind it can't be reached, Escape closes it, and the focus returns to its print.
 - The drawings are decoration, so screen readers skip them.
 - Shapes and squares always have a text equivalent, so color is never the only signal.
-- Touch targets are at least 44 by 44 points.
+- Touch targets are at least 44 by 44 points, except links inside a note, which are as tall as their line so that neighbors don't overlap.
 - With reduced motion on, nothing in the table above moves. Objectives open and close at once, and a spin shows its result right away.
 
 ## Updating the images

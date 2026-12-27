@@ -1,7 +1,7 @@
 import type { CompletedView, ObjectiveView, ThisWeekView } from "@one-thing/api/contract";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Point } from "../motion.ts";
-import { printFor, printsFor } from "../prints.ts";
+import { printFor, printsFor } from "@one-thing/api/prints";
 import { monthName, weekRange } from "../words.ts";
 import { AbletonCount } from "./ableton-count.tsx";
 import { CurrentTrack } from "./current-track.tsx";

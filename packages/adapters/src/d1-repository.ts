@@ -1,7 +1,7 @@
-import type { Changes, OwnerId, Records, Repository, Roadmap } from "@one-thing/domain";
+import type { Changes, OwnerId, Records, Repository, Roadmap, SharedCompletion, ShareId } from "@one-thing/domain";
 import { z } from "zod";
 import { migrations } from "./migrations.ts";
-import { insertRoadmap, readRecords, readVersion, recordsFrom, saveChanges, versionFrom, type Statement } from "./rows.ts";
+import { insertRoadmap, readRecords, readShare, readVersion, recordsFrom, saveChanges, sharedFrom, versionFrom, type Statement } from "./rows.ts";
 
 type D1Statement = { bind(...values: unknown[]): D1Statement };
 /** The part of Cloudflare's D1 database that this adapter uses. */
@@ -63,6 +63,11 @@ export class D1Repository implements Repository {
       if ((await this.#version(owner)) !== version) return "changed_elsewhere";
       throw error;
     }
+  }
+
+  async readShared(id: ShareId): Promise<SharedCompletion | null> {
+    const [rows = []] = await this.#run([readShare(id)]);
+    return sharedFrom(rows);
   }
 
   async #isLastSave(owner: OwnerId, id: string): Promise<boolean> {

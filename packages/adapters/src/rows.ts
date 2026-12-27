@@ -1,10 +1,10 @@
 import {
   isFileProof, spinnerTypes, trackSteps, type Changes, type Completion, type FileProof, type Milestone, type Objective, type OwnerId, type Proof,
-  type Records, type Roadmap, type Spinner, type Track, type Week,
+  type Records, type Roadmap, type Share, type SharedCompletion, type ShareId, type Spinner, type Track, type Week,
 } from "@one-thing/domain";
 import { z } from "zod";
 import {
-  CompletionIdText, FileRefText, LocalDateText, MilestoneIdText, ObjectiveIdText, OwnerIdText, TrackIdText, WebLinkText, WeekIdText,
+  CompletionIdText, FileRefText, LocalDateText, MilestoneIdText, ObjectiveIdText, OwnerIdText, ShareIdText, TrackIdText, WebLinkText, WeekIdText,
 } from "./parsing.ts";
 
 /** One SQL command with its values. SQLite and D1 run the same ones. */
@@ -133,6 +133,12 @@ const CompletionRow = z
     }),
   );
 
+const ShareRow = z
+  .object({ owner_id: OwnerIdText, id: ShareIdText, completion_id: CompletionIdText })
+  .transform(({ owner_id, completion_id, ...row }): Share => ({ ...row, ownerId: owner_id, completionId: completion_id }));
+
+const SharedRow = z.object({ track_step: z.enum(trackSteps).nullable() });
+
 export const readVersion = (owner: OwnerId): Statement => ({ sql: "SELECT version FROM owners WHERE id = ?", values: [owner] });
 
 /** An owner nobody has saved anything for yet is at version 0. */
@@ -153,12 +159,13 @@ export function readRecords(owner: OwnerId): readonly Statement[] {
       "SELECT proof FROM uploads WHERE owner_id = ? ORDER BY rowid",
       "SELECT * FROM objectives WHERE owner_id = ? AND removed = 1 ORDER BY position",
       "SELECT * FROM spinners WHERE owner_id = ? ORDER BY type",
+      "SELECT * FROM shares WHERE owner_id = ? ORDER BY rowid",
     ].map((sql) => ({ sql, values: [owner] })),
   ];
 }
 
 export function recordsFrom(answers: readonly (readonly unknown[])[]): Records {
-  const [owners = [], milestones = [], objectives = [], weeks = [], completions = [], tracks = [], uploads = [], removed = [], spinners = []] = answers;
+  const [owners = [], milestones = [], objectives = [], weeks = [], completions = [], tracks = [], uploads = [], removed = [], spinners = [], shares = []] = answers;
   return {
     version: versionFrom(owners),
     milestones: milestones.map((row) => MilestoneRow.parse(row)),
@@ -169,7 +176,20 @@ export function recordsFrom(answers: readonly (readonly unknown[])[]): Records {
     uploads: uploads.map((row) => UploadRow.parse(row)),
     removed: removed.map((row) => ObjectiveRow.parse(row)),
     spinners: spinners.map((row) => SpinnerRow.parse(row)),
+    shares: shares.map((row) => ShareRow.parse(row)),
   };
+}
+
+export const readShare = (id: ShareId): Statement => ({
+  sql: `SELECT completions.*, objectives.track_step FROM shares
+          JOIN completions ON completions.owner_id = shares.owner_id AND completions.id = shares.completion_id
+          JOIN objectives ON objectives.owner_id = completions.owner_id AND objectives.id = completions.objective_id
+          WHERE shares.id = ?`,
+  values: [id],
+});
+
+export function sharedFrom(rows: readonly unknown[]): SharedCompletion | null {
+  return rows[0] === undefined ? null : { completion: CompletionRow.parse(rows[0]), step: SharedRow.parse(rows[0]).track_step };
 }
 
 /** Fails if the owner already has a roadmap, because an owner can be added only once. */
@@ -218,6 +238,12 @@ export function saveChanges(owner: OwnerId, changes: Changes): readonly Statemen
       ],
     })),
     ...(changes.completion === undefined ? [] : addCompletion(owner, changes.completion)),
+    ...(changes.unshared === undefined
+      ? []
+      : [{ sql: "DELETE FROM shares WHERE owner_id = ? AND completion_id = ?", values: [owner, changes.unshared] }]),
+    ...(changes.share === undefined
+      ? []
+      : [{ sql: "INSERT INTO shares (id, owner_id, completion_id) VALUES (?, ?, ?)", values: [changes.share.id, owner, changes.share.completionId] }]),
   ];
 }
 

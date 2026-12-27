@@ -1,16 +1,16 @@
-import { FileRefText, MilestoneIdText, ObjectiveIdText, tarOf, toStream, TrackIdText, type TarFile } from "@one-thing/adapters";
+import { CompletionIdText, FileRefText, MilestoneIdText, ObjectiveIdText, tarOf, TrackIdText, type TarFile } from "@one-thing/adapters";
 import {
   addObjective, chooseTrack, completeWithProof, contentTypeOf, copyPickedFile, editObjective, editSpinner, findFile, getExport, getHistory, getRoadmap, getSpinners, getSwapOptions, getThisWeek, isFileProof, removeObjective, renameObjective,
-  renameTrack, reorderObjectives, restoreObjective, spin, startTrack, swapObjective, uploadFile, type Bytes, type Export, type ExportedFile, type FileProof, type HistoryWeek, type Objective, type ObjectiveId,
-  type OwnerId, type PickedFiles, type Proof, type ProofDependencies, type Random, type RoadmapOverview, type SpinnerOverview, type ThisWeek, type TrackDependencies, type TrackProgress,
+  renameTrack, reorderObjectives, restoreObjective, shareCompletion, spin, startTrack, stopSharing, swapObjective, uploadFile, type Export, type ExportedFile, type FileProof, type HistoryWeek, type Objective, type ObjectiveId,
+  type OwnerId, type PickedFiles, type Proof, type ProofDependencies, type Random, type RoadmapOverview, type ShareDependencies, type SpinnerOverview, type ThisWeek, type TrackDependencies, type TrackProgress,
 } from "@one-thing/domain";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import {
-  ChooseTrackInput, CompleteInput, ObjectiveInput, OrderInput, PickInput, RemovedInput, RenameInput, SpinInput, SpinnerListsInput, SpinnerType, StartTrackInput, SwapInput, type ErrorCode, type ExportView, type FileView, type HistoryView, type ObjectiveView, type PickerView, type ProofView, type RoadmapView, type SpinnersView,
+  ChooseTrackInput, CompleteInput, ObjectiveInput, OrderInput, PickInput, RemovedInput, RenameInput, SharedInput, SpinInput, SpinnerListsInput, SpinnerType, StartTrackInput, SwapInput, type ErrorCode, type ExportView, type FileView, type HistoryView, type ObjectiveView, type PickerView, type ProofView, type RoadmapView, type ShareView, type SpinnersView,
   type ThisWeekView, type TrackView,
 } from "./contract.ts";
-import { parseRange } from "./range.ts";
+import { sendFile } from "./send-file.ts";
 
 /** Decides who is asking. `null` means nobody we know. */
 export type Identity = (request: Request) => Promise<OwnerId | null>;
@@ -21,7 +21,7 @@ type Env = { Variables: { owner: OwnerId } };
 export type Picker = { readonly appKey: string; readonly pickedFiles: PickedFiles };
 
 /** Everything the use cases need. */
-export type ApiDependencies = ProofDependencies & TrackDependencies & { readonly random: Random };
+export type ApiDependencies = ProofDependencies & TrackDependencies & ShareDependencies & { readonly random: Random };
 
 /** The API. It turns requests into use cases and results into answers, and holds no rules of its own. */
 export function createApi(deps: ApiDependencies, identity: Identity, picker: Picker | null = null): Hono<Env> {
@@ -151,6 +151,15 @@ export function createApi(deps: ApiDependencies, identity: Identity, picker: Pic
       : refuse(context, result.error.code);
   });
 
+  api.put("/completions/:id/shared", async (context) => {
+    const id = CompletionIdText.safeParse(context.req.param("id"));
+    const input = SharedInput.safeParse(await body(context));
+    if (!id.success || !input.success) return refuse(context, "invalid_request");
+    const change = input.data.shared ? shareCompletion : stopSharing;
+    const result = await change(deps, context.get("owner"), id.data);
+    return result.ok ? context.json({ share: result.value } satisfies ShareView) : refuse(context, result.error.code);
+  });
+
   api.get("/history", async (context) => {
     const result = await getHistory(deps, context.get("owner"));
     return result.ok ? context.json(historyView(result.value)) : refuse(context, result.error.code);
@@ -238,32 +247,6 @@ const CheckedCompleteInput = z.object({
   ),
 });
 
-/** Sends a file, or the part of it the player asked for. Seeking needs the parts. */
-async function sendFile(deps: ProofDependencies, proof: FileProof, header: string | undefined): Promise<Response> {
-  const headers = new Headers({
-    "Accept-Ranges": "bytes",
-    "Cache-Control": "private, no-cache",
-    "Content-Type": contentTypeOf(proof),
-    "Content-Disposition": `${proof.type === "archive" ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(proof.originalName)}`,
-    "X-Content-Type-Options": "nosniff",
-  });
-  const range = parseRange(header, proof.size);
-  switch (range.type) {
-    case "unsatisfiable":
-      headers.set("Content-Range", `bytes */${proof.size}`);
-      return new Response(null, { status: 416, headers });
-    case "whole": {
-      headers.set("Content-Length", String(proof.size));
-      return respond(await deps.storage.read(proof.file), 200, headers);
-    }
-    case "part": {
-      headers.set("Content-Length", String(range.last - range.first + 1));
-      headers.set("Content-Range", `bytes ${range.first}-${range.last}/${proof.size}`);
-      return respond(await deps.storage.read(proof.file, range), 206, headers);
-    }
-  }
-}
-
 /**
  * What one download holds: every record, then its share of the proof. A file that is gone from the storage is listed
  * at the end, because a download that always failed over it would be worse.
@@ -284,11 +267,6 @@ function textFile(path: string, text: string): TarFile {
   return { path, size: content.size, content: content.stream() };
 }
 
-function respond(content: Bytes | null, status: number, headers: Headers): Response {
-  if (content === null) throw new Error("A stored proof has no file");
-  return new Response(toStream(content), { status, headers });
-}
-
 function refuse(context: Context, error: ErrorCode): Response {
   return context.json({ error }, statusFor(error));
 }
@@ -307,6 +285,7 @@ function statusFor(error: ErrorCode): 400 | 401 | 404 | 409 | 413 | 500 {
     case "list_too_long":
     case "list_too_short":
     case "note_too_long":
+    case "nothing_to_share":
     case "picked_link_expired":
     case "proof_required":
     case "proof_type_not_accepted":
@@ -316,6 +295,7 @@ function statusFor(error: ErrorCode): 400 | 401 | 404 | 409 | 413 | 500 {
       return 400;
     case "signed_out":
       return 401;
+    case "completion_unknown":
     case "not_found":
     case "objective_unknown":
     case "stage_unknown":
@@ -377,7 +357,7 @@ function fileView(proof: FileProof): FileView {
   }
 }
 
-function proofView(proof: Proof): ProofView {
+export function proofView(proof: Proof): ProofView {
   if (isFileProof(proof)) return fileView(proof);
   return proof.type === "link" ? { type: "link", url: proof.url } : { type: "note", text: proof.text };
 }
@@ -389,9 +369,11 @@ function historyView(weeks: readonly HistoryWeek[]): HistoryView {
       status: week.status,
       monday: days.monday,
       sunday: days.sunday,
-      completions: completions.map(({ completion: { id, objectiveId, title, kind, note, proofs }, step }) => ({
+      completions: completions.map(({ completion: { id, objectiveId, title, kind, note, proofs }, step, canShare, share }) => ({
         id, objectiveId, title, kind, note, proofs: proofs.map(proofView),
         track: step === null ? null : { id: step.track.id, title: step.track.title, step: step.step },
+        canShare,
+        share,
       })),
     })),
   };

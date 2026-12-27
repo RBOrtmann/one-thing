@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { circleFrom, ended, prefersStill, type Point } from "../motion.ts";
-import type { Print } from "../prints.ts";
+import type { Print } from "@one-thing/api/prints";
 import { Button } from "./button.tsx";
 import { Drawing, groundLook } from "./drawing.tsx";
 

@@ -1,7 +1,8 @@
 // Draws the cut-paper prints for apps/web/src/prints.svg, and the app's icons. Change a drawing here, then run `npm run prints`.
-import { writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
+import { usualGround, type Drawing } from "../apps/api/src/prints.ts";
 
 type Point = readonly [x: number, y: number];
 type Shape = readonly Point[];
@@ -11,6 +12,7 @@ const shade = "#dccdb0";
 const ink = "#17140f";
 const flame = "#f0481e";
 const teal = "#3f8fa3";
+const olive = "#8c9636";
 const marigold = "#e9a820";
 const pink = "#ef9bb5";
 
@@ -336,7 +338,7 @@ function wheel(): string {
   ].join("");
 }
 
-const drawings = {
+const drawings: Readonly<Record<Drawing, () => string>> = {
   cassette, plug, module, lens, metronome, keys, headphones, scissors, faders, record, screwdriver, brush, pen, megaphone,
 };
 const symbols = Object.entries(drawings).map(
@@ -369,4 +371,14 @@ for (const size of [180, 512]) {
   await page.setContent(`<style>body{margin:0}svg{display:block}</style><svg width="${size}" height="${size}" viewBox="0 0 400 400">${icon}</svg>`);
   await page.screenshot({ path: join(import.meta.dirname, `../apps/web/public/mark-${size}.png`) });
 }
+/** What Messages shows above a link to a shared achievement. It has no words, because the preview's title is under it. */
+const art = join(import.meta.dirname, "../apps/web/public/share/art");
+mkdirSync(art, { recursive: true });
+const grounds = { teal, marigold, pink, olive };
+const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+for (const [name, ground] of Object.entries(usualGround)) {
+  await page.setContent(`<style>body{margin:0;background:${grounds[ground]}}svg{display:block;margin:15px auto}</style><svg width="500" height="600" viewBox="0 0 400 480">${symbols.join("")}<use href="#${name}"/></svg>`);
+  await page.screenshot({ path: join(art, `${name}.png`) });
+}
+copyFileSync(join(import.meta.dirname, "../apps/web/public/mark-180.png"), join(art, "icon.png"));
 await browser.close();

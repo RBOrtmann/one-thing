@@ -2,7 +2,7 @@ import type { ObjectiveView, RoadmapStepView, RoadmapView } from "@one-thing/api
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { api, type Answer } from "../api.ts";
-import { printFor, type Ground } from "../prints.ts";
+import { printFor, type Ground } from "@one-thing/api/prints";
 import { errorText } from "../words.ts";
 import { Button } from "./button.tsx";
 import { Drawing, groundLook } from "./drawing.tsx";

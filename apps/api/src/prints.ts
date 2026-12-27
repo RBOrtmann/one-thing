@@ -1,6 +1,6 @@
-import type { ObjectiveView, TrackStep } from "@one-thing/api/contract";
+import type { ObjectiveView, TrackStep } from "./contract.ts";
 
-/** Each is a drawing in prints.svg, made by scripts/draw-prints.ts. */
+/** Each is a drawing in the web app's prints.svg, made by scripts/draw-prints.ts. */
 export type Drawing =
   | "brush" | "cassette" | "faders" | "headphones" | "keys" | "lens" | "megaphone" | "metronome" | "module" | "pen" | "plug"
   | "record" | "scissors" | "screwdriver";
@@ -11,7 +11,7 @@ export type Print = { readonly drawing: Drawing; readonly ground: Ground };
 const grounds: readonly Ground[] = ["teal", "marigold", "pink", "olive"];
 
 /** The color each drawing gets, unless a neighbor already has it. */
-const usualGround: Readonly<Record<Drawing, Ground>> = {
+export const usualGround: Readonly<Record<Drawing, Ground>> = {
   brush: "olive",
   cassette: "teal",
   faders: "pink",

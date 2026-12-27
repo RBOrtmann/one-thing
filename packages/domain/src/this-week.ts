@@ -60,6 +60,7 @@ export const titleLimit = 200;
 export type State = {
   readonly uploads: Records["uploads"];
   readonly removed: Records["removed"];
+  readonly shares: Records["shares"];
   readonly tracks: readonly Track[];
   readonly milestones: readonly Milestone[];
   readonly week: Week;
@@ -104,10 +105,10 @@ function currentState(
   records: Records,
 ): Result<{ readonly state: State; readonly started: readonly Week[] }, StartError> {
   const current = weekAt(deps.clock.now(), deps.timeZone);
-  const { weeks, completions, objectives, milestones, uploads, tracks, removed } = records;
+  const { weeks, completions, objectives, milestones, uploads, tracks, removed, shares } = records;
   const abletonWeeks = new Set(weeks.filter((week) => isAbletonWeek(week, completions)).map((week) => week.id));
   const standing = abletonStanding(current, abletonWeeks);
-  const rest = { standing, completions, objectives, uploads, tracks, milestones, removed };
+  const rest = { standing, completions, objectives, uploads, tracks, milestones, removed, shares };
 
   const existing = weeks.find((week) => week.id === current);
   if (existing !== undefined) return ok({ state: { ...rest, week: existing, weeks }, started: [] });

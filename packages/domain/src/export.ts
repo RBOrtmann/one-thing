@@ -13,8 +13,8 @@ export type ExportedFile = {
   readonly size: number;
 };
 
-/** Everything I would want to keep. Uploads that never became proof are left out, and so is the count of saves. */
-export type ExportedRecords = Omit<Records, "uploads" | "version">;
+/** Everything I would want to keep. Uploads that never became proof are left out, and so are links for friends and the count of saves. */
+export type ExportedRecords = Omit<Records, "shares" | "uploads" | "version">;
 
 export type Export = {
   readonly records: ExportedRecords;

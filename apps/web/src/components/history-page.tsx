@@ -1,21 +1,30 @@
 import { trackSteps, type CompletionView, type HistoryView } from "@one-thing/api/contract";
 import { useCallback, useEffect, useState } from "react";
-import { api, type Answer } from "../api.ts";
+import { api, fileAddress, type Answer } from "../api.ts";
 import { isReadOnly } from "../device.ts";
-import { printFor } from "../prints.ts";
+import { printFor } from "@one-thing/api/prints";
 import { kindName, weekRange } from "../words.ts";
 import { Button } from "./button.tsx";
 import { ExportSection } from "./export-section.tsx";
 import { LoadFailed } from "./load-failed.tsx";
 import { PlayerBar } from "./player-bar.tsx";
 import { ProofList } from "./proof.tsx";
+import { ShareButton } from "./share-button.tsx";
 import { Sleeve } from "./sleeve.tsx";
-import { usePlayer, type Player, type Track } from "./use-player.ts";
+import { usePlayer, type Player, type SoundSource, type Track } from "./use-player.ts";
+
+const source: SoundSource = {
+  addressOf: fileAddress,
+  onFailure: () => {
+    // A player doesn't say why it failed. If the sign-in expired, any request finds out, and the page says so.
+    void api.roadmap();
+  },
+};
 
 export function HistoryPage() {
   const [answer, setAnswer] = useState<Answer<HistoryView> | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
-  const player = usePlayer();
+  const player = usePlayer(source);
   const load = useCallback(async () => {
     setAnswer(await api.history());
   }, []);
@@ -56,11 +65,11 @@ export function HistoryPage() {
           {chosen === null ? (
             <ol aria-label="Weeks" className="grid gap-14">
               {weeks.map((week) => (
-                <Week key={week.id} week={week} latestYear={latestYear} player={player} />
+                <Week key={week.id} week={week} latestYear={latestYear} player={player} reload={load} />
               ))}
             </ol>
           ) : (
-            <TrackVersions weeks={weeks} id={chosen} latestYear={latestYear} player={player} />
+            <TrackVersions weeks={weeks} id={chosen} latestYear={latestYear} player={player} reload={load} />
           )}
         </>
       )}
@@ -86,10 +95,11 @@ type VersionsProps = {
   readonly id: string;
   readonly latestYear: string;
   readonly player: Player;
+  readonly reload: () => Promise<void>;
 };
 
 /** What was made for one track, from its first step to its last, so I can hear it improve. */
-function TrackVersions({ weeks, id, latestYear, player }: VersionsProps) {
+function TrackVersions({ weeks, id, latestYear, player, reload }: VersionsProps) {
   const versions = weeks
     .flatMap((week) =>
       week.completions.flatMap((completion) =>
@@ -116,7 +126,7 @@ function TrackVersions({ weeks, id, latestYear, player }: VersionsProps) {
         {versions.map(({ completion, week }) => (
           <li key={completion.id}>
             <h2 className="mb-4 text-muted">{week}</h2>
-            <Completion completion={completion} week={week} player={player} />
+            <Completion completion={completion} week={week} player={player} reload={reload} />
           </li>
         ))}
       </ol>
@@ -124,9 +134,9 @@ function TrackVersions({ weeks, id, latestYear, player }: VersionsProps) {
   );
 }
 
-type WeekProps = { readonly week: WeekView; readonly latestYear: string; readonly player: Player };
+type WeekProps = { readonly week: WeekView; readonly latestYear: string; readonly player: Player; readonly reload: () => Promise<void> };
 
-function Week({ week, latestYear, player }: WeekProps) {
+function Week({ week, latestYear, player, reload }: WeekProps) {
   const range = datesOf(week, latestYear);
   return (
     <li>
@@ -142,7 +152,7 @@ function Week({ week, latestYear, player }: WeekProps) {
       ) : (
         <div className="grid gap-12">
           {week.completions.map((completion) => (
-            <Completion key={completion.id} completion={completion} week={range} player={player} />
+            <Completion key={completion.id} completion={completion} week={range} player={player} reload={reload} />
           ))}
         </div>
       )}
@@ -164,9 +174,9 @@ function statusNote(status: WeekView["status"]): string {
   }
 }
 
-type CompletionProps = { readonly completion: CompletionView; readonly week: string; readonly player: Player };
+type CompletionProps = { readonly completion: CompletionView; readonly week: string; readonly player: Player; readonly reload: () => Promise<void> };
 
-function Completion({ completion, week, player }: CompletionProps) {
+function Completion({ completion, week, player, reload }: CompletionProps) {
   const { current } = player;
   const sounds = completion.proofs.flatMap((proof) => (proof.type === "audio" ? [proof.file] : []));
   return (
@@ -182,7 +192,8 @@ function Completion({ completion, week, player }: CompletionProps) {
         </h3>
         <p className="mt-1.5 text-muted">{kindName(completion.kind)}</p>
         {completion.note !== null && <p className="mt-1 whitespace-pre-line">{completion.note}</p>}
-        <ProofList proofs={completion.proofs} week={week} player={player} />
+        <ProofList proofs={completion.proofs} week={week} player={player} addressOf={fileAddress} />
+        {completion.canShare && <ShareButton completion={completion} reload={reload} />}
       </div>
     </section>
   );

@@ -1,17 +1,23 @@
 import { OwnerIdText, seedRoadmap } from "@one-thing/adapters";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { hasOwnDrawing, printFor, printsFor } from "../src/prints.ts";
+import { hasOwnDrawing, printFor, printsFor, usualGround } from "../src/prints.ts";
 
 const { objectives } = seedRoadmap(OwnerIdText.parse("me"));
-const sheet = readFileSync(join(import.meta.dirname, "../src/prints.svg"), "utf8");
+const sheet = readFileSync(join(import.meta.dirname, "../../web/src/prints.svg"), "utf8");
 
 describe("prints", () => {
   test("every starter objective has a drawing chosen for it, and it is on the sheet", () => {
     expect(objectives.length).toBeGreaterThan(0);
     expect(objectives.filter(({ id }) => !hasOwnDrawing(id)).map(({ id }) => id)).toEqual([]);
     for (const objective of objectives) expect(sheet).toContain(`<symbol id="${printFor({ ...objective, step: objective.trackStep }).drawing}"`);
+  });
+
+  test("every drawing has a picture for the preview of a shared link", () => {
+    for (const name of Object.keys(usualGround)) {
+      expect(existsSync(join(import.meta.dirname, `../../web/public/share/art/${name}.png`)), name).toBe(true);
+    }
   });
 
   test("the app's mark and the things that turn are on the sheet too", () => {

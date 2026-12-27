@@ -3,12 +3,17 @@ import { sizeText } from "../words.ts";
 import { Sound } from "./sound.tsx";
 import type { Player } from "./use-player.ts";
 
-type Props = { readonly proofs: readonly ProofView[]; readonly week: string; readonly player: Player };
+type Props = {
+  readonly proofs: readonly ProofView[];
+  readonly week: string;
+  readonly player: Player;
+  readonly addressOf: (file: string) => string;
+};
 
 const link = "inline-flex min-h-11 items-center underline underline-offset-4";
 
 /** Everything that proves one completion. Several sounds are shown as one set. */
-export function ProofList({ proofs, week, player }: Props) {
+export function ProofList({ addressOf, proofs, week, player }: Props) {
   const sounds = proofs.filter((each) => each.type === "audio");
   const others = proofs.filter((each) => each.type !== "audio");
   const isSet = sounds.length > 1;
@@ -26,13 +31,15 @@ export function ProofList({ proofs, week, player }: Props) {
       )}
       {others.map((proof, index) => (
         // Proof never changes once it is saved, so its place is its identity.
-        <OtherProof key={index} proof={proof} />
+        <OtherProof key={index} proof={proof} addressOf={addressOf} />
       ))}
     </>
   );
 }
 
-function OtherProof({ proof }: { readonly proof: Exclude<ProofView, { type: "audio" }> }) {
+type OtherProps = Pick<Props, "addressOf"> & { readonly proof: Exclude<ProofView, { type: "audio" }> };
+
+function OtherProof({ proof, addressOf }: OtherProps) {
   switch (proof.type) {
     case "archive":
       return (
@@ -45,19 +52,19 @@ function OtherProof({ proof }: { readonly proof: Exclude<ProofView, { type: "aud
               <li key={index}>{entry}</li>
             ))}
           </ul>
-          <a href={fileAddress(proof.file)} className={`ml-5 ${link}`}>
+          <a href={addressOf(proof.file)} className={`ml-5 ${link}`}>
             Download ({sizeText(proof.size)})
           </a>
         </details>
       );
     case "document":
       return proof.isImage ? (
-        <a href={fileAddress(proof.file)} className="mt-3 block w-fit">
-          <img src={fileAddress(proof.file)} alt={proof.name} loading="lazy" className="max-h-80" />
+        <a href={addressOf(proof.file)} className="mt-3 block w-fit">
+          <img src={addressOf(proof.file)} alt={proof.name} loading="lazy" className="max-h-80" />
         </a>
       ) : (
         <p>
-          <a href={fileAddress(proof.file)} className={link}>
+          <a href={addressOf(proof.file)} className={link}>
             {proof.name}
           </a>
         </p>
@@ -73,8 +80,4 @@ function OtherProof({ proof }: { readonly proof: Exclude<ProofView, { type: "aud
     case "note":
       return <p className="mt-1 whitespace-pre-line">{proof.text}</p>;
   }
-}
-
-function fileAddress(file: string): string {
-  return `/api/files/${encodeURIComponent(file)}`;
 }

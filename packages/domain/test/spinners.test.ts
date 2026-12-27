@@ -11,6 +11,7 @@ let now: Date;
 let picks: number[];
 const repository: Repository = {
   read: () => Promise.resolve(records),
+  readShared: () => Promise.resolve(null),
   addRoadmap: () => Promise.resolve(false),
   save: (_owner, _version, { spinners = [] }: Changes) => {
     const kept = records.spinners.filter((each) => !spinners.some((one) => one.type === each.type));
@@ -27,7 +28,7 @@ const deps = {
 
 beforeEach(() => {
   records = {
-    version: 1, milestones: [], objectives: [], removed: [], weeks: [], completions: [], tracks: [], uploads: [], spinners: [],
+    version: 1, milestones: [], objectives: [], removed: [], weeks: [], completions: [], tracks: [], uploads: [], spinners: [], shares: [],
   };
   now = new Date("2027-01-05T15:00:00Z");
   picks = [];

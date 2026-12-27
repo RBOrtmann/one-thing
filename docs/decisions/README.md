@@ -27,6 +27,7 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 21 | [Export as a TAR, made while it downloads](#21-export-as-a-tar-made-while-it-downloads) | Accepted |
 | 22 | [A sign-in of its own for the connector](#22-a-sign-in-of-its-own-for-the-connector) | Accepted, pending the first connection |
 | 23 | [The connector's protocol without a library](#23-the-connectors-protocol-without-a-library) | Accepted |
+| 24 | [Shared links under one public path](#24-shared-links-under-one-public-path) | Accepted |
 
 ## 1. One web app for Mac and iPhone
 
@@ -239,3 +240,17 @@ The Dropbox file picker worked on the iPhone too, but asking Dropbox to save fro
 **Trade-off:** changes to the protocol have to be followed by hand.
 
 **Revisit if:** Claude stops supporting the handshake, or a tool needs more than one answer to one question.
+
+## 24. Shared links under one public path
+
+**Why:** a friend has no sign-in, and neither does Messages when it fetches a preview. Cloudflare can [make one path of a protected app public](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/#make-specific-paths-public), so everything a friend needs is under `/share` and the rest keeps its sign-in.
+
+- **Two locks for the rest:** Cloudflare asks for the sign-in, and the Worker still checks it on every address outside `/share`. A mistake in Cloudflare's setting alone opens nothing.
+- **Not Dropbox's own links:** they would show the file's name in my Dropbox, have no preview of the achievement, and be hard to keep track of.
+- **A random ID instead of a password:** it has 122 random bits, and a friend only has to tap.
+- **Files through the app:** each request looks the link up again, so turning it off works at once.
+- **Notes, PDFs and ZIPs left out:** I wrote notes for myself, and a PDF can be a contract.
+
+**Trade-off:** anyone can now make the Worker do a little work, which counts toward the free plan's daily limits. A photo's details are removed as it is sent, which takes some processor time. An older version of the app can't open the database after this upgrade.
+
+**Revisit if:** someone misuses the links, or friends get accounts of their own.

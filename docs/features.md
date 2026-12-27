@@ -184,6 +184,23 @@ History lists every week, newest first, with what was completed and its proof. T
 
 Tests: [history and playback](../tests/e2e/history.spec.ts), including a sound uploaded on a Mac-sized screen and played on an iPhone-sized one.
 
+## Sharing with friends
+
+> **Status:** built and tested here. Online, links open for friends once [their address is made public](going-online.md#8-let-friends-open-shared-links).
+
+**Share**, under a completed objective in History, makes a link to send to friends. It is there on the Mac and the iPhone.
+
+- Messages shows a preview: the drawing of the objective, with its title under it.
+- A friend opens the link without signing in. They see the objective, its week, and its pictures and links, and can play its sounds, under their file names.
+- Notes, PDFs and ZIPs are never shown, and the page doesn't mention them. An objective with nothing else has no Share button.
+- Photos are sent without their details, such as where they were taken. That covers JPGs, which is what an iPhone's photos arrive as. A PNG is sent as it is.
+- The link is long and random, so it can't be guessed. Whoever has it can open it, pass it on, and save what it plays. Search engines are asked to leave it out.
+- **Shared** opens the link again, to send, copy or turn off. A link that is turned off never works again, and sharing the same objective later makes a new one. A preview that was already sent stays in the conversation, because Messages keeps its own copy.
+- **Send** opens the iPhone's or Mac's own share sheet, in browsers that have one.
+- The version on one computer makes links too, but they open only there, and it says so.
+
+Tests: [what a friend may see](../packages/domain/test/share.test.ts), [the page, its preview and its files](../apps/api/test/share.test.ts), [photo details](../packages/adapters/test/photo-details.test.ts), [nothing else opens](../apps/api/test/worker.test.ts), [on the screen](../tests/e2e/share.spec.ts).
+
 ## Keeping a copy
 
 On the Mac, "Keep a copy" at the bottom of History downloads everything as a TAR file, which macOS opens with a double-click.
@@ -191,7 +208,7 @@ On the Mac, "Keep a copy" at the bottom of History downloads everything as a TAR
 - `proof` holds every proof file under its own name, in a folder for its week, such as `proof/2027-W01/Loop.wav`. If a week has two files with the same name, the second gets a number.
 - `data.json` holds the weeks, completions, notes, links, roadmap, tracks and spinners, as text any program can read. A spinner is in it once I have spun it or edited its lists. Its list of files says which one belongs to which ID.
 - A download holds up to 40 proof files. With more, there are several downloads, and each has the whole `data.json`. The full ones stay the same as I add proof, so later I only need the last one and any new ones.
-- Files I uploaded without completing anything aren't in it.
+- Files I uploaded without completing anything aren't in it, and neither are links for friends.
 - If a file is gone from the storage, the rest still downloads, and `missing.txt` names it.
 - It is a copy to keep, not a backup the app can read back in.
 
@@ -241,6 +258,7 @@ Planned, with the first of five tools built: through the [Claude connector](clau
 | Attach proof and complete objectives | Yes | Yes |
 | Name, change or rename a track | Yes | No |
 | Edit the roadmap | Yes | Yes |
+| Share a completed objective | Yes | Yes |
 | Spin for an idea and edit the lists | Yes | Yes |
 | Swap or edit from the weekly menu | Yes | No |
 | Download a copy of everything | Yes | No |

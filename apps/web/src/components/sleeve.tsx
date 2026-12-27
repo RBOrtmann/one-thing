@@ -1,4 +1,4 @@
-import type { Print } from "../prints.ts";
+import type { Print } from "@one-thing/api/prints";
 import { Drawing, groundLook } from "./drawing.tsx";
 
 type Props = { readonly print: Print; readonly hasRecord: boolean; readonly isPlaying: boolean };

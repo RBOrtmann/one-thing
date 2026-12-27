@@ -100,6 +100,24 @@ try {
     await screen.screenshot({ path: join(images, name) });
   }
 
+  await page.getByRole("button", { name: /^Share / }).first().click();
+  const sharing = page.getByRole("dialog", { name: "Share this" });
+  await sharing.getByRole("button", { name: "Make a link" }).click();
+  const link = await sharing.getByLabel("Link").inputValue();
+  await sharing.getByText("This link opens only on this computer").evaluate((node) => { node.remove(); });
+  await sharing.getByLabel("Link").evaluate((node) => {
+    if (node instanceof HTMLInputElement) node.value = "https://one-thing.example/share/3f0c2a9e-7b41-4d";
+  });
+  await page.screenshot({ path: join(images, "share-mac.png") });
+  await phone.goto(link);
+  await phone.getByRole("button", { name: /^Play/ }).click();
+  await phone.waitForTimeout(2000);
+  await phone.getByRole("button", { name: /^Pause/ }).click();
+  await phone.evaluate("document.activeElement.blur()");
+  await phone.evaluate("document.fonts.ready");
+  await phone.waitForTimeout(1000);
+  await phone.screenshot({ path: join(images, "shared-iphone.png") });
+
   await page.request.post(`${url}/test/reset?now=2027-01-05T15:00:00Z`);
   await track("Night Drive", "original", "arrange");
   await completeWith(page.request, "audio", [sound("Night drive arranged.wav", fade)]);

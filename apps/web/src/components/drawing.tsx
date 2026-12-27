@@ -1,4 +1,4 @@
-import type { Drawing as DrawingName, Ground } from "../prints.ts";
+import type { Drawing as DrawingName, Ground } from "@one-thing/api/prints";
 
 const sheet = new URL("../prints.svg", import.meta.url).href;
 

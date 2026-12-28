@@ -146,6 +146,18 @@ describe("letting a track rest", () => {
     expect((await only()).title).toBe("Day Drive");
   });
 
+  test("isn't offered on a finished step once the track is released", async () => {
+    const track = await startNight();
+    const step = (await look()).menu[0]?.objective.id ?? "";
+    const completion = await complete(step);
+    const option = async () => (await look()).menu.find((each) => each.completion?.id === completion)?.rest;
+    expect(await option()).toMatchObject({ type: "can_rest", track: { id: track } });
+    const { version, tracks } = await deps.repository.read(owner);
+    await deps.repository.save(owner, version, { tracks: tracks.map((each) => ({ ...each, status: "released" })) });
+    expect(await option()).toBeNull();
+    expect(code(await letItRest(deps, owner, { song: { type: "track", track }, weeks: 1, note: "" }))).toBe("track_unknown");
+  });
+
   test("ends when I choose the track myself", async () => {
     const track = await startNight();
     must(await letItRest(deps, owner, { song: { type: "track", track }, weeks: 1, note: "" }));
@@ -262,6 +274,16 @@ describe("the nudge", () => {
       must(await restLonger(deps, owner, rest.id, { weeks: 1, note: "" }));
     })).toHaveLength(1);
     expect(await check("2027-01-19T23:00:00Z")).toHaveLength(1);
+  });
+
+  test("forgets the only device once it is gone", async () => {
+    await signUp(phone);
+    await restSketch();
+    expect(await check(due, () => "gone")).toHaveLength(1);
+    expect((await deps.repository.read(owner)).devices).toEqual([]);
+    // The song wasn't announced, so the next device still hears of it.
+    await signUp(mac);
+    expect(await check(due)).toHaveLength(1);
   });
 
   test("comes once more when a song I was told about rests longer", async () => {

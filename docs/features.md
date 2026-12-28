@@ -90,7 +90,7 @@ stateDiagram-v2
     Resting --> [*]: Pick it back up early, or let it go
 ```
 
-- **Let it rest** is on an objective completed this week, if it has a sound, on both devices. On the Mac, it is also beside the track I'm finishing.
+- **Let it rest** is on an objective completed this week, if it has a sound, on both devices. It is gone once its track is released. On the Mac, it is also beside the track I'm finishing.
 - What I made for a track rests that whole track. The track is set aside, so its next step leaves the menu. Anything else is a sketch, and gets a name first. The app suggests the name of its sound file.
 - I can write a note for myself, up to 5,000 characters.
 - **Resting**, under the weekly menu, lists every resting song with a dot for each day. The ones that are ready come first. A song stays there until I decide, however long that takes.
@@ -98,7 +98,7 @@ stateDiagram-v2
 - **Pick it back up** makes it the track I'm finishing, and sets aside the one I was on. This works on the iPhone as well. A sketch becomes a new track, so the app asks what it needs next and whether it is an original.
 - **Rest it longer** starts again from today, for 1 or 2 weeks, with the same note or a new one.
 - **Let it go** only ends the rest, and its note goes with it. The track stays set aside, and everything I made stays in History.
-- Going back to a resting track with **Change track** ends its rest. So does releasing it.
+- Going back to a resting track with **Change track** ends its rest. A resting track has to be picked up before it can be released.
 
 **The nudge** comes at 6 PM in my time zone on the day the song is ready, on every device that allows notifications. Pressing it opens the song. If I was in the middle of adding or changing something, the app asks first, because that would be lost.
 

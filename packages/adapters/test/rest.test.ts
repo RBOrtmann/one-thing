@@ -253,6 +253,16 @@ describe("when it's back", () => {
     expect(await only()).toMatchObject({ isReady: false, rested: 0, days: 14, rest: { id: rest.id, backOn: "2027-01-27", note: "New" } });
   });
 
+  test("a day ends at midnight here, so an evening counts as today", async () => {
+    clock.set("2027-01-06T02:00:00Z"); // 9 PM on January 5
+    must((await restSketch()).result);
+    const { rest } = await only();
+    expect([rest.setDownOn, rest.backOn]).toEqual(["2027-01-05", "2027-01-12"]);
+    clock.set("2027-01-13T02:00:00Z"); // 9 PM on January 12
+    must(await restLonger(deps, owner, rest.id, { weeks: 1, note: "" }));
+    expect((await only()).rest).toMatchObject({ setDownOn: "2027-01-12", backOn: "2027-01-19" });
+  });
+
   test("letting it go only ends the rest", async () => {
     const { completion } = await restSketch();
     const { rest } = await only();

@@ -58,6 +58,7 @@ describe("web push", () => {
     expect(outcome).toBe("sent");
     expect(request.url).toBe(device.address);
     expect(request.headers.get("Content-Encoding")).toBe("aes128gcm");
+    expect(request.headers.get("TTL")).toBe("86400");
     expect(request.headers.get("Topic")).toMatch(/^[\w-]{32}$/);
     const body = Buffer.from(await request.arrayBuffer());
     expect(JSON.parse(decrypted(body, phone.getPrivateKey(), secret))).toEqual(nudge);

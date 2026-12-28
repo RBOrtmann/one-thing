@@ -12,13 +12,16 @@ import { Facts } from "./facts.tsx";
 import { ObjectivePage } from "./objective-page.tsx";
 import { ProofForm } from "./proof-form.tsx";
 import { RenameDialog } from "./rename-dialog.tsx";
+import { RestOffer } from "./rest-offer.tsx";
 import { Seal } from "./seal.tsx";
 import { SwapDialog } from "./swap-dialog.tsx";
+import type { Nudges } from "./use-nudges.ts";
 import { useTilt } from "./use-tilt.ts";
 
 type Props = {
   readonly item: ObjectiveView;
   readonly week: ThisWeekView;
+  readonly nudges: Nudges;
   readonly print: Print;
   /** Its place in the row, from 0. */
   readonly place: number;
@@ -43,7 +46,7 @@ const turns = ["-3.5deg", "-1.2deg", "1.5deg", "3.5deg"];
 const drops = ["12px", "0px", "2px", "14px"];
 
 export function MenuItem(props: Props) {
-  const { item, week, print, place, isCompleted, completion, alsoFinishes, isOnMenu, isOpen, origin, onOpen, onClose, onSwapped, onCompleted, reload } = props;
+  const { item, week, nudges, print, place, isCompleted, completion, alsoFinishes, isOnMenu, isOpen, origin, onOpen, onClose, onSwapped, onCompleted, reload } = props;
   const card = useRef<HTMLButtonElement>(null);
   const { print: hanging, ...tilt } = useTilt();
   const wasOpen = useRef(isOpen);
@@ -105,6 +108,9 @@ export function MenuItem(props: Props) {
             <p className="mt-6 text-[19px] font-extrabold">Completed this week.</p>
             {completion !== null && (
               <CompletedProof completion={completion} week={weekRange(week.monday, week.sunday)} isOpen={isOpen} />
+            )}
+            {completion !== null && completion.rest !== null && (
+              <RestOffer completion={completion} rest={completion.rest} today={week.today} nudges={nudges} reload={reload} />
             )}
           </>
         ) : (

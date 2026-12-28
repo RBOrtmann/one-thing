@@ -1,5 +1,5 @@
 import {
-  parseCompletionId, parseFileRef, parseLocalDate, parseMilestoneId, parseObjectiveId, parseOwnerId, parseShareId, parseTimeZone, parseTrackId, parseWebLink,
+  parseCompletionId, parseDeviceAddress, parseFileRef, parseLocalDate, parseMilestoneId, parseObjectiveId, parseOwnerId, parseRestId, parseShareId, parseTimeZone, parseTrackId, parseWebLink,
   parseWeekId, type Result,
 } from "@one-thing/domain";
 import { z } from "zod";
@@ -20,6 +20,8 @@ export const ObjectiveIdText = checked(parseObjectiveId);
 export const TrackIdText = checked(parseTrackId);
 export const CompletionIdText = checked(parseCompletionId);
 export const ShareIdText = checked(parseShareId);
+export const RestIdText = checked(parseRestId);
+export const DeviceAddressText = checked(parseDeviceAddress);
 export const FileRefText = checked(parseFileRef);
 export const WeekIdText = checked(parseWeekId);
 export const LocalDateText = checked(parseLocalDate);

@@ -6,7 +6,7 @@ import {
 import { completionId, milestone, must, objective, objectiveId, owner, setup, week, zone } from "./build.ts";
 
 const track = (id: string, changes: Partial<Track> = {}): Track => ({
-  id: must(parseTrackId(id)), ownerId: owner, title: "Night Drive", kind: "original", status: "current", ...changes,
+  id: must(parseTrackId(id)), ownerId: owner, title: "Night Drive", kind: "original", status: "current", startedFrom: null, ...changes,
 });
 const night = track("night");
 const steps = (of: Track, from: TrackStep = "arrange") => stepObjectives(of, from, 100, (step) => objectiveId(`${of.id}-${step}`));

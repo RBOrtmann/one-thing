@@ -34,6 +34,22 @@ Opening a completed objective shows what was added to it, in the same way as the
 
 ![A completed objective open on its color: Completed this week, a note with an underlined link on a slip of cream paper, and a waveform with a play button](images/completed-mac.png)
 
+Under what was added is a way to set it down for a while. It opens a dialog with the length as two boxes, the day each one ends, and a note:
+
+<img src="images/let-it-rest-iphone.png" width="320" alt="Let it rest dialog on an iPhone: the name Rain loop, 1 week chosen in yellow beside 2 weeks, each with its date, a note, and the Let it rest and Cancel buttons">
+
+![The same dialog on the Mac, over the dimmed objective](images/let-it-rest-mac.png)
+
+Resting songs are listed between the menu and the year. Each has a dot for every day, filled in once it has passed. The print is faded until the song is ready, and then it has its color and a black button:
+
+![This week on the Mac with two resting songs under the prints: Rain loop is ready, with seven filled dots and a Have a listen button, and Late bootleg is back on January 26, with seven of fourteen dots filled](images/resting-mac.png)
+
+<img src="images/resting-iphone.png" width="320" alt="The same two resting songs on an iPhone, with their buttons under the dots">
+
+Opening one looks like an objective, with what can happen next under its sound:
+
+<img src="images/rested-iphone.png" width="320" alt="Rain loop open on yellow: the words Your ears are fresh, a note on cream paper, a waveform, and the buttons Pick it back up, Rest it longer and Let it go">
+
 Changing the track opens a dialog. It lists the ones set aside, then asks for a name, the next step and whether it is an original:
 
 ![Change track dialog with one track to go back to, a name field, the four steps, original or remix, and three buttons](images/track-mac.png)
@@ -137,6 +153,7 @@ flowchart LR
     R --- S[Spin, built]
     S --> L[Edit lists, built]
     W --> T[Current track, Mac only, built]
+    W --> Z[Let it rest and Resting, built]
     W --> P[Attach proof, built]
     H --> D[Proof and player, built]
     R --> E[Add, edit, remove and reorder objectives, built]
@@ -147,12 +164,12 @@ flowchart LR
 | Token | Value | Use |
 | --- | --- | --- |
 | `paper` | `#ebe0cc` | Page background, dialogs, fields, and notes and playback position on a print |
-| `ink` | `#17140f` | Text, outlines, main buttons, the player and the tabs on a phone |
+| `ink` | `#17140f` | Text, outlines, main buttons, days a song has rested, the player and the tabs on a phone |
 | `muted` | `#5c5344` | Secondary text on `paper` |
-| `off` | `#d3c4a5` | Weeks and Ableton shapes not won, completed prints, and notes on `paper` |
+| `off` | `#d3c4a5` | Weeks and Ableton shapes not won, completed and resting prints, days still to rest, and notes on `paper` |
 | `flame` | `#f0481e` | Weeks won, completed objectives, playback position on `paper`, current page |
 | `ember` | `#d63a0f` | The orange word in a large heading, where `flame` is too light to read |
-| `teal`, `marigold`, `pink`, `olive` | `#3f8fa3`, `#e9a820`, `#ef9bb5`, `#8c9636` | The prints |
+| `teal`, `marigold`, `pink`, `olive` | `#3f8fa3`, `#e9a820`, `#ef9bb5`, `#8c9636` | The prints. `marigold` also marks the chosen length of a rest |
 
 The tokens are defined in [`styles.css`](../apps/web/src/styles.css), with Tailwind's own colors switched off so nothing else can be used. Only `ink` is dark enough to read on a print, so secondary text turns to `ink` there.
 

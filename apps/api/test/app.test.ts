@@ -67,7 +67,49 @@ test("starts, renames and sets aside a track", async () => {
   expect(await tracks()).toMatchObject([{ isCurrent: true }]);
 });
 
+test("rests a track, then lets it rest longer, picks it up and lets it go", async () => {
+  const look = async () => ThisWeekView.parse(await (await api.request("/this-week")).json());
+  await api.request("/tracks", send("POST", { title: "Slow Tide", kind: "original", from: "mix" }));
+  const track = (await look()).tracks.find((each) => each.title === "Slow Tide")?.id;
+  const rest = async () => (await look()).rests[0]?.id ?? "";
+  const setDown = send("POST", { song: { type: "track", track }, weeks: 1, note: "Softer drums" });
+  expect((await api.request("/rests", setDown)).status).toBe(200);
+  expect((await look()).rests).toMatchObject([{
+    title: "Slow Tide", isTrack: true, isReady: false, backOn: "2027-01-12", rested: 0, days: 7, note: "Softer drums", sounds: [], objective: { step: "mix" },
+  }]);
+  expect(await refusal(await api.request("/rests", setDown))).toEqual([409, "already_resting"]);
+  expect((await api.request(`/rests/${await rest()}`, send("PUT", { weeks: 2, note: "" }))).status).toBe(200);
+  expect((await look()).rests).toMatchObject([{ backOn: "2027-01-19", note: null }]);
+  expect((await api.request(`/rests/${await rest()}/picked-up`, send("POST", { start: null }))).status).toBe(200);
+  expect((await look()).rests).toEqual([]);
+  await api.request("/rests", setDown);
+  expect((await api.request(`/rests/${await rest()}`, { method: "DELETE" })).status).toBe(200);
+  expect((await look()).rests).toEqual([]);
+});
+
+test("signs up only real browsers for notifications, and only with a key", async () => {
+  const withKey = createApi(deps, () => Promise.resolve(owner), { pushKey: "public" });
+  const keys = { p256dh: `B${"a".repeat(86)}`, auth: "a".repeat(22) };
+  const device = (endpoint: string) => send("POST", { endpoint, keys });
+  const apple = "https://web.push.apple.com/abc";
+  expect(await (await withKey.request("/notifications")).json()).toEqual({ key: "public" });
+  expect((await withKey.request("/notifications/devices", device(apple))).status).toBe(200);
+  expect((await repository.read(owner)).devices).toMatchObject([{ address: apple }]);
+  expect(await refusal(await withKey.request("/notifications/devices", device("https://example.com/abc")))).toEqual([400, "invalid_request"]);
+  expect(await refusal(await withKey.request("/notifications/devices", send("POST", { endpoint: apple, keys: { ...keys, auth: "x" } })))).toEqual([400, "invalid_request"]);
+  expect(await refusal(await api.request("/notifications/devices", device(apple)))).toEqual([400, "invalid_request"]);
+});
+
 describe("refuses", () => {
+  test("a rest it can't use", async () => {
+    const rest = (body: unknown) => api.request("/rests", send("POST", body));
+    expect(await refusal(await rest({ song: { type: "track", track: "nope" }, weeks: 1, note: "" }))).toEqual([404, "track_unknown"]);
+    expect(await refusal(await rest({ song: { type: "track", track: "nope" }, weeks: 3, note: "" }))).toEqual([400, "invalid_request"]);
+    expect(await refusal(await rest({ song: { type: "completion", completion: "nope", title: "A" }, weeks: 1, note: "" }))).toEqual([404, "completion_unknown"]);
+    expect(await refusal(await api.request("/rests/nope", { method: "DELETE" }))).toEqual([404, "rest_unknown"]);
+    expect(await refusal(await api.request("/rests/nope/picked-up", send("POST", { start: { kind: "cover", from: "mix" } })))).toEqual([400, "invalid_request"]);
+  });
+
   test("anyone it doesn't know, on every route", async () => {
     const closed = createApi(deps, () => Promise.resolve(null));
     for (const path of ["/this-week", "/menu/new-idea/options", "/nowhere"]) {

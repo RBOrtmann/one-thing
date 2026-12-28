@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** built and online, except Cron Triggers and the Notifier, which are planned for step 4. The MCP server is built with its first tool, and waits for a sign-in rule before it answers anyone. The version for one computer is built too. Update this page in the same pull request as any change to the structure.
+> **Status:** built and online, except the weekly reminders, which are planned for step 4. Notifications for resting songs are built, and off until the online version has a key. The MCP server is built with its first tool, and waits for a sign-in rule before it answers anyone. The version for one computer is built too. Update this page in the same pull request as any change to the structure.
 
 ## Overview
 
@@ -27,7 +27,7 @@ flowchart LR
     end
     REPO --> D1[(Cloudflare D1)]
     STORE --> DBX[(Dropbox app folder)]
-    NOTE --> PUSH[Web push]
+    NOTE --> PUSH[The browser's push service]
     CLOCK --> SYS[System clock]
     RANDOM --> NUM[System random numbers]
 ```
@@ -42,7 +42,7 @@ Rounded shapes are ports. The API, the shared links, the MCP server and Cron Tri
 | ProofStorage | Dropbox app folder | Local disk | Cloudflare R2, S3 |
 | ProofPicker | Dropbox Chooser | Fixture files | iCloud, Google Drive |
 | Identity | Cloudflare Access | Fixed single user | Real accounts |
-| Notifier | Web push | In-memory | APNs, email |
+| Notifier | Web push | A stand-in in the tests, and none locally | APNs, email |
 | Scheduler | Cron Triggers | Called directly | Any job runner |
 | Clock | System clock | Fake clock | |
 | Random | System random numbers | The same, and fixed picks in the domain tests | |
@@ -63,6 +63,9 @@ erDiagram
     OBJECTIVE ||--o{ COMPLETION : "is completed by"
     COMPLETION ||--|{ PROOF : "is backed by"
     COMPLETION ||--o| SHARE : "can be opened by"
+    TRACK |o--o| REST : "can be in"
+    COMPLETION |o--o| REST : "can be in"
+    COMPLETION |o--o| TRACK : "can grow into"
     UPLOAD |o--o| PROOF : "can become"
 
     OBJECTIVE }o--o{ OBJECTIVE : "waits for"
@@ -114,6 +117,18 @@ erDiagram
     SHARE {
         string id "random, and the end of the link"
     }
+    REST {
+        string title "a sketch only"
+        date setDownOn
+        date backOn
+        string note
+        bool nudged
+    }
+    DEVICE {
+        string address "at the browser's push service"
+        string publicKey
+        string secret
+    }
     SPINNER {
         string type "loop, sound"
         string lists "mine, or empty for the app's own"
@@ -128,6 +143,10 @@ erDiagram
 A spinner stands on its own: nothing else refers to it. It has a record only once I spin it or edit its lists. A spin is a copy of what came up, so editing the lists doesn't change it.
 
 A share lets whoever knows its ID see one completion. Turning a link off removes the record, so the ID leads nowhere from then on. A friend's request reads only the completion behind the link, not all the records.
+
+A rest belongs to a track or to a completion, never both. Picking the song up or letting it go removes the record. Whether it is ready is worked out from the date. A track that grew out of a rested sketch remembers its completion, so resting that sketch again rests the track.
+
+A device is a browser that agreed to show notifications. It stands on its own, and is removed when its push service says that it is gone.
 
 An upload is a file that has been stored and checked, and is waiting to be used. Completing an objective with it turns it into proof. The server remembers what it found, so the browser only sends back the file's ID. Uploads that are never used stay on disk for now.
 
@@ -231,6 +250,36 @@ sequenceDiagram
 - [`share.ts`](../apps/api/src/share.ts) answers these requests. It is never told who the owner is, so it can reach only what a link leads to. A file goes by its place in the list, not by its real ID.
 - The page is a second, small build of the web app, with its own [Vite settings](../apps/web/vite.share.config.ts). Everything it loads is under `/share`.
 
+## Sending a nudge
+
+```mermaid
+sequenceDiagram
+    actor Me
+    participant App as React app
+    participant API
+    participant DB as D1
+    participant Push as Browser's push service
+    participant SW as Service worker
+    Me->>App: Let it rest, and allow notifications
+    App->>Push: Sign this device up, with the app's public key
+    App->>API: The device's address and keys
+    API->>DB: Remember the device
+    loop Every hour, by Cron Trigger
+        API->>DB: Between 6 and 9 PM, is a song ready that wasn't announced?
+        API->>Push: Message only the device can read, signed
+        Push-->>SW: Message, also while the app is closed
+        SW-->>Me: Notification
+        API->>DB: Remember that it was announced
+    end
+    Me->>SW: Press it
+    SW->>App: Open the song
+```
+
+- [`web-push.ts`](../packages/adapters/src/web-push.ts) encrypts and signs the messages [without a library](decisions/README.md#25-web-push-for-resting-songs-without-a-library). Apple, Google, Mozilla or Microsoft carries them and can't read them.
+- The app sends only to those four companies' push services. An address comes from a browser, so anything else is refused.
+- Cloudflare starts the check every hour in UTC, and the domain decides whether it is evening in my time zone. Clock changes need no care that way.
+- [The service worker](../apps/web/service-worker/sw.ts) only shows notifications and opens songs. It never touches what the app loads, so it can't keep an old version around. It is [a build of its own](../apps/web/vite.sw.config.ts), because it has to be one file at the top of the site.
+
 ## Downloading everything
 
 The API packs [the export](features.md#keeping-a-copy) while it is being downloaded: first the records as JSON, then one proof file after another, straight from Dropbox. Nothing is stored on the way, and no file has to fit in memory. It is a TAR instead of a ZIP, [to save processor time](decisions/README.md#21-export-as-a-tar-made-while-it-downloads). Cloudflare's free plan allows 50 requests to other services for each download, so one holds at most 40 files. The browser isn't told the size ahead of time. If Dropbox fails partway, the download fails too, instead of ending early as if it were complete.
@@ -264,13 +313,15 @@ This describes the online version.
 - The Claude connector at `/mcp` has [a sign-in of its own](decisions/README.md#22-a-sign-in-of-its-own-for-the-connector), checked the same way. Neither sign-in opens the other's part.
 - The Dropbox app has access to its own folder only. Its refresh token is a server secret.
 - Links I share are [the one part that works without a sign-in](decisions/README.md#24-shared-links-under-one-public-path). They open only what I shared, and proof files have no public Dropbox links. The page allows scripts only from the app itself, sends no address to the websites it links to, and asks search engines to stay away.
+- The private key that signs notifications is a server secret too. The browser gets only its public half.
+- The hourly check has no address, so nobody can start it from outside.
 - Secrets never enter the repository.
 
 ## Layout
 
 ```text
 apps/web/          React app
-apps/api/          Worker: API routes, the MCP server, shared links, and later scheduled jobs
+apps/api/          Worker: API routes, the MCP server, shared links and the hourly check
 packages/domain/   Rules, use cases and ports
 packages/adapters/ Implementations of the ports
 docs/              Documentation

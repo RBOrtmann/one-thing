@@ -24,7 +24,7 @@ function setUp(...completions: readonly Completion[]) {
   let saves = 0;
   const repository: Repository = {
     read: () => Promise.resolve({
-      version: 1, milestones: [], objectives: [idea], removed: [], weeks: [], completions, tracks: [], uploads: [], spinners: [], shares,
+      version: 1, milestones: [], objectives: [idea], removed: [], weeks: [], completions, tracks: [], uploads: [], spinners: [], shares, rests: [], devices: [],
     } satisfies Records),
     addRoadmap: () => Promise.resolve(false),
     save: (_owner, _version, { share, unshared }: Changes) => {

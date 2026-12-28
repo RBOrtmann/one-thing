@@ -63,7 +63,7 @@ describe("when D1 breaks off during a save", () => {
     };
     return { state, flaky };
   }
-  const track: Track = { id: TrackIdText.parse("track"), ownerId: owner, title: "Loop 3", kind: "original", status: "current" };
+  const track: Track = { id: TrackIdText.parse("track"), ownerId: owner, title: "Loop 3", kind: "original", status: "current", startedFrom: null };
 
   test("a save that was done counts as saved, even if its answer is lost", async () => {
     const { state, flaky } = unreliable(await emptyDatabase());

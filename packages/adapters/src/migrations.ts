@@ -94,4 +94,24 @@ export const migrations: readonly string[] = [
     FOREIGN KEY (owner_id, completion_id) REFERENCES completions (owner_id, id)
   ) STRICT;
   `,
+  // Songs that were set down for a while, and the devices to tell when they are ready. A rest that is over loses its row.
+  // It is for a track, or for a completion that isn't one yet and has a name of its own.
+  `
+  ALTER TABLE tracks ADD COLUMN started_from TEXT;
+  CREATE TABLE rests (
+    owner_id TEXT NOT NULL, id TEXT NOT NULL, track_id TEXT, completion_id TEXT, title TEXT,
+    set_down_on TEXT NOT NULL, back_on TEXT NOT NULL, note TEXT, nudged INTEGER NOT NULL,
+    PRIMARY KEY (owner_id, id),
+    UNIQUE (owner_id, track_id),
+    UNIQUE (owner_id, completion_id),
+    FOREIGN KEY (owner_id, track_id) REFERENCES tracks (owner_id, id),
+    FOREIGN KEY (owner_id, completion_id) REFERENCES completions (owner_id, id),
+    CHECK ((track_id IS NULL) = (completion_id IS NOT NULL)),
+    CHECK ((title IS NULL) = (completion_id IS NULL))
+  ) STRICT;
+  CREATE TABLE devices (
+    owner_id TEXT NOT NULL, address TEXT NOT NULL, public_key TEXT NOT NULL, secret TEXT NOT NULL,
+    PRIMARY KEY (owner_id, address)
+  ) STRICT;
+  `,
 ];

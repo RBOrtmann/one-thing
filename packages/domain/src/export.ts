@@ -13,8 +13,8 @@ export type ExportedFile = {
   readonly size: number;
 };
 
-/** Everything I would want to keep. Uploads that never became proof are left out, and so are links for friends and the count of saves. */
-export type ExportedRecords = Omit<Records, "shares" | "uploads" | "version">;
+/** Everything I would want to keep. Uploads that never became proof are left out, and so are links for friends, devices and the count of saves. */
+export type ExportedRecords = Omit<Records, "devices" | "shares" | "uploads" | "version">;
 
 export type Export = {
   readonly records: ExportedRecords;
@@ -23,7 +23,7 @@ export type Export = {
 };
 
 export async function getExport(deps: { readonly repository: Repository }, owner: OwnerId): Promise<Export> {
-  const { milestones, objectives, removed, tracks, weeks, completions, spinners } = await deps.repository.read(owner);
+  const { milestones, objectives, removed, tracks, weeks, completions, spinners, rests } = await deps.repository.read(owner);
   const taken = new Set<string>();
   // New completions come last, so the parts that were already full stay the same between two downloads.
   const files = completions.flatMap(({ weekId, proofs }) =>
@@ -35,7 +35,7 @@ export async function getExport(deps: { readonly repository: Repository }, owner
   );
   const count = Math.max(1, Math.ceil(files.length / filesPerPart));
   return {
-    records: { milestones, objectives, removed, tracks, weeks, completions, spinners },
+    records: { milestones, objectives, removed, tracks, weeks, completions, spinners, rests },
     parts: Array.from({ length: count }, (_, index) => files.slice(index * filesPerPart, (index + 1) * filesPerPart)),
   };
 }

@@ -8,7 +8,7 @@ import { Dialog } from "./dialog.tsx";
 
 type Props = { readonly tracks: readonly TrackView[]; readonly onClose: () => void; readonly reload: () => Promise<void> };
 
-const kinds: readonly { readonly kind: TrackKind; readonly name: string }[] = [
+export const kinds: readonly { readonly kind: TrackKind; readonly name: string }[] = [
   { kind: "original", name: "An original" },
   { kind: "remix", name: "A remix or bootleg" },
 ];

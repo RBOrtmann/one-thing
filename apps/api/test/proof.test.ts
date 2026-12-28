@@ -6,7 +6,7 @@ import { FakeClock, listArchive, OwnerIdText, randomIds, seedRoadmap, systemRand
 import { LocalProofStorage, SqliteRepository } from "@one-thing/adapters/local";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { createApi } from "../src/app.ts";
-import { ErrorView, ExportView, FileView, HistoryView } from "../src/contract.ts";
+import { ErrorView, ExportView, FileView, HistoryView, ThisWeekView } from "../src/contract.ts";
 
 const owner = OwnerIdText.parse("me");
 const stranger = OwnerIdText.parse("someone-else");
@@ -29,9 +29,11 @@ beforeEach(async () => {
   };
   withoutPicker = createApi(deps, () => Promise.resolve(who));
   api = createApi(deps, () => Promise.resolve(who), {
-    appKey: "app-key",
-    pickedFiles: {
-      open: (link) => Promise.resolve(link === "expired" ? null : { size: sound.length, content: new Blob([sound]).stream() }),
+    picker: {
+      appKey: "app-key",
+      pickedFiles: {
+        open: (link) => Promise.resolve(link === "expired" ? null : { size: sound.length, content: new Blob([sound]).stream() }),
+      },
     },
   });
 });
@@ -60,6 +62,24 @@ test("uploads, completes, and shows it in the history", async () => {
   expect(history.weeks).toMatchObject([
     { id: "2027-W01", status: "won", completions: [{ objectiveId: "new-idea", title: "Start a new 8-bar idea", note: null, proofs: [mp3] }] },
   ]);
+});
+
+test("rests a sketch with all of its sounds", async () => {
+  const sounds = [await uploaded("Loop.mp3"), await uploaded("Bass.mp3")];
+  await complete({ objectiveId: "new-idea", note: "Mine", proofs: sounds.map(({ file }) => ({ type: "upload", file, waveform: null })) });
+  const look = async () => ThisWeekView.parse(await (await api.request("/this-week")).json());
+  const finished = async () => (await look()).menu.find((each) => each.id === "new-idea")?.completion;
+  expect((await finished())?.rest).toEqual({ type: "can_rest", track: null });
+  const song = { type: "completion", completion: (await finished())?.id, title: "Rain loop" };
+  const rested = await api.request("/rests", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ song, weeks: 2, note: "Lower bass" }),
+  });
+  expect(rested.status).toBe(200);
+  expect((await finished())?.rest).toEqual({ type: "resting", backOn: "2027-01-19" });
+  expect((await look()).rests).toMatchObject([{
+    title: "Rain loop", isTrack: false, isReady: false, setDownOn: "2027-01-05", backOn: "2027-01-19", rested: 0, days: 14,
+    note: "Lower bass", sounds, objective: { id: "new-idea", kind: "ableton", step: null },
+  }]);
 });
 
 test("lists the contents of an uploaded ZIP, and sends it as a download", async () => {

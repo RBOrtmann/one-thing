@@ -2,6 +2,7 @@
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { chromium, devices } from "@playwright/test";
+import { HistoryView } from "@one-thing/api/contract";
 import { completeWith } from "../tests/e2e/complete.ts";
 import { tone } from "../tests/e2e/sounds.ts";
 
@@ -192,6 +193,46 @@ try {
   await page.getByRole("link", { name: "Download everything" }).scrollIntoViewIfNeeded();
   await settle();
   await page.screenshot({ path: join(images, "export-mac.png") });
+
+  await page.request.post(`${url}/test/reset?now=2027-01-05T15:00:00Z&push=on`);
+  await completeWith(page.request, "audio", [sound("Late bootleg.wav", fade)]);
+  await page.request.post(`${url}/test/clock?now=2027-01-12T15:00:00Z`);
+  await completeWith(page.request, "audio", [sound("Rain loop.wav", swell)]);
+  const opening = (screen: typeof page) => screen.locator("[data-objective=open]");
+  for (const screen of [touch, page]) {
+    await screen.unrouteAll();
+    // Like a browser that hasn't been asked yet. This one refuses every notification.
+    await screen.addInitScript("Object.defineProperty(Notification, 'permission', { get: () => 'default' })");
+    await screen.goto(url);
+    await screen.getByRole("button", { name: /Completed$/ }).click();
+    await opening(screen).getByRole("button", { name: "Let it rest" }).click();
+    const dialog = screen.getByRole("dialog", { name: "Let it rest" });
+    await dialog.getByRole("textbox", { name: /^Note/ }).fill("Drop needs work. Try the bass an octave down.");
+    await settle();
+    await screen.screenshot({ path: join(images, screen === touch ? "let-it-rest-iphone.png" : "let-it-rest-mac.png") });
+    if (screen === page) await dialog.getByRole("button", { name: "Let it rest" }).click();
+  }
+  await opened.getByText("Resting. Back").waitFor();
+  const { weeks } = HistoryView.parse(await (await page.request.get(`${url}/api/history`)).json());
+  const earlier = weeks.flatMap((week) => week.completions).find((each) => each.proofs.some((proof) => proof.type === "audio" && proof.name === "Late bootleg.wav"));
+  await page.request.post(`${url}/api/rests`, { data: { song: { type: "completion", completion: earlier?.id, title: "Late bootleg" }, weeks: 2, note: "" } });
+  await track("Night Drive", "original", "arrange");
+  await page.request.post(`${url}/test/clock?now=2027-01-19T15:00:00Z`);
+  for (const [screen, name] of [[page, "resting-mac.png"], [touch, "resting-iphone.png"]] as const) {
+    // Without a key, the page says nothing about notifications.
+    await screen.route("**/api/notifications", (route) => route.fulfill({ json: { key: null } }));
+    await screen.goto(url);
+    await screen.getByRole("region", { name: "Resting" }).waitFor();
+    await settle();
+    await screen.getByRole("region", { name: "Resting" }).evaluate((node) => { node.scrollIntoView({ block: "center" }); });
+    await screen.waitForTimeout(500);
+    await screen.screenshot({ path: join(images, name), fullPage: screen !== touch });
+  }
+  await touch.getByRole("button", { name: "Have a listen to Rain loop" }).tap();
+  await opening(touch).getByRole("note").waitFor();
+  await opening(touch).evaluate((node) => { node.scrollTop = node.scrollHeight; });
+  await settle();
+  await touch.screenshot({ path: join(images, "rested-iphone.png") });
 } finally {
   await browser.close();
   server.kill();

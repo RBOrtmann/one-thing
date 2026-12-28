@@ -1,4 +1,5 @@
 import { execFile, execFileSync } from "node:child_process";
+import { createECDH, generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { unstable_readConfig } from "wrangler";
 import { FakeAccess } from "../../../packages/adapters/test/fake-access.ts";
 import { FakeDropbox } from "../../../packages/adapters/test/fake-dropbox.ts";
-import { ErrorView, FileView, HistoryView, SharedView, ShareView, ThisWeekView } from "../src/contract.ts";
+import { ErrorView, FileView, HistoryView, NotificationsView, SharedView, ShareView, ThisWeekView } from "../src/contract.ts";
 
 // What `wrangler deploy` would send, in Cloudflare's own local runtime, with its D1. Dropbox and Cloudflare's sign-in are stand-ins.
 const root = join(import.meta.dirname, "../../..");
@@ -17,6 +18,8 @@ const folder = mkdtempSync(join(tmpdir(), "one-thing-worker-"));
 const access = new FakeAccess();
 const dropbox = new FakeDropbox();
 const picked = "RIFF1234WAVEfmt ";
+/** What Apple's push service was asked to send. */
+const pushed: string[] = [];
 const running: Miniflare[] = [];
 let script: string;
 
@@ -59,6 +62,10 @@ function start(token: string | null, settings: Record<string, string> = {}) {
         outboundService: {
           type: "fetcher",
           handler: async (sent) => {
+            if (new URL(sent.url).hostname === "web.push.apple.com") {
+              pushed.push(sent.url);
+              return new RuntimeResponse(null, { status: 201 });
+            }
             if (new URL(sent.url).hostname === "dl.dropboxusercontent.com") return new RuntimeResponse(picked, { headers: { "Content-Length": String(picked.length) } });
             const answer = sent.url === `${access.team}/cdn-cgi/access/certs` ? await access.certs() : await dropbox.fetch(sent.url, {
               method: sent.method, headers: [...sent.headers], body: await sent.arrayBuffer(),
@@ -80,7 +87,9 @@ function start(token: string | null, settings: Record<string, string> = {}) {
   };
   /** Someone without any sign-in. */
   const friend = (path: string, headers: Record<string, string> = {}) => runtime.dispatchFetch(`https://one-thing.example${path}`, { headers });
-  return { request, friend, tables };
+  /** What Cloudflare does every hour. */
+  const hourly = async () => (await runtime.getWorker()).scheduled({ cron: "0 * * * *" });
+  return { request, friend, tables, hourly, database: () => runtime.getD1Database("DB") };
 }
 
 test("plays the whole way through: the week, an upload to Dropbox, a win, and seeking in the history", async () => {
@@ -221,6 +230,48 @@ describe("the Claude connector", () => {
     const token = await access.token();
     expect((await start(token).request("/mcp", call)).status).toBe(404);
     expect((await start(token, { CONNECTOR_AUDIENCE: access.audience }).request("/mcp", call)).status).toBe(500);
+  }, 30_000);
+});
+
+describe("notifications", () => {
+  const key = JSON.stringify(generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" }));
+  const phone = createECDH("prime256v1");
+  phone.generateKeys();
+  const json = { "Content-Type": "application/json" };
+  const device = JSON.stringify({
+    endpoint: "https://web.push.apple.com/phone", keys: { p256dh: phone.getPublicKey("base64url"), auth: Buffer.alloc(16, 1).toString("base64url") },
+  });
+
+  test("say in the evening that a song is ready, and never show the private key", async () => {
+    // The app uses the real time, so it is given a time zone where it is evening now.
+    const offset = (18 - new Date().getUTCHours() + 36) % 24 - 12;
+    const zone = offset === 0 ? "Etc/GMT" : `Etc/GMT${offset > 0 ? "-" : "+"}${Math.abs(offset)}`;
+    const { request, hourly, database } = start(await access.token(), { PUSH_KEY: key, TIME_ZONE: zone });
+    const offered = await (await request("/api/notifications")).text();
+    expect(NotificationsView.parse(JSON.parse(offered)).key).toMatch(/^B[\w-]{86}$/);
+    expect(offered).not.toContain('"d"');
+    expect((await request("/api/notifications/devices", { method: "POST", headers: json, body: device })).status).toBe(200);
+    await request("/api/this-week");
+    expect((await request("/api/tracks", { method: "POST", headers: json, body: JSON.stringify({ title: "Rain", kind: "original", from: "mix" }) })).status).toBe(200);
+    const [track] = ThisWeekView.parse(await (await request("/api/this-week")).json()).tracks;
+    const rested = await request("/api/rests", {
+      method: "POST", headers: json, body: JSON.stringify({ song: { type: "track", track: track?.id }, weeks: 1, note: "" }),
+    });
+    expect(rested.status).toBe(200);
+
+    await hourly();
+    expect(pushed).toEqual([]);
+    await (await database()).prepare("UPDATE rests SET set_down_on = '2026-01-01', back_on = '2026-01-08'").run();
+    await hourly();
+    await hourly();
+    expect(pushed).toEqual(["https://web.push.apple.com/phone"]);
+  }, 30_000);
+
+  test("are off without a key", async () => {
+    const { request, hourly } = start(await access.token());
+    expect(await (await request("/api/notifications")).json()).toEqual({ key: null });
+    expect((await request("/api/notifications/devices", { method: "POST", headers: json, body: device })).status).toBe(400);
+    expect(await hourly()).toMatchObject({ outcome: "ok" });
   }, 30_000);
 });
 

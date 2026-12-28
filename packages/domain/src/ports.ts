@@ -1,6 +1,8 @@
-import type { CompletionId, OwnerId, ShareId } from "./ids.ts";
+import type { CompletionId, OwnerId, RestId, ShareId } from "./ids.ts";
 import type { Milestone, Objective } from "./objective.ts";
 import type { FileProof } from "./proof.ts";
+import type { Device, DeviceAddress } from "./nudges.ts";
+import type { Rest } from "./rest.ts";
 import type { Share } from "./share.ts";
 import type { Spinner } from "./spinners.ts";
 import type { Track, TrackStep } from "./track.ts";
@@ -40,6 +42,10 @@ export type Records = Roadmap & {
   readonly spinners: readonly Spinner[];
   /** The completions that friends can open by link. */
   readonly shares: readonly Share[];
+  /** Songs that were set down, in that order. */
+  readonly rests: readonly Rest[];
+  /** Where notifications go. */
+  readonly devices: readonly Device[];
 };
 
 /** Records to add or replace. A completion can only be added, and takes its files out of the uploads. */
@@ -56,6 +62,12 @@ export type Changes = {
   readonly share?: Share;
   /** Stops sharing this completion. */
   readonly unshared?: CompletionId;
+  readonly rests?: readonly Rest[];
+  /** Rests that are over. */
+  readonly ended?: readonly RestId[];
+  readonly device?: Device;
+  /** Devices that no longer take notifications. */
+  readonly goneDevices?: readonly DeviceAddress[];
 };
 
 /** What a link leads to. The step is the one its objective is of a track, if any. */

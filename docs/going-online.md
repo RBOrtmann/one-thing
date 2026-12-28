@@ -107,6 +107,23 @@ Until this is done, a shared link asks for a sign-in.
 
 To stop all sharing at once, remove that path. To stop one link, turn it off in History.
 
+## 9. Turn on notifications
+
+> **Status:** planned. The app's side is built, and these steps haven't been tried yet.
+
+Without this, resting songs are listed but nothing is sent.
+
+1. Make a key and save it as a secret, in one go, so it is never on the screen:
+
+   ```sh
+   node -e 'console.log(JSON.stringify(crypto.generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" })))' \
+     | npx wrangler secret put PUSH_KEY
+   ```
+
+2. On each device, open the app, let a song rest, and allow notifications. On an iPhone, open it from the Home Screen.
+
+Keep the same key. With a new one, a device gets nothing until the app is opened on it again. To stop all notifications, delete the `PUSH_KEY` secret.
+
 ## Deploying changes
 
 Once this is connected, every merge to `main` goes online by itself. Protect `main` first, as [Workflow](workflow.md#enforcement) describes. GitHub does this for a public repository, or for a private one on a paid plan.

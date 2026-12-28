@@ -1,11 +1,16 @@
 import { expect, test } from "vitest";
 import {
-  filesPerPart, getExport, parseFileRef, parseShareId, type Completion, type NonEmpty, type Proof, type Records, type Repository,
+  filesPerPart, getExport, parseDeviceAddress, parseFileRef, parseLocalDate, parseRestId, parseShareId, type Completion, type NonEmpty, type Proof, type Records, type Repository, type Rest,
 } from "../src/index.ts";
 import { completionId, milestone, must, objective, openWeek, owner, week } from "./build.ts";
 
 const idea = objective("new-idea");
 const file = (id: string, originalName: string): Proof => ({ type: "document", file: must(parseFileRef(id)), originalName, size: 10 });
+
+const rest: Rest = {
+  id: must(parseRestId("r1")), ownerId: owner, subject: { type: "sketch", completion: completionId("c1"), title: "Rain loop" },
+  setDownOn: must(parseLocalDate("2027-01-05")), backOn: must(parseLocalDate("2027-01-12")), note: "Lower bass", nudged: false,
+};
 
 function completed(id: string, weekId: string, proofs: NonEmpty<Proof>): Completion {
   return {
@@ -18,6 +23,7 @@ function exported(completions: readonly Completion[]) {
   const records: Records = {
     version: 7, milestones: [milestone("one", 0)], objectives: [idea], removed: [], tracks: [], spinners: [], shares: [{ id: must(parseShareId("s1")), ownerId: owner, completionId: completionId("c1") }],
     weeks: [openWeek("2027-W01", [idea])], completions,
+    rests: [rest], devices: [{ ownerId: owner, address: must(parseDeviceAddress("https://web.push.apple.com/a")), publicKey: "p", secret: "s" }],
     uploads: [{ type: "document", file: must(parseFileRef("unused")), originalName: "Unused.png", size: 10 }],
   };
   const repository: Repository = {
@@ -31,11 +37,11 @@ function exported(completions: readonly Completion[]) {
 const paths = async (...proofs: NonEmpty<Proof>) =>
   (await exported([completed("c1", "2027-W01", proofs)])).parts.flat().map((each) => each.path);
 
-test("holds every record, and leaves out links for friends and uploads that never became proof", async () => {
+test("holds every record, and leaves out links for friends, devices and uploads that never became proof", async () => {
   const completion = completed("c1", "2027-W01", [file("f1", "Cover.png")]);
   const { records, parts } = await exported([completion]);
   expect(records).toEqual({
-    milestones: [milestone("one", 0)], objectives: [idea], removed: [], tracks: [], spinners: [],
+    milestones: [milestone("one", 0)], objectives: [idea], removed: [], tracks: [], spinners: [], rests: [rest],
     weeks: [openWeek("2027-W01", [idea])], completions: [completion],
   });
   expect(parts).toEqual([[{ file: "f1", path: "proof/2027-W01/Cover.png", size: 10 }]]);

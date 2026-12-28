@@ -1,4 +1,4 @@
-import type { MenuItemView } from "@one-thing/api/contract";
+import type { ProofView } from "@one-thing/api/contract";
 import { useEffect } from "react";
 import { fileAddress } from "../api.ts";
 import { ownSounds } from "../own-sounds.ts";
@@ -8,8 +8,8 @@ import { ProofList } from "./proof.tsx";
 import { usePlayer } from "./use-player.ts";
 
 type Props = {
-  readonly completion: NonNullable<MenuItemView["completion"]>;
-  /** The dates of the week, shown in the player. */
+  readonly completion: { readonly note: string | null; readonly proofs: readonly ProofView[] };
+  /** Shown under the name of a sound in the player, such as the dates of the week. */
   readonly week: string;
   readonly isOpen: boolean;
 };

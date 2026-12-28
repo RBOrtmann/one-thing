@@ -1,5 +1,5 @@
 import type { CompletedView, ObjectiveView, ThisWeekView } from "@one-thing/api/contract";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Point } from "../motion.ts";
 import { printFor, printsFor } from "@one-thing/api/prints";
 import { monthName, weekRange } from "../words.ts";
@@ -7,7 +7,10 @@ import { AbletonCount } from "./ableton-count.tsx";
 import { CurrentTrack } from "./current-track.tsx";
 import { MenuItem } from "./menu-item.tsx";
 import { ReleaseCount } from "./release-count.tsx";
+import { Resting } from "./resting.tsx";
 import { useFlood } from "./use-flood.tsx";
+import { useInertRoot } from "./use-inert-root.ts";
+import { useNudges } from "./use-nudges.ts";
 import { YearSquares } from "./year-squares.tsx";
 
 type Props = { readonly week: ThisWeekView; readonly reload: () => Promise<void> };
@@ -33,18 +36,8 @@ export function ThisWeek({ week, reload }: Props) {
   const items = [...week.menu, ...week.onTheSide];
   const prints = printsFor(items);
   const openId = items.find((each) => each.id === open?.id)?.id ?? items.find((each) => each.id === open?.replaces)?.id ?? null;
-  const isAnyOpen = openId !== null;
-
-  // An open objective covers the window, so nothing behind it can be reached. This has to be undone before the
-  // focus returns to the card, so it can't wait for useEffect.
-  useLayoutEffect(() => {
-    const root = document.getElementById("root");
-    if (root === null || !isAnyOpen) return;
-    root.inert = true;
-    return () => {
-      root.inert = false;
-    };
-  }, [isAnyOpen]);
+  const nudges = useNudges();
+  useInertRoot(openId !== null);
 
   // The button that was pressed is gone after completing, so the good news takes the focus.
   useEffect(() => {
@@ -68,6 +61,7 @@ export function ThisWeek({ week, reload }: Props) {
   const itemProps = (item: ObjectiveView, place: number) => ({
     item,
     week,
+    nudges,
     place,
     print: prints.get(item.id) ?? printFor(item),
     isOpen: openId === item.id,
@@ -124,7 +118,7 @@ export function ThisWeek({ week, reload }: Props) {
         </div>
       </div>
       {isWon && year}
-      <CurrentTrack tracks={week.tracks} reload={reload} />
+      <CurrentTrack tracks={week.tracks} today={week.today} nudges={nudges} reload={reload} />
       {week.ableton.mode === "ableton_only" && week.status === "open" && (
         <p className="max-w-xl text-[19px] leading-snug font-extrabold tracking-[-0.02em]">
           Only Ableton objectives can win this week, because {monthName(week.ableton.month)} needs every week it has left.
@@ -155,6 +149,7 @@ export function ThisWeek({ week, reload }: Props) {
           Completed “{departed}”.
         </p>
       )}
+      <Resting rests={week.rests} today={week.today} nudges={nudges} reload={reload} />
       {!isWon && year}
       {flood}
     </main>

@@ -77,6 +77,21 @@ export function localDateAt(instant: Date, zone: TimeZone): LocalDate {
   return dateFromDay(dayNumber(part("year"), part("month"), part("day")));
 }
 
+/** The hour of the day it is in `zone` at `instant`, from 0 to 23. */
+export function hourAt(instant: Date, zone: TimeZone): number {
+  const text = new Intl.DateTimeFormat("en-US", { timeZone: zone, numberingSystem: "latn", hour: "numeric", hourCycle: "h23" }).format(instant);
+  return Number(text);
+}
+
+export function addDays(date: LocalDate, days: number): LocalDate {
+  return dateFromDay(dayFromDate(date) + days);
+}
+
+/** How many days `to` is after `from`. */
+export function daysBetween(from: LocalDate, to: LocalDate): number {
+  return dayFromDate(to) - dayFromDate(from);
+}
+
 export function weekOf(date: LocalDate): WeekId {
   return weekFromMonday(mondayOf(dayFromDate(date)));
 }

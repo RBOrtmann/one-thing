@@ -1,12 +1,13 @@
 import { abletonStanding, type AbletonStanding } from "./ableton-minimum.ts";
 import {
-  weekAt, weekDays, weeksBetween, weeksInYear, yearOf, type LocalDate, type TimeZone, type WeekId,
+  localDateAt, weekAt, weekDays, weeksBetween, weeksInYear, yearOf, type LocalDate, type TimeZone, type WeekId,
 } from "./calendar.ts";
 import type { ObjectiveId, OwnerId } from "./ids.ts";
 import { menuProblems, proposeMenu, type MenuProblem } from "./menu.ts";
 import { availableObjectives, type Milestone, type Objective } from "./objective.ts";
 import type { Changes, Clock, Records, Repository } from "./ports.ts";
 import { releases, type Releases } from "./releases.ts";
+import { restOption, restOverviews, type RestOption, type RestOverview } from "./rest.ts";
 import { fail, ok, type Result } from "./result.ts";
 import { offerableObjectives, roadmapStepsFinishedBy, trackSteps, type Track, type TrackStep } from "./track.ts";
 import { closeWeek, isAbletonWeek, type Completion, type Week } from "./week.ts";
@@ -20,6 +21,8 @@ export type MenuEntry = {
   readonly completion: Completion | null;
   /** Roadmap steps that completing this finishes too. */
   readonly alsoFinishes: readonly Objective[];
+  /** Whether what was made can be set down for a while. Null when there is nothing to come back to. */
+  readonly rest: RestOption | null;
 };
 
 export type TrackProgress = {
@@ -29,6 +32,7 @@ export type TrackProgress = {
 };
 
 export type ThisWeek = {
+  readonly today: LocalDate;
   readonly week: Week;
   readonly days: { readonly monday: LocalDate; readonly sunday: LocalDate };
   readonly standing: AbletonStanding;
@@ -38,6 +42,8 @@ export type ThisWeek = {
   /** Tracks that aren't released yet, in the order they were started. */
   readonly tracks: readonly TrackProgress[];
   readonly releases: Releases;
+  /** Songs that were set down. The ones that are ready come first. */
+  readonly rests: readonly RestOverview[];
   /** Every week of the year. `null` is a week the app has no record of, because it is ahead or before the first use. */
   readonly year: { readonly year: number; readonly weeks: readonly { readonly id: WeekId; readonly status: Week["status"] | null }[] };
 };
@@ -63,6 +69,7 @@ export type State = {
   readonly uploads: Records["uploads"];
   readonly removed: Records["removed"];
   readonly shares: Records["shares"];
+  readonly rests: Records["rests"];
   readonly tracks: readonly Track[];
   readonly milestones: readonly Milestone[];
   readonly week: Week;
@@ -107,10 +114,10 @@ function currentState(
   records: Records,
 ): Result<{ readonly state: State; readonly started: readonly Week[] }, StartError> {
   const current = weekAt(deps.clock.now(), deps.timeZone);
-  const { weeks, completions, objectives, milestones, uploads, tracks, removed, shares } = records;
+  const { weeks, completions, objectives, milestones, uploads, tracks, removed, shares, rests } = records;
   const abletonWeeks = new Set(weeks.filter((week) => isAbletonWeek(week, completions)).map((week) => week.id));
   const standing = abletonStanding(current, abletonWeeks);
-  const rest = { standing, completions, objectives, uploads, tracks, milestones, removed, shares };
+  const rest = { standing, completions, objectives, uploads, tracks, milestones, removed, shares, rests };
 
   const existing = weeks.find((week) => week.id === current);
   if (existing !== undefined) return ok({ state: { ...rest, week: existing, weeks }, started: [] });
@@ -165,7 +172,9 @@ export async function getThisWeek(
   const { week, standing, weeks, completions, objectives, tracks } = state.value;
   const statuses = new Map(weeks.map((each) => [each.id, each.status]));
   const year = yearOf(week.id);
+  const today = localDateAt(deps.clock.now(), deps.timeZone);
   return ok({
+    today,
     week,
     days: weekDays(week.id),
     standing,
@@ -178,6 +187,7 @@ export async function getThisWeek(
         completed: completion !== undefined || objective.progress === "done",
         completion: completion ?? null,
         alsoFinishes: completion === undefined ? finishedWith(objective, state.value) : [],
+        rest: completion === undefined ? null : restOption(completion, state.value),
       };
     }),
     onTheSide:
@@ -186,6 +196,7 @@ export async function getThisWeek(
         : [],
     tracks: tracks.filter((each) => each.status !== "released").map((track) => ({ track, steps: stepsOf(track, objectives) })),
     releases: releases(state.value, standing.month, deps.timeZone),
+    rests: restOverviews(state.value, today),
     year: { year, weeks: weeksInYear(year).map((id) => ({ id, status: statuses.get(id) ?? null })) },
   });
 }

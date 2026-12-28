@@ -29,31 +29,46 @@ export async function startTrack(
 ): Promise<Result<null, TrackError>> {
   const title = cleanTitle(input.title, trackTitleLimit);
   if (!title.ok) return title;
-  const track: Track = { id: deps.ids.track(), ownerId: owner, title: title.value, kind: input.kind, status: "current" };
-  const ids: Readonly<Record<TrackStep, ObjectiveId>> = {
+  const track: Track = { id: deps.ids.track(), ownerId: owner, title: title.value, kind: input.kind, status: "current", startedFrom: null };
+  const ids = newStepIds(deps);
+  return updateWeek<null, TrackError>(deps, owner, (state) => ok({ value: null, changes: startingTrack(state, track, input.from, ids) }));
+}
+
+export type StepIds = Readonly<Record<TrackStep, ObjectiveId>>;
+
+export function newStepIds(deps: TrackDependencies): StepIds {
+  return {
     arrange: deps.ids.objective(),
     mix: deps.ids.objective(),
     master: deps.ids.objective(),
     publish: deps.ids.objective(),
   };
-  return updateWeek<null, TrackError>(deps, owner, (state) => {
-    const position = Math.max(0, ...state.objectives.map((each) => each.position)) + 1;
-    const steps = stepObjectives(track, input.from, position, (step) => ids[step]);
-    const tracks = [...state.tracks.map(setAside), track];
-    const objectives = [...state.objectives, ...steps];
-    return ok({ value: null, changes: { tracks: changed(state.tracks, tracks), objectives: steps, ...menuChange(state, tracks, objectives) } });
-  });
 }
 
-/** Goes back to a track that was set aside, or with `null`, sets the current one aside. */
+/** What changes when a new track becomes the current one. */
+export function startingTrack(state: State, track: Track, from: TrackStep, ids: StepIds): Changes {
+  const position = Math.max(0, ...state.objectives.map((each) => each.position)) + 1;
+  const steps = stepObjectives(track, from, position, (step) => ids[step]);
+  const tracks = [...state.tracks.map(setAside), track];
+  const objectives = [...state.objectives, ...steps];
+  return { tracks: changed(state.tracks, tracks), objectives: steps, ...menuChange(state, tracks, objectives) };
+}
+
+/** Goes back to a track that was set aside, which ends its rest, or with `null`, sets the current one aside. */
 export function chooseTrack(deps: Dependencies, owner: OwnerId, chosen: TrackId | null): Promise<Result<null, TrackError>> {
   return updateWeek<null, TrackError>(deps, owner, (state) => {
     const found = state.tracks.find((each) => each.id === chosen);
     if (chosen !== null && (found === undefined || found.status === "released")) return fail({ code: "track_unknown" });
     if (found?.status === "current") return ok({ value: null, changes: null });
-    const tracks = state.tracks.map((each): Track => (each.id === chosen ? { ...each, status: "current" } : setAside(each)));
-    return ok({ value: null, changes: { tracks: changed(state.tracks, tracks), ...menuChange(state, tracks, state.objectives) } });
+    return ok({ value: null, changes: choosingTrack(state, chosen) });
   });
+}
+
+/** What changes when another track, or none, becomes the current one. */
+export function choosingTrack(state: State, chosen: TrackId | null): Changes {
+  const tracks = state.tracks.map((each): Track => (each.id === chosen ? { ...each, status: "current" } : setAside(each)));
+  const ended = state.rests.filter(({ subject }) => subject.type === "track" && subject.track === chosen).map((each) => each.id);
+  return { tracks: changed(state.tracks, tracks), ended, ...menuChange(state, tracks, state.objectives) };
 }
 
 /** Changes a track's title, and the wording of its remaining steps, except those I have reworded myself. */

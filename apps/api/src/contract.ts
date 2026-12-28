@@ -1,8 +1,8 @@
 // What the API sends and accepts. The web app parses every answer with these schemas too.
-import { spinnerTypes, trackSteps } from "@one-thing/domain";
+import { restLengths, spinnerTypes, trackSteps } from "@one-thing/domain";
 import { z } from "zod";
 
-export { noteLimit, pickedLimit, trackSteps, uploadLimit, waveformLength } from "@one-thing/domain";
+export { noteLimit, pickedLimit, restLengths, trackSteps, uploadLimit, waveformLength } from "@one-thing/domain";
 
 const Kind = z.enum(["ableton", "release_setup", "publish"]);
 const Size = z.enum(["tiny", "normal"]);
@@ -28,8 +28,9 @@ export const ObjectiveView = z.object({
 export type ObjectiveView = z.infer<typeof ObjectiveView>;
 
 const storedFile = { file: z.string(), name: z.string(), size: z.int() };
+const AudioView = z.object({ type: z.literal("audio"), waveform: z.array(z.number()).nullable(), ...storedFile });
 export const FileView = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("audio"), waveform: z.array(z.number()).nullable(), ...storedFile }),
+  AudioView,
   z.object({ type: z.literal("archive"), entries: z.array(z.string()), ...storedFile }),
   z.object({ type: z.literal("document"), isImage: z.boolean(), ...storedFile }),
 ]);
@@ -42,10 +43,17 @@ export const ProofView = z.discriminatedUnion("type", [
 ]);
 export type ProofView = z.infer<typeof ProofView>;
 
+/** Whether what was made can be set down for a while. A track keeps its own name, and a sketch gets one. */
+const RestOptionView = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("can_rest"), track: z.string().nullable() }),
+  z.object({ type: z.literal("resting"), backOn: z.iso.date() }),
+]);
+export type RestOptionView = z.infer<typeof RestOptionView>;
+
 export const MenuItemView = ObjectiveView.extend({
   completed: z.boolean(),
   /** What was added when it was completed. Null while it is open, and when something else finished it. */
-  completion: z.object({ note: z.string().nullable(), proofs: z.array(ProofView) }).nullable(),
+  completion: z.object({ id: z.string(), note: z.string().nullable(), proofs: z.array(ProofView), rest: RestOptionView.nullable() }).nullable(),
   /** Titles of the roadmap steps that completing it finishes too. */
   alsoFinishes: z.array(z.string()),
 });
@@ -60,7 +68,28 @@ export const TrackView = z.object({
 });
 export type TrackView = z.infer<typeof TrackView>;
 
+/** A song that was set down, to come back to with fresh ears. */
+export const RestView = z.object({
+  id: z.string(),
+  title: z.string(),
+  /** A sketch isn't a track yet, so picking it up asks what it needs next. */
+  isTrack: z.boolean(),
+  isReady: z.boolean(),
+  setDownOn: z.iso.date(),
+  backOn: z.iso.date(),
+  /** How many of the days have passed. */
+  rested: z.int(),
+  days: z.int(),
+  note: z.string().nullable(),
+  /** Its latest sounds. */
+  sounds: z.array(AudioView),
+  /** What it was last worked on for, which decides its print. */
+  objective: z.object({ id: z.string(), kind: Kind, step: TrackStep.nullable() }),
+});
+export type RestView = z.infer<typeof RestView>;
+
 export const ThisWeekView = z.object({
+  today: z.iso.date(),
   id: z.string(),
   status: WeekStatus,
   monday: z.iso.date(),
@@ -76,6 +105,8 @@ export const ThisWeekView = z.object({
   onTheSide: z.array(ObjectiveView),
   /** Tracks that aren't released yet. */
   tracks: z.array(TrackView),
+  /** The ones that are ready come first. */
+  rests: z.array(RestView),
   releases: z.object({
     last: z.object({ title: z.string().nullable(), on: z.iso.date(), url: z.url({ protocol: /^https?$/ }) }).nullable(),
     onSoundCloudThisMonth: z.boolean(),
@@ -203,6 +234,34 @@ export const StartTrackInput = z.object({ title: z.string(), kind: TrackKind, fr
 export type StartTrackInput = z.infer<typeof StartTrackInput>;
 export const ChooseTrackInput = z.object({ id: z.string().nullable() });
 
+const RestLength = z.union([z.literal(restLengths[0]), z.literal(restLengths[1])]);
+export type RestLength = z.infer<typeof RestLength>;
+/** A completion that is part of a track rests the track, and then the title isn't used. */
+export const LetItRestInput = z.object({
+  song: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("track"), track: z.string() }),
+    z.object({ type: z.literal("completion"), completion: z.string(), title: z.string() }),
+  ]),
+  weeks: RestLength,
+  note: z.string(),
+});
+export type LetItRestInput = z.infer<typeof LetItRestInput>;
+export const RestLongerInput = z.object({ weeks: RestLength, note: z.string() });
+export type RestLongerInput = z.infer<typeof RestLongerInput>;
+/** What a sketch becomes and what it needs next. A track knows already. */
+export const PickUpInput = z.object({ start: z.object({ kind: TrackKind, from: TrackStep }).nullable() });
+export type PickUpInput = z.infer<typeof PickUpInput>;
+
+/** The key a browser needs before it accepts notifications from this app, or null where the app can't send any. */
+export const NotificationsView = z.object({ key: z.string().nullable() });
+export type NotificationsView = z.infer<typeof NotificationsView>;
+/** What a notification says, and which rested song it is about. */
+export const NudgeView = z.object({ rest: z.string(), title: z.string(), body: z.string() });
+export type NudgeView = z.infer<typeof NudgeView>;
+/** Where to send notifications for one device. Browsers call this a push subscription. */
+export const DeviceInput = z.object({ endpoint: z.string(), keys: z.object({ p256dh: z.string(), auth: z.string() }) });
+export type DeviceInput = z.infer<typeof DeviceInput>;
+
 export const SpinnerType = z.enum(spinnerTypes);
 export type SpinnerType = z.infer<typeof SpinnerType>;
 export const SpinnerView = z.object({
@@ -231,6 +290,7 @@ export type ExportView = z.infer<typeof ExportView>;
 
 export const ErrorCode = z.enum([
   "already_completed",
+  "already_resting",
   "archive_unreadable",
   "breaks_menu_rules",
   "changed_elsewhere",
@@ -252,6 +312,7 @@ export const ErrorCode = z.enum([
   "not_found",
   "not_on_menu",
   "note_too_long",
+  "nothing_to_rest",
   "nothing_to_share",
   "objective_done",
   "objective_unavailable",
@@ -260,9 +321,11 @@ export const ErrorCode = z.enum([
   "picked_link_expired",
   "proof_required",
   "proof_type_not_accepted",
+  "rest_unknown",
   "server_error",
   "signed_out",
   "stage_unknown",
+  "step_required",
   "title_required",
   "title_too_long",
   "track_unknown",

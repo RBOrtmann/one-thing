@@ -10,10 +10,10 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "vite build apps/web --logLevel warn && vite build apps/web --config apps/web/vite.share.config.ts --logLevel warn",
+    "build": "vite build apps/web --logLevel warn && vite build apps/web --config apps/web/vite.share.config.ts --logLevel warn && vite build apps/web --config apps/web/vite.sw.config.ts --logLevel warn",
     "start": "npm run build && node --disable-warning=ExperimentalWarning apps/api/src/server.ts",
     "check": "npm run typecheck && npm run lint && npm test && npm run e2e && npm run docs:check",
-    "typecheck": "node scripts/check-compiler.ts && tsc -p tsconfig.json && tsc -p packages/domain/tsconfig.json && tsc -p apps/web/tsconfig.json",
+    "typecheck": "node scripts/check-compiler.ts && tsc -p tsconfig.json && tsc -p packages/domain/tsconfig.json && tsc -p apps/web/tsconfig.json && tsc -p apps/web/service-worker/tsconfig.json",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "e2e": "npm run build && playwright test",

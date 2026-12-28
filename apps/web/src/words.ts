@@ -20,6 +20,32 @@ export function fullDayName(date: string): string {
   return format(date, { year: "numeric", month: "long", day: "numeric" });
 }
 
+/** "Tuesday, January 19". */
+export function dayName(date: string): string {
+  return format(date, { weekday: "long", month: "long", day: "numeric" });
+}
+
+/** "Tue, Jan 19". */
+export function shortDayName(date: string): string {
+  return format(date, { weekday: "short", month: "short", day: "numeric" });
+}
+
+const dayLength = 24 * 60 * 60 * 1000;
+const startOf = (date: string): number => Date.parse(`${date}T00:00:00Z`);
+
+export function daysAfter(date: string, days: number): string {
+  return new Date(startOf(date) + days * dayLength).toISOString().slice(0, 10);
+}
+
+/** "today", "3 days ago" or "2 weeks ago". */
+export function agoText(date: string, today: string): string {
+  const days = Math.round((startOf(today) - startOf(date)) / dayLength);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days === 7) return "a week ago";
+  return days % 7 === 0 ? `${days / 7} weeks ago` : `${days} days ago`;
+}
+
 export function monthName(month: string): string {
   return format(`${month}-01`, { month: "long" });
 }
@@ -106,6 +132,8 @@ export function errorText(error: ErrorCode | "unreachable"): string {
   switch (error) {
     case "already_completed":
       return "That one is already completed this week, so it stays on the menu.";
+    case "already_resting":
+      return "That song is already resting. Reload the page to see it.";
     case "archive_unreadable":
       return "This ZIP can't be opened. Make it again, then retry.";
     case "breaks_menu_rules":
@@ -140,12 +168,16 @@ export function errorText(error: ErrorCode | "unreachable"): string {
       return "Paste the full link, starting with https:// or http://.";
     case "note_too_long":
       return "Keep the note to 5,000 characters or fewer.";
+    case "nothing_to_rest":
+      return "There is no sound here to come back to.";
     case "nothing_to_share":
       return "Only sounds, pictures and links can be shared, and this has none.";
     case "needed_for_menus":
       return "Every week needs something to offer, so keep at least three Ableton objectives for any week, one of them 20 minutes or less. Add another first.";
     case "objective_done":
       return "That objective is already done, so it stays as it is. Reload the page.";
+    case "rest_unknown":
+      return "That song isn't resting any more. Reload the page.";
     case "stage_unknown":
       return "That stage isn't on the roadmap any more. Reload the page.";
     case "waits_in_circle":
@@ -163,6 +195,8 @@ export function errorText(error: ErrorCode | "unreachable"): string {
       return "This objective doesn't accept that kind of proof.";
     case "signed_out":
       return "You are signed out. Reload the page to sign in.";
+    case "step_required":
+      return "Say what it needs next first.";
     case "title_required":
       return "Write a title first.";
     case "title_too_long":

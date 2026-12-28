@@ -1,6 +1,6 @@
 import {
-  CompletedView, Done, ErrorView, ExportView, FileView, HistoryView, PickerView, RoadmapView, ShareView, SpinnersView, SwapOptionsView, ThisWeekView, type CompleteInput, type ErrorCode,
-  type ObjectiveInput, type OrderInput, type PickInput, type SpinnerListsInput, type SpinnerType, type StartTrackInput,
+  CompletedView, Done, ErrorView, ExportView, FileView, HistoryView, NotificationsView, PickerView, RoadmapView, ShareView, SpinnersView, SwapOptionsView, ThisWeekView, type CompleteInput, type DeviceInput, type ErrorCode, type LetItRestInput,
+  type ObjectiveInput, type OrderInput, type PickInput, type PickUpInput, type RestLongerInput, type SpinnerListsInput, type SpinnerType, type StartTrackInput,
 } from "@one-thing/api/contract";
 import type { z } from "zod";
 import { noteSignedOut } from "./signed-out.ts";
@@ -111,5 +111,11 @@ export const api = {
   reorder: (input: OrderInput) => send(Done, "/roadmap/order", "PUT", input),
   startTrack: (input: StartTrackInput) => send(Done, "/tracks", "POST", input),
   chooseTrack: (id: string | null) => send(Done, "/tracks/current", "PUT", { id }),
+  letItRest: (input: LetItRestInput) => send(Done, "/rests", "POST", input),
+  restLonger: (id: string, input: RestLongerInput) => send(Done, `/rests/${encodeURIComponent(id)}`, "PUT", input),
+  letItGo: (id: string) => send(Done, `/rests/${encodeURIComponent(id)}`, "DELETE"),
+  pickUp: (id: string, input: PickUpInput) => send(Done, `/rests/${encodeURIComponent(id)}/picked-up`, "POST", input),
+  notifications: () => send(NotificationsView, "/notifications"),
+  addDevice: (input: DeviceInput) => send(Done, "/notifications/devices", "POST", input),
   renameTrack: (id: string, title: string) => send(Done, `/tracks/${encodeURIComponent(id)}`, "PATCH", { title }),
 };

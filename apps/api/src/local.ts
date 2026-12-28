@@ -2,7 +2,7 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { seedRoadmap } from "@one-thing/adapters";
 import { Hono } from "hono";
-import { createApi, type ApiDependencies, type Picker } from "./app.ts";
+import { createApi, type ApiDependencies, type Extras, type Picker } from "./app.ts";
 import { onlyOwner } from "./owner.ts";
 import { createShares } from "./share.ts";
 
@@ -12,7 +12,7 @@ const localNames = new Set(["localhost", "127.0.0.1"]);
 export type { Picker };
 
 /** The whole app for one computer: the API with a fixed user, and the built web app. */
-export async function createLocalApp(deps: ApiDependencies, picker: Picker | null = null): Promise<Hono> {
+export async function createLocalApp(deps: ApiDependencies, extras: Extras = {}): Promise<Hono> {
   await deps.repository.addRoadmap(onlyOwner, seedRoadmap(onlyOwner));
   const app = new Hono();
   // There is no sign-in here, so refuse other names that point at this computer.
@@ -20,7 +20,7 @@ export async function createLocalApp(deps: ApiDependencies, picker: Picker | nul
     if (!localNames.has(new URL(context.req.url).hostname)) return context.text("Not found", 404);
     return next();
   });
-  app.route("/api", createApi(deps, () => Promise.resolve(onlyOwner), picker));
+  app.route("/api", createApi(deps, () => Promise.resolve(onlyOwner), extras));
   app.use(serveStatic({ root: webFolder }));
   app.route("/share", createShares(deps));
   app.get("*", serveStatic({ root: webFolder, path: "index.html" }));

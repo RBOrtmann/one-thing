@@ -9,6 +9,7 @@ export type ObjectiveId = Brand<string, "ObjectiveId">;
 export type TrackId = Brand<string, "TrackId">;
 export type CompletionId = Brand<string, "CompletionId">;
 export type ShareId = Brand<string, "ShareId">;
+export type RestId = Brand<string, "RestId">;
 export type FileRef = Brand<string, "FileRef">;
 
 export type InvalidId = { readonly code: "invalid_id" };
@@ -29,4 +30,5 @@ export const parseObjectiveId = idParser<ObjectiveId>();
 export const parseTrackId = idParser<TrackId>();
 export const parseCompletionId = idParser<CompletionId>();
 export const parseShareId = idParser<ShareId>();
+export const parseRestId = idParser<RestId>();
 export const parseFileRef = idParser<FileRef>();

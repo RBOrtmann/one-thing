@@ -8,7 +8,8 @@ import { Drawing, groundLook } from "./drawing.tsx";
 type Props = {
   readonly title: string;
   readonly subtitle: string;
-  readonly week: number;
+  /** The big number behind the drawing, if it belongs to a week. */
+  readonly week: number | null;
   readonly print: Print;
   readonly isOpen: boolean;
   /** Where its circle grows from and shrinks back to. Without one, the page is simply there or gone. */
@@ -76,12 +77,14 @@ export function ObjectivePage({ title, subtitle, week, print, isOpen, origin, on
       className={`on-print fixed inset-0 z-10 overflow-x-hidden overflow-y-auto overscroll-contain outline-none ${groundLook[print.ground]}`}
     >
       <div className="relative mx-auto flex min-h-full max-w-[1280px] flex-col gap-4 px-5 pt-3 pb-14 sm:px-14 sm:pt-6 lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-14">
-        <p
-          aria-hidden="true"
-          className="headline pointer-events-none absolute top-20 left-4 text-[110px] opacity-15 sm:left-12 sm:text-[clamp(110px,17vw,220px)]"
-        >
-          {week}
-        </p>
+        {week !== null && (
+          <p
+            aria-hidden="true"
+            className="headline pointer-events-none absolute top-20 left-4 text-[110px] opacity-15 sm:left-12 sm:text-[clamp(110px,17vw,220px)]"
+          >
+            {week}
+          </p>
+        )}
         <Button data-rise className="relative inline-flex items-center gap-2.5 self-start justify-self-start lg:col-span-2" onClick={onClose}>
           <svg width="18" height="16" viewBox="0 0 18 16" aria-hidden="true" className="fill-none stroke-current stroke-[2.4]">
             <path d="M17 8H3M8 2.5 2.5 8 8 13.5" />

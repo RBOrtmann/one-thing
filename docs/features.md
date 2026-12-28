@@ -1,6 +1,6 @@
 # Features
 
-> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen, following a track, the release status, uploading proof, completing an objective, history with playback, the roadmap page and the phone view are built and online. So are picking from Dropbox and completing on the phone. Editing the roadmap and the two spinners are built, on both devices. Downloading a copy of everything is built, on the Mac. Reminders are still planned.
+> **Status:** the rules for weeks, menus and the Ableton minimum are built and tested in [`packages/domain`](../packages/domain/test), and so are saving, swapping and the starter roadmap. The weekly screen, following a track, the release status, uploading proof, completing an objective, history with playback, the roadmap page and the phone view are built and online. So are picking from Dropbox and completing on the phone. Editing the roadmap and the two spinners are built, on both devices. Downloading a copy of everything is built, on the Mac. Letting a song rest is built, and its notifications wait for [a key](going-online.md#9-turn-on-notifications). The weekly reminders are still planned.
 
 ## The weekly loop
 
@@ -74,6 +74,40 @@ stateDiagram-v2
 - Renaming a track rewords its remaining steps, except any I have reworded myself.
 
 Tests: [steps and the menu](../packages/domain/test/track.test.ts), [starting, finishing and choosing](../packages/adapters/test/track.test.ts), [on the screen](../tests/e2e/track.spec.ts).
+
+## Letting a song rest
+
+> **Status:** built and tested here, with a stand-in for Apple's push service. Notifications haven't been tried on a real iPhone or Mac yet, and are off until the online version has [a key](going-online.md#9-turn-on-notifications).
+
+Some songs are easier to judge after time away. I can set one down for a week or two, and get a nudge when it is time to listen with fresh ears.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Resting: Let it rest, for 1 or 2 weeks
+    Resting --> Ready: The day it is back
+    Ready --> Resting: Rest it longer
+    Ready --> [*]: Pick it back up, or let it go
+    Resting --> [*]: Pick it back up early, or let it go
+```
+
+- **Let it rest** is on an objective completed this week, if it has a sound, on both devices. On the Mac, it is also beside the track I'm finishing.
+- What I made for a track rests that whole track. The track is set aside, so its next step leaves the menu. Anything else is a sketch, and gets a name first. The app suggests the name of its sound file.
+- I can write a note for myself, up to 5,000 characters.
+- **Resting**, under the weekly menu, lists every resting song with a dot for each day. The ones that are ready come first. A song stays there until I decide, however long that takes.
+- Opening one shows my note and the latest sounds, ready to play. It can be opened before it is ready, too.
+- **Pick it back up** makes it the track I'm finishing, and sets aside the one I was on. This works on the iPhone as well. A sketch becomes a new track, so the app asks what it needs next and whether it is an original.
+- **Rest it longer** starts again from today, for 1 or 2 weeks, with the same note or a new one.
+- **Let it go** only ends the rest, and its note goes with it. The track stays set aside, and everything I made stays in History.
+- Going back to a resting track with **Change track** ends its rest. So does releasing it.
+
+**The nudge** comes at 6 PM in my time zone on the day the song is ready, on every device that allows notifications. Pressing it opens the song.
+
+- The browser asks for permission the first time I let a song rest. A device that hasn't been asked has a **Turn on notifications** button under Resting.
+- Each song is announced once. If no device can be reached, the app tries again every hour until 9 PM, then the next evening.
+- An iPhone shows notifications only from the app on the Home Screen, from iOS 16.4 on.
+- The version on one computer has the Resting list, but sends nothing.
+
+Tests: [resting and the nudge](../packages/adapters/test/rest.test.ts), [time and addresses](../packages/domain/test/nudges.test.ts), [the message itself](../packages/adapters/test/web-push.test.ts), [the hourly check online](../apps/api/test/worker.test.ts), [on the screen](../tests/e2e/rest.spec.ts).
 
 ## Releases
 
@@ -208,9 +242,9 @@ Tests: [what a friend may see](../packages/domain/test/share.test.ts), [the page
 On the Mac, "Keep a copy" at the bottom of History downloads everything as a TAR file, which macOS opens with a double-click.
 
 - `proof` holds every proof file under its own name, in a folder for its week, such as `proof/2027-W01/Loop.wav`. If a week has two files with the same name, the second gets a number.
-- `data.json` holds the weeks, completions, notes, links, roadmap, tracks and spinners, as text any program can read. A spinner is in it once I have spun it or edited its lists. Its list of files says which one belongs to which ID.
+- `data.json` holds the weeks, completions, notes, links, roadmap, tracks, resting songs and spinners, as text any program can read. A spinner is in it once I have spun it or edited its lists. Its list of files says which one belongs to which ID.
 - A download holds up to 40 proof files. With more, there are several downloads, and each has the whole `data.json`. The full ones stay the same as I add proof, so later I only need the last one and any new ones.
-- Files I uploaded without completing anything aren't in it, and neither are links for friends.
+- Files I uploaded without completing anything aren't in it, and neither are links for friends or the devices that get notifications.
 - If a file is gone from the storage, the rest still downloads, and `missing.txt` names it.
 - It is a copy to keep, not a backup the app can read back in.
 
@@ -238,7 +272,9 @@ The Spin page chooses something to make when I have no idea where to start.
 
 Tests: [the rules](../packages/domain/test/spinners.test.ts), [the page](../tests/e2e/spin.spec.ts).
 
-## Reminders
+## Weekly reminders
+
+> **Status:** planned.
 
 | When | Condition | Message |
 | --- | --- | --- |
@@ -259,6 +295,7 @@ Planned, with the first of five tools built: through the [Claude connector](clau
 | Play audio and view proof | Yes | Yes |
 | Attach proof and complete objectives | Yes | Yes |
 | Name, change or rename a track | Yes | No |
+| Let a finished objective rest, and decide what happens to it | Yes | Yes |
 | Edit the roadmap | Yes | Yes |
 | Share a completed objective | Yes | Yes |
 | Spin for an idea and edit the lists | Yes | Yes |

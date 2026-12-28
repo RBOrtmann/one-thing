@@ -14,6 +14,8 @@
   },
   // Cloudflare makes this database on the first deployment, and keeps it linked after that.
   "d1_databases": [{ "binding": "DB" }],
+  // Every hour, in UTC. The app decides whether it is evening in my time zone, so clock changes don't matter.
+  "triggers": { "crons": ["0 * * * *"] },
   "workers_dev": true,
   // Every address needs its own sign-in rule, so there is only one.
   "preview_urls": false,

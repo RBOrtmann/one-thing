@@ -254,3 +254,16 @@ The Dropbox file picker worked on the iPhone too, but asking Dropbox to save fro
 **Trade-off:** anyone can now make the Worker do a little work, which counts toward the free plan's daily limits. A photo's details are removed as it is sent, which takes some processor time. An older version of the app can't open the database after this upgrade.
 
 **Revisit if:** someone misuses the links, or friends get accounts of their own.
+
+## 25. Web push for resting songs, without a library
+
+**Why:** a nudge has to reach me while the app is closed. Web push does that on the iPhone's Home Screen app and on the Mac, [without an Apple developer account](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers). It costs nothing, and needs no new service. The message has to be encrypted and signed, which the cryptography built into Workers can do in about 100 lines.
+
+- **No library:** the common one is written for Node and would add several packages next to a private key. The format is [a fixed standard](https://www.rfc-editor.org/rfc/rfc8291), and the tests read the messages back with separate code that also reads the standard's own example.
+- **Not email or a calendar event:** both need another service or more access, and neither opens the song.
+- **An hourly check instead of a timer for each song:** there is one thing to run, and a missed hour fixes itself.
+- **A button instead of an automatic timer:** only I know which songs need time.
+
+**Trade-off:** one more secret, and a service worker. The browser companies can see when a message is sent, but not what it says.
+
+**Revisit if:** notifications turn out to be unreliable on the iPhone. A calendar event or an email could take over behind the same port.

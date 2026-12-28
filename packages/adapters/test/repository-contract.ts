@@ -1,6 +1,6 @@
 import {
-  parseCompletionId, parseFileRef, parseLocalDate, parseObjectiveId, parseOwnerId, parseShareId, parseTrackId, parseWebLink, parseWeekId, type Completion, type FileProof, type Objective, type Repository,
-  type Result, type Share, type Spinner, type SpinnerLists, type Track, type Week,
+  parseCompletionId, parseDeviceAddress, parseFileRef, parseLocalDate, parseObjectiveId, parseOwnerId, parseRestId, parseShareId, parseTrackId, parseWebLink, parseWeekId, type Completion, type Device, type FileProof, type Objective, type Repository,
+  type Rest, type Result, type Share, type Spinner, type SpinnerLists, type Track, type Week,
 } from "@one-thing/domain";
 import { beforeEach, describe, expect, test } from "vitest";
 import { seedRoadmap } from "../src/index.ts";
@@ -52,7 +52,7 @@ const completion = (id: string, completedAt = "2027-01-06T20:00:00.123Z"): Compl
   ],
 });
 const track = (id: string, status: Track["status"]): Track => ({
-  id: must(parseTrackId(id)), ownerId: owner, title: `Track ${id}`, kind: "original", status,
+  id: must(parseTrackId(id)), ownerId: owner, title: `Track ${id}`, kind: "original", status, startedFrom: null,
 });
 const done: Objective = { ...distributor, progress: "done" };
 
@@ -73,7 +73,7 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
         milestones: roadmap.milestones.toReversed(),
         objectives: roadmap.objectives.toReversed(),
       });
-      expect(await other.read(owner)).toEqual({ ...roadmap, version, weeks: [], completions: [], tracks: [], uploads: [], removed: [], spinners: [], shares: [] });
+      expect(await other.read(owner)).toEqual({ ...roadmap, version, weeks: [], completions: [], tracks: [], uploads: [], removed: [], spinners: [], shares: [], rests: [], devices: [] });
     });
 
     test("adds a roadmap once, so a restart doesn't undo edits", async () => {
@@ -85,7 +85,7 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
 
     test("keeps owners apart", async () => {
       await repository.save(owner, version, { weeks: [week] });
-      expect(await repository.read(stranger)).toMatchObject({ milestones: [], objectives: [], weeks: [], completions: [], tracks: [], uploads: [], removed: [], spinners: [], shares: [] });
+      expect(await repository.read(stranger)).toMatchObject({ milestones: [], objectives: [], weeks: [], completions: [], tracks: [], uploads: [], removed: [], spinners: [], shares: [], rests: [], devices: [] });
       const theirs = { ...idea, ownerId: stranger, title: "Theirs" };
       await repository.addRoadmap(stranger, { milestones: [], objectives: [theirs] });
       expect((await repository.read(stranger)).objectives).toEqual([theirs]);
@@ -152,6 +152,41 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
       await repository.save(owner, version + 3, { unshared: completionId("c1") });
       expect(await repository.readShared(share("s1").id)).toBeNull();
       expect((await repository.read(owner)).shares).toEqual([]);
+    });
+
+    test("keeps rests of tracks and sketches until they end, one for each song", async () => {
+      const day = (text: string) => must(parseLocalDate(text));
+      const rest = (id: string, subject: Rest["subject"]): Rest => ({
+        id: must(parseRestId(id)), ownerId: owner, subject, setDownOn: day("2027-01-05"), backOn: day("2027-01-12"), note: null, nudged: false,
+      });
+      const song = track("a", "set_aside");
+      const ofTrack = rest("r1", { type: "track", track: song.id });
+      const ofSketch = rest("r2", { type: "sketch", completion: completionId("c1"), title: "Rain loop" });
+      await repository.save(owner, version, { weeks: [won], completion: completion("c1"), tracks: [song], rests: [ofTrack, ofSketch] });
+      expect((await repository.read(owner)).rests).toEqual([ofTrack, ofSketch]);
+      expect((await repository.read(stranger)).rests).toEqual([]);
+
+      const longer: Rest = { ...ofTrack, backOn: day("2027-01-26"), note: "Drop", nudged: true };
+      await repository.save(owner, version + 1, { rests: [longer] });
+      expect((await repository.read(owner)).rests).toEqual([longer, ofSketch]);
+      await expect(repository.save(owner, version + 2, { rests: [{ ...ofSketch, id: must(parseRestId("r3")) }] })).rejects.toThrow();
+
+      const grown: Track = { ...track("b", "current"), startedFrom: completionId("c1") };
+      await repository.save(owner, version + 2, { tracks: [grown], ended: [ofSketch.id] });
+      expect(await repository.read(owner)).toMatchObject({ rests: [longer], tracks: [song, grown] });
+    });
+
+    test("keeps devices with their latest keys until they are gone", async () => {
+      const device = (path: string, secret = "s"): Device => ({
+        ownerId: owner, address: must(parseDeviceAddress(`https://web.push.apple.com/${path}`)), publicKey: "p", secret,
+      });
+      await repository.save(owner, version, { device: device("a") });
+      await repository.save(owner, version + 1, { device: device("b") });
+      await repository.save(owner, version + 2, { device: device("a", "new") });
+      expect((await repository.read(owner)).devices).toEqual([device("a", "new"), device("b")]);
+      expect((await repository.read(stranger)).devices).toEqual([]);
+      await repository.save(owner, version + 3, { goneDevices: [device("a").address] });
+      expect((await repository.read(owner)).devices).toEqual([device("b")]);
     });
 
     test("refuses a second current track", async () => {

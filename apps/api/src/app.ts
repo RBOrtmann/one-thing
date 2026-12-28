@@ -1,13 +1,13 @@
-import { CompletionIdText, FileRefText, MilestoneIdText, ObjectiveIdText, tarOf, TrackIdText, type TarFile } from "@one-thing/adapters";
+import { CompletionIdText, DeviceAddressText, FileRefText, MilestoneIdText, ObjectiveIdText, RestIdText, tarOf, TrackIdText, type TarFile } from "@one-thing/adapters";
 import {
-  addObjective, chooseTrack, completeWithProof, contentTypeOf, copyPickedFile, editObjective, editSpinner, findFile, getExport, getHistory, getRoadmap, getSpinners, getSwapOptions, getThisWeek, isFileProof, removeObjective, renameObjective,
-  renameTrack, reorderObjectives, restoreObjective, shareCompletion, spin, startTrack, stopSharing, swapObjective, uploadFile, type Export, type ExportedFile, type FileProof, type HistoryWeek, type Objective, type ObjectiveId,
-  type OwnerId, type PickedFiles, type Proof, type ProofDependencies, type Random, type RoadmapOverview, type ShareDependencies, type SpinnerOverview, type ThisWeek, type TrackDependencies, type TrackProgress,
+  addDevice, addObjective, chooseTrack, completeWithProof, contentTypeOf, copyPickedFile, editObjective, editSpinner, findFile, getExport, getHistory, getRoadmap, getSpinners, getSwapOptions, getThisWeek, isFileProof, letItGo, letItRest, pickUp, removeObjective, renameObjective,
+  renameTrack, reorderObjectives, restLonger, restoreObjective, shareCompletion, spin, startTrack, stopSharing, swapObjective, uploadFile, type Export, type ExportedFile, type FileProof, type HistoryWeek, type Objective, type ObjectiveId,
+  type OwnerId, type PickedFiles, type Proof, type ProofDependencies, type Random, type RestDependencies, type RestOption, type RestOverview, type RoadmapOverview, type ShareDependencies, type SpinnerOverview, type ThisWeek, type TrackDependencies, type TrackProgress,
 } from "@one-thing/domain";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import {
-  ChooseTrackInput, CompleteInput, ObjectiveInput, OrderInput, PickInput, RemovedInput, RenameInput, SharedInput, SpinInput, SpinnerListsInput, SpinnerType, StartTrackInput, SwapInput, type ErrorCode, type ExportView, type FileView, type HistoryView, type ObjectiveView, type PickerView, type ProofView, type RoadmapView, type ShareView, type SpinnersView,
+  ChooseTrackInput, CompleteInput, DeviceInput, LetItRestInput, ObjectiveInput, OrderInput, PickInput, PickUpInput, RemovedInput, RenameInput, RestLongerInput, SharedInput, SpinInput, SpinnerListsInput, SpinnerType, StartTrackInput, SwapInput, type ErrorCode, type ExportView, type FileView, type HistoryView, type NotificationsView, type ObjectiveView, type PickerView, type ProofView, type RestOptionView, type RestView, type RoadmapView, type ShareView, type SpinnersView,
   type ThisWeekView, type TrackView,
 } from "./contract.ts";
 import { sendFile } from "./send-file.ts";
@@ -21,10 +21,17 @@ type Env = { Variables: { owner: OwnerId } };
 export type Picker = { readonly appKey: string; readonly pickedFiles: PickedFiles };
 
 /** Everything the use cases need. */
-export type ApiDependencies = ProofDependencies & TrackDependencies & ShareDependencies & { readonly random: Random };
+export type ApiDependencies = ProofDependencies & TrackDependencies & ShareDependencies & RestDependencies & { readonly random: Random };
+
+/** What the app can do in some places only. Null means that it can't there. */
+export type Extras = {
+  readonly picker?: Picker | null;
+  /** The public half of the key that notifications are signed with. */
+  readonly pushKey?: string | null;
+};
 
 /** The API. It turns requests into use cases and results into answers, and holds no rules of its own. */
-export function createApi(deps: ApiDependencies, identity: Identity, picker: Picker | null = null): Hono<Env> {
+export function createApi(deps: ApiDependencies, identity: Identity, { picker = null, pushKey = null }: Extras = {}): Hono<Env> {
   const api = new Hono<Env>();
 
   api.use(async (context, next) => {
@@ -116,6 +123,46 @@ export function createApi(deps: ApiDependencies, identity: Identity, picker: Pic
     const input = RenameInput.safeParse(await body(context));
     if (!id.success || !input.success) return refuse(context, "invalid_request");
     const result = await renameTrack(deps, context.get("owner"), id.data, input.data.title);
+    return result.ok ? context.json({ done: true }) : refuse(context, result.error.code);
+  });
+
+  api.post("/rests", async (context) => {
+    const input = LetItRestInput.pipe(CheckedLetItRestInput).safeParse(await body(context));
+    if (!input.success) return refuse(context, "invalid_request");
+    const result = await letItRest(deps, context.get("owner"), input.data);
+    return result.ok ? context.json({ done: true }) : refuse(context, result.error.code);
+  });
+
+  api.put("/rests/:id", async (context) => {
+    const id = RestIdText.safeParse(context.req.param("id"));
+    const input = RestLongerInput.safeParse(await body(context));
+    if (!id.success || !input.success) return refuse(context, "invalid_request");
+    const result = await restLonger(deps, context.get("owner"), id.data, input.data);
+    return result.ok ? context.json({ done: true }) : refuse(context, result.error.code);
+  });
+
+  api.delete("/rests/:id", async (context) => {
+    const id = RestIdText.safeParse(context.req.param("id"));
+    if (!id.success) return refuse(context, "invalid_request");
+    const result = await letItGo(deps, context.get("owner"), id.data);
+    return result.ok ? context.json({ done: true }) : refuse(context, result.error.code);
+  });
+
+  api.post("/rests/:id/picked-up", async (context) => {
+    const id = RestIdText.safeParse(context.req.param("id"));
+    const input = PickUpInput.safeParse(await body(context));
+    if (!id.success || !input.success) return refuse(context, "invalid_request");
+    const result = await pickUp(deps, context.get("owner"), id.data, input.data.start);
+    return result.ok ? context.json({ done: true }) : refuse(context, result.error.code);
+  });
+
+  api.get("/notifications", (context) => context.json({ key: pushKey } satisfies NotificationsView));
+
+  api.post("/notifications/devices", async (context) => {
+    const input = DeviceInput.pipe(CheckedDeviceInput).safeParse(await body(context));
+    if (!input.success || pushKey === null) return refuse(context, "invalid_request");
+    const { endpoint, keys } = input.data;
+    const result = await addDevice(deps, context.get("owner"), { address: endpoint, publicKey: keys.p256dh, secret: keys.auth });
     return result.ok ? context.json({ done: true }) : refuse(context, result.error.code);
   });
 
@@ -235,6 +282,21 @@ const CheckedObjectiveInput = z.object({
   ]),
 });
 
+const CheckedLetItRestInput = z.object({
+  song: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("track"), track: TrackIdText }),
+    z.object({ type: z.literal("completion"), completion: CompletionIdText, title: z.string() }),
+  ]),
+  weeks: LetItRestInput.shape.weeks,
+  note: z.string(),
+});
+
+/** A public key of 65 bytes and a secret of 16, as base64url. */
+const CheckedDeviceInput = z.object({
+  endpoint: DeviceAddressText,
+  keys: z.object({ p256dh: z.string().regex(/^B[\w-]{86}$/), auth: z.string().regex(/^[\w-]{22}$/) }),
+});
+
 const CheckedCompleteInput = z.object({
   objectiveId: ObjectiveIdText,
   note: z.string(),
@@ -285,10 +347,12 @@ function statusFor(error: ErrorCode): 400 | 401 | 404 | 409 | 413 | 500 {
     case "list_too_long":
     case "list_too_short":
     case "note_too_long":
+    case "nothing_to_rest":
     case "nothing_to_share":
     case "picked_link_expired":
     case "proof_required":
     case "proof_type_not_accepted":
+    case "step_required":
     case "title_required":
     case "title_too_long":
     case "waits_in_circle":
@@ -298,6 +362,7 @@ function statusFor(error: ErrorCode): 400 | 401 | 404 | 409 | 413 | 500 {
     case "completion_unknown":
     case "not_found":
     case "objective_unknown":
+    case "rest_unknown":
     case "stage_unknown":
     case "track_unknown":
       return 404;
@@ -305,6 +370,7 @@ function statusFor(error: ErrorCode): 400 | 401 | 404 | 409 | 413 | 500 {
     case "picked_file_too_large":
       return 413;
     case "already_completed":
+    case "already_resting":
     case "breaks_menu_rules":
     case "changed_elsewhere":
     case "needed_for_menus":
@@ -343,6 +409,25 @@ function objectiveView({ id, title, kind, size, acceptedProofs, trackStep }: Obj
 function trackView({ track, steps }: TrackProgress): TrackView {
   const { id, title, kind, status } = track;
   return { id, title, kind, isCurrent: status === "current", steps: steps.map(({ step, done }) => ({ step, done })) };
+}
+
+function restOptionView(option: RestOption | null): RestOptionView | null {
+  switch (option?.type) {
+    case undefined:
+      return null;
+    case "can_rest":
+      return { type: "can_rest", track: option.track?.title ?? null };
+    case "resting":
+      return { type: "resting", backOn: option.rest.backOn };
+  }
+}
+
+function restView({ rest, title, isReady, rested, days, latest, objective }: RestOverview): RestView {
+  return {
+    id: rest.id, title, isTrack: rest.subject.type === "track", isReady, setDownOn: rest.setDownOn, backOn: rest.backOn, rested, days, note: rest.note,
+    sounds: (latest?.proofs ?? []).map(proofView).filter((each) => each.type === "audio"),
+    objective: { id: objective.id, kind: objective.kind, step: objective.trackStep },
+  };
 }
 
 function fileView(proof: FileProof): FileView {
@@ -413,8 +498,9 @@ function exportView({ parts }: Export): ExportView {
   return { parts: parts.map((files) => ({ files: files.length, size: files.reduce((sum, each) => sum + each.size, 0) })) };
 }
 
-function thisWeekView({ week, days, standing, menu, onTheSide, tracks, releases, year }: ThisWeek): ThisWeekView {
+function thisWeekView({ today, week, days, standing, menu, onTheSide, tracks, releases, rests, year }: ThisWeek): ThisWeekView {
   return {
+    today,
     id: week.id,
     status: week.status,
     monday: days.monday,
@@ -424,11 +510,14 @@ function thisWeekView({ week, days, standing, menu, onTheSide, tracks, releases,
       ...objectiveView(item.objective),
       title: item.title,
       completed: item.completed,
-      completion: item.completion === null ? null : { note: item.completion.note, proofs: item.completion.proofs.map(proofView) },
+      completion: item.completion === null ? null : {
+        id: item.completion.id, note: item.completion.note, proofs: item.completion.proofs.map(proofView), rest: restOptionView(item.rest),
+      },
       alsoFinishes: item.alsoFinishes.map((each) => each.title),
     })),
     onTheSide: onTheSide.map(objectiveView),
     tracks: tracks.map(trackView),
+    rests: rests.map(restView),
     releases,
     year: { year: year.year, weeks: year.weeks.map(({ id, status }) => ({ id, status })) },
   };

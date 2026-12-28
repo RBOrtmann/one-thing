@@ -5,13 +5,15 @@ import { isReadOnly } from "../device.ts";
 import { stepName } from "../words.ts";
 import { Button } from "./button.tsx";
 import { RenameDialog } from "./rename-dialog.tsx";
+import { RestDialog } from "./rest-dialog.tsx";
 import { TrackDialog } from "./track-dialog.tsx";
+import type { Nudges } from "./use-nudges.ts";
 
-type Props = { readonly tracks: readonly TrackView[]; readonly reload: () => Promise<void> };
+type Props = { readonly tracks: readonly TrackView[]; readonly today: string; readonly nudges: Nudges; readonly reload: () => Promise<void> };
 
 /** The track I am finishing, and how far it has come. */
-export function CurrentTrack({ tracks, reload }: Props) {
-  const [dialog, setDialog] = useState<"choose" | "rename" | null>(null);
+export function CurrentTrack({ tracks, today, nudges, reload }: Props) {
+  const [dialog, setDialog] = useState<"choose" | "rename" | "rest" | null>(null);
   const track = tracks.find((each) => each.isCurrent) ?? null;
   const close = () => {
     setDialog(null);
@@ -40,7 +42,7 @@ export function CurrentTrack({ tracks, reload }: Props) {
           </ol>
         </>
       )}
-      <div hidden={isReadOnly} className="flex gap-3">
+      <div hidden={isReadOnly} className="flex flex-wrap gap-3">
         {track !== null && (
           <Button
             onClick={() => {
@@ -48,6 +50,15 @@ export function CurrentTrack({ tracks, reload }: Props) {
             }}
           >
             Rename
+          </Button>
+        )}
+        {track !== null && (
+          <Button
+            onClick={() => {
+              setDialog("rest");
+            }}
+          >
+            Let it rest
           </Button>
         )}
         <Button
@@ -59,6 +70,16 @@ export function CurrentTrack({ tracks, reload }: Props) {
         </Button>
       </div>
       {dialog === "choose" && <TrackDialog tracks={tracks} onClose={close} reload={reload} />}
+      {dialog === "rest" && track !== null && (
+        <RestDialog
+          heading="Let it rest"
+          today={today}
+          nudges={nudges}
+          save={({ weeks, note }) => api.letItRest({ song: { type: "track", track: track.id }, weeks, note })}
+          onClose={close}
+          reload={reload}
+        />
+      )}
       {dialog === "rename" && track !== null && (
         <RenameDialog
           heading="Rename track"

@@ -1,7 +1,8 @@
 // The online version, for Cloudflare Workers. Cloudflare serves the web app itself and sends only /api, /mcp and /share here.
 import {
-  AccessSignIn, D1Repository, DropboxPickedFiles, DropboxProofStorage, listArchive, randomIds, seedRoadmap, systemClock, systemRandom, TimeZoneText, type D1,
+  AccessSignIn, D1Repository, DropboxPickedFiles, DropboxProofStorage, listArchive, publicPushKey, PushKey, randomIds, seedRoadmap, systemClock, systemRandom, TimeZoneText, WebPushNotifier, type D1,
 } from "@one-thing/adapters";
+import { sendNudges } from "@one-thing/domain";
 import { Hono } from "hono";
 import { z } from "zod";
 import { createApi } from "./app.ts";
@@ -22,6 +23,8 @@ export const Settings = z.object({
   DROPBOX_APP_KEY: z.string().min(1),
   DROPBOX_REFRESH_TOKEN: z.string().min(1),
   TIME_ZONE: TimeZoneText,
+  /** The key pair that notifications are signed with. Without it, the app sends none. */
+  PUSH_KEY: PushKey.optional(),
 }).refine((each) => each.CONNECTOR_AUDIENCE !== each.ACCESS_AUDIENCE, "The connector needs a sign-in of its own");
 type Environment = z.input<typeof Settings> & { readonly DB: D1 };
 
@@ -30,7 +33,7 @@ const signIns = new Map<string, AccessSignIn>();
 let opened: Opened | null = null;
 
 /** `shares` is apart from the rest, so a request without a sign-in can't reach anything else, however it is written. */
-type Opened = { readonly app: Hono; readonly shares: Hono };
+type Opened = { readonly app: Hono; readonly shares: Hono; readonly nudge: () => Promise<void> };
 
 export default {
   async fetch(request: Request, environment: Environment): Promise<Response> {
@@ -58,6 +61,12 @@ export default {
       return refuse("server_error", 500);
     }
   },
+
+  /** Cloudflare calls this every hour. Nobody can reach it from outside. */
+  async scheduled(_: unknown, environment: Environment): Promise<void> {
+    opened ??= await open(environment.DB, Settings.parse(environment));
+    await opened.nudge();
+  },
 };
 
 async function open(db: D1, settings: z.output<typeof Settings>): Promise<Opened> {
@@ -66,11 +75,19 @@ async function open(db: D1, settings: z.output<typeof Settings>): Promise<Opened
   const storage = new DropboxProofStorage({ appKey: settings.DROPBOX_APP_KEY, refreshToken: settings.DROPBOX_REFRESH_TOKEN });
   const deps = { repository, storage, listArchive, ids: randomIds, random: systemRandom, clock: systemClock, timeZone: settings.TIME_ZONE };
   const app = new Hono();
-  app.route("/api", createApi(deps, () => Promise.resolve(onlyOwner), { appKey: settings.DROPBOX_APP_KEY, pickedFiles: new DropboxPickedFiles() }));
+  app.route("/api", createApi(deps, () => Promise.resolve(onlyOwner), {
+    picker: { appKey: settings.DROPBOX_APP_KEY, pickedFiles: new DropboxPickedFiles() },
+    pushKey: settings.PUSH_KEY === undefined ? null : publicPushKey(settings.PUSH_KEY),
+  }));
   app.route("/mcp", createConnector(deps, () => Promise.resolve(onlyOwner)));
   const shares = new Hono();
   shares.route("/share", createShares(deps));
-  return { app, shares };
+  const nudge = async () => {
+    if (settings.PUSH_KEY === undefined) return;
+    const notifier = new WebPushNotifier({ key: settings.PUSH_KEY, contact: settings.ACCESS_TEAM });
+    await sendNudges({ ...deps, notifier }, onlyOwner);
+  };
+  return { app, shares, nudge };
 }
 
 function refuse(error: ErrorCode, status: number): Response {

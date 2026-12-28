@@ -29,9 +29,11 @@ beforeEach(async () => {
   };
   withoutPicker = createApi(deps, () => Promise.resolve(who));
   api = createApi(deps, () => Promise.resolve(who), {
-    appKey: "app-key",
-    pickedFiles: {
-      open: (link) => Promise.resolve(link === "expired" ? null : { size: sound.length, content: new Blob([sound]).stream() }),
+    picker: {
+      appKey: "app-key",
+      pickedFiles: {
+        open: (link) => Promise.resolve(link === "expired" ? null : { size: sound.length, content: new Blob([sound]).stream() }),
+      },
     },
   });
 });

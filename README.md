@@ -14,7 +14,8 @@ A personal app for making steady progress toward releasing music. Each week offe
 4. I name one track to finish, and its next step stays on the menu until it is released.
 5. On the iPhone, I can complete objectives and play back what I made.
 6. I can send a friend a link to something I finished, and they can play it without signing in.
-7. When I have no idea what to make, a spinner picks a genre for a loop, or a sound to design.
+7. When a song needs time, I let it rest for a week or two, and the app tells me when to listen again.
+8. When I have no idea what to make, a spinner picks a genre for a loop, or a sound to design.
 
 ## Documentation
 
@@ -39,7 +40,7 @@ React, TypeScript, Vite, Tailwind CSS and shadcn/ui, with a small API on Cloudfl
 - [x] **1.** Domain rules, local storage, starter roadmap and the weekly screen
 - [x] **2.** Proof upload, completion and history
 - [x] **3.** Dropbox, deployment, the Roadmap screen with editing, and the phone view
-- [ ] **4.** Claude connector, reminders and export. The export is built, and so is the connector's first tool, which isn't connected to Claude yet
+- [ ] **4.** Claude connector, reminders and export. The export is built, and so are resting songs, whose notifications wait for a key. The connector's first tool is built, but isn't connected to Claude yet
 
 ## Running it
 

@@ -23,6 +23,13 @@ Each week offers a short menu of objectives. Completing **one**, with proof, win
 - A step of an original also finishes the matching roadmap step in the current stage, such as "Make a short original". The objective says so before I complete it. A remix or bootleg never does.
 - Publishing isn't done in Ableton, so it waits while a week is Ableton-only.
 
+**Fresh ears:** I can set a song down for one or two weeks, and be told when it is time to come back to it.
+
+- What I made has to have a sound to come back to. The track I'm finishing can rest at any time, on the Mac, and leaves the menu while it does.
+- A sketch gets a name when it is set down. Either can carry a note for later.
+- At 6 PM on the day it is ready, the app sends a notification. The song is then listed as ready until I decide.
+- I can pick it back up, which makes it the track I'm finishing, rest it longer, or let it go. Letting it go only ends the rest.
+
 ## User
 
 Just me for now. No sign-up, billing or multi-user UI in v1. Keep the boundaries clean enough to add them later.
@@ -89,6 +96,8 @@ Each one can be spun twice a day, so spinning doesn't become a way to put off ma
 - **Track**: title, kind (`original`, `remix`) and status (`current`, `set_aside`, `released`). Its remaining steps are one-time objectives
 - **Week**: ISO week in my time zone, its menu, and a status (`open`, `won`, `missed`)
 - **Completion**: objective, week, timestamp, note, one or more proofs
+- **Rest**: a track, or a completion with a name of its own, the day it was set down, the day it is back, a note, and whether I was told
+- **Device**: where a browser takes notifications, and the keys to write to it
 - **Share**: a completion and the unguessable ID in its link
 - **Proof**: type, file reference, size, original file name
 - **Spinner**: type (`loop`, `sound`), my own lists if I changed them, and the latest spin
@@ -223,6 +232,7 @@ App Store release, accounts, social features beyond sharing a link, AI feedback 
 - [ ] Domain tests cover: one eligible completion wins a week, the two-Ableton-weeks minimum including four-week and five-week months, Ableton-only menus and the out-of-reach case, no completion without accepted proof, a missed week does not affect the next one, week boundaries across daylight saving changes and New Year
 - [ ] Domain tests cover: a track's steps in order, only the current track on the menu, which roadmap steps it finishes, and which links count as a SoundCloud post this month
 - [ ] Domain tests cover: two spins a day for each spinner, a second spin that differs from the first, a new day in my time zone, and which lists are refused
+- [ ] Domain tests cover: which songs can rest, that a resting track leaves the menu, picking up, resting longer and letting go, and a notification that comes once, at 6 PM in my time zone
 - [ ] An automated check fails if the domain package imports an adapter or framework
 - [ ] A Playwright test uploads an MP3 on a desktop viewport, completes an objective, then plays it on an iPhone-sized viewport
 - [ ] A Playwright test completes an objective on an iPhone-sized viewport with several photos. It can edit the roadmap too. The phone's weekly screen offers no swap, edit or track actions
@@ -243,7 +253,7 @@ App Store release, accounts, social features beyond sharing a link, AI feedback 
 1. CI checks, domain, local adapters, seed data, and the weekly screen
 2. Proof upload, completion and history
 3. Branch protection, Dropbox proof of concept, Cloudflare and Dropbox adapters, deployment, the Roadmap screen with editing, the phone view with audio playback, and the spinners
-4. Claude connector, starting with its one-tool test, then reminders and export. Before building web push, decide whether a Claude Duet routine already covers reminders
+4. Claude connector, starting with its one-tool test, then reminders and export. Web push is built for resting songs. Before using it for the weekly reminders, decide whether a Claude Duet routine already covers them
 
 After step 2, stop and let me use it locally on my Mac for real before going further.
 

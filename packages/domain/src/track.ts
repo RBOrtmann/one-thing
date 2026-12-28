@@ -1,4 +1,4 @@
-import type { ObjectiveId, OwnerId, TrackId } from "./ids.ts";
+import type { CompletionId, ObjectiveId, OwnerId, TrackId } from "./ids.ts";
 import { availableObjectives, milestoneStatuses, type Milestone, type Objective } from "./objective.ts";
 import type { ProofType } from "./proof.ts";
 import type { NonEmpty } from "./result.ts";
@@ -19,6 +19,8 @@ export type Track = {
   readonly title: string;
   readonly kind: TrackKind;
   readonly status: TrackStatus;
+  /** The sketch it grew out of, if it was picked back up after a rest. */
+  readonly startedFrom: CompletionId | null;
 };
 
 export function currentTrack(tracks: readonly Track[]): Track | null {

@@ -100,7 +100,7 @@ stateDiagram-v2
 - **Let it go** only ends the rest, and its note goes with it. The track stays set aside, and everything I made stays in History.
 - Going back to a resting track with **Change track** ends its rest. So does releasing it.
 
-**The nudge** comes at 6 PM in my time zone on the day the song is ready, on every device that allows notifications. Pressing it opens the song.
+**The nudge** comes at 6 PM in my time zone on the day the song is ready, on every device that allows notifications. Pressing it opens the song. If I was in the middle of adding or changing something, the app asks first, because that would be lost.
 
 - The browser asks for permission the first time I let a song rest. A device that hasn't been asked has a **Turn on notifications** button under Resting.
 - Each song is announced once. If no device can be reached, the app tries again every hour until 9 PM, then the next evening.

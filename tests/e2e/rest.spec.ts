@@ -1,4 +1,4 @@
-import { ThisWeekView } from "@one-thing/api/contract";
+import { ShareView, ThisWeekView } from "@one-thing/api/contract";
 import { devices, expect, test, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
 import { completeWith } from "./complete.ts";
 import { silence } from "./sounds.ts";
@@ -183,10 +183,34 @@ test("a nudge shows, and opens its song in the window that is there", async ({ p
   await deliver(JSON.stringify({ rest, title: "Night Drive is ready", body: "Go have a listen." }));
   await expect.poll(shown).toEqual([["Night Drive is ready", "Go have a listen.", rest]]);
 
-  await worker.evaluate(`self.dispatchEvent(Object.assign(new ExtendableEvent("notificationclick"), { notification: { tag: "${rest}", close: () => undefined } }))`);
+  const press = () => worker.evaluate(`self.dispatchEvent(Object.assign(new ExtendableEvent("notificationclick"), { notification: { tag: "${rest}", close: () => undefined } }))`);
+  // Something that would be lost is asked about first.
+  await current(page).getByRole("button", { name: "Choose a track" }).click();
+  const asked = page.waitForEvent("dialog");
+  await press();
+  const question = await asked;
+  expect(question.message()).toContain("will be lost");
+  await question.dismiss();
+  await expect(page.getByRole("dialog", { name: "Choose a track" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await press();
   await expect(page.getByRole("dialog", { name: "Night Drive" })).toContainText("You set this down today");
   await expect(page).toHaveURL("/");
   // Something has to show even if the message can't be read, or the browser takes the permission away.
   await deliver("not a nudge");
   await expect.poll(shown).toContainEqual(["A song is ready", "Your ears are fresh, go have a listen.", ""]);
+});
+
+test("a nudge doesn't go to a page made for friends", async ({ page, request }) => {
+  await completeWith(request, "audio", [{ name: "Rain loop.mp3", content: silence(1) }]);
+  const completion = (await thisWeek(request)).menu.find((each) => each.completion !== null)?.completion?.id ?? "";
+  const { share } = ShareView.parse(await (await request.put(`/api/completions/${completion}/shared`, { data: { shared: true } })).json());
+  const context = page.context();
+  const starting = context.waitForEvent("serviceworker");
+  await page.goto(`/share/${share ?? ""}`);
+  await page.evaluate("navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(() => null)");
+  const worker = await starting;
+  await worker.evaluate("self.opened = []; self.clients.openWindow = (address) => { self.opened.push(address); return Promise.resolve(null); }");
+  await worker.evaluate("self.dispatchEvent(Object.assign(new ExtendableEvent('notificationclick'), { notification: { tag: 'abc', close: () => undefined } }))");
+  await expect.poll(() => worker.evaluate("self.opened")).toEqual(["/?song=abc"]);
 });

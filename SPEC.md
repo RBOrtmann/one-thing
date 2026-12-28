@@ -39,7 +39,7 @@ Just me for now. No sign-up, billing or multi-user UI in v1. Keep the boundaries
 | Surface | What it does |
 | --- | --- |
 | Mac (M3 Pro) | Everything: choose the week's menu, upload proof, complete objectives, edit the roadmap, spin for an idea |
-| iPhone | See this week, browse history, view images, play audio, complete objectives with proof, edit the roadmap and spin for an idea. Swapping, editing from the weekly menu and tracks stay on the Mac |
+| iPhone | See this week, browse history, view images, play audio, complete objectives with proof, edit the roadmap and spin for an idea. Swapping, editing from the weekly menu and tracks stay on the Mac, except that a resting song can be picked up on either |
 
 One responsive web app serves both. It is installed to the Mac Dock and the iPhone Home Screen.
 
@@ -235,7 +235,7 @@ App Store release, accounts, social features beyond sharing a link, AI feedback 
 - [ ] Domain tests cover: which songs can rest, that a resting track leaves the menu, picking up, resting longer and letting go, and a notification that comes once, at 6 PM in my time zone
 - [ ] An automated check fails if the domain package imports an adapter or framework
 - [ ] A Playwright test uploads an MP3 on a desktop viewport, completes an objective, then plays it on an iPhone-sized viewport
-- [ ] A Playwright test completes an objective on an iPhone-sized viewport with several photos. It can edit the roadmap too. The phone's weekly screen offers no swap, edit or track actions
+- [ ] A Playwright test completes an objective on an iPhone-sized viewport with several photos. It can edit the roadmap too. The phone's weekly screen offers no swap, edit or track actions, apart from those of a resting song
 - [ ] A fixture ZIP lists its contents correctly, and an oversized file is refused with a clear message
 - [ ] The same contract tests pass against the local and production repository and storage adapters
 - [ ] A test uploads four MP3s together with one forced failure, retries it, and shows one set with four playable sounds

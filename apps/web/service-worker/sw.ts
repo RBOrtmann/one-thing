@@ -39,7 +39,9 @@ function read(data: PushMessageData | null): NudgeView | null {
 
 /** Uses the window that is open, if there is one, so nothing that was started in it is lost. */
 async function open(rest: string): Promise<void> {
-  const [shown] = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  // A page for friends is on the same address, but isn't part of the app.
+  const shown = windows.find((each) => !/^\/share(?:\/|$)/.test(new URL(each.url).pathname));
   if (shown === undefined) {
     await self.clients.openWindow(songAddress(rest));
     return;

@@ -1,5 +1,5 @@
 import {
-  chooseTrack, completeWithProof, getThisWeek, letItGo, letItRest, pickUp, renameTrack, restLonger, sendNudges, startTrack, uploadFile,
+  addDevice, chooseTrack, completeWithProof, getThisWeek, letItGo, letItRest, pickUp, removeObjective, renameTrack, restLonger, sendNudges, startTrack, uploadFile,
   type Nudge, type ProofDependencies, type RestDependencies, type RestError, type Result, type TrackDependencies,
 } from "@one-thing/domain";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -72,6 +72,8 @@ describe("letting a sketch rest", () => {
     expect(await only()).toMatchObject({ isReady: false, rested: 6 });
     clock.set("2027-01-12T06:00:00Z");
     expect(await only()).toMatchObject({ isReady: true, rested: 7 });
+    clock.set("2027-01-04T15:00:00Z"); // as if the clock had been wrong
+    expect(await only()).toMatchObject({ isReady: false, rested: 0 });
     clock.set("2027-02-12T06:00:00Z");
     expect(await only()).toMatchObject({ isReady: true, rested: 7, days: 7 });
   });
@@ -84,6 +86,12 @@ describe("letting a sketch rest", () => {
     expect(await option()).toEqual({ type: "can_rest", track: null });
     must(await letItRest(deps, owner, { song: { type: "completion", completion, title: "Rain" }, weeks: 2, note: "" }));
     expect(await option()).toMatchObject({ type: "resting", rest: { backOn: "2027-01-19" } });
+  });
+
+  test("stays listed after its objective is taken off the roadmap", async () => {
+    await restSketch();
+    must(await removeObjective(deps, owner, ObjectiveIdText.parse("new-idea")));
+    expect(await only()).toMatchObject({ title: "Rain loop", objective: { id: "new-idea" } });
   });
 
   test("puts the ones that are ready first, then whichever is back soonest", async () => {
@@ -114,6 +122,7 @@ describe("letting a sketch rest", () => {
       countsAsAbleton: true, completedAt: clock.now(), note: null, proofs: [{ type: "note", text: "Did it" }],
     } });
     expect(code(await letItRest(deps, owner, { song: { type: "completion", completion, title: "A" }, weeks: 1, note: "" }))).toBe("nothing_to_rest");
+    expect((await look()).menu.find((each) => each.completion?.id === completion)?.rest).toBeNull();
   });
 });
 
@@ -156,6 +165,62 @@ describe("letting a track rest", () => {
     await deps.repository.save(owner, version, { tracks: tracks.map((each) => ({ ...each, status: "released" })) });
     expect(await option()).toBeNull();
     expect(code(await letItRest(deps, owner, { song: { type: "track", track }, weeks: 1, note: "" }))).toBe("track_unknown");
+  });
+
+  test("leaves the track I'm finishing alone when another one rests", async () => {
+    await startNight();
+    const completion = await complete((await look()).menu[0]?.objective.id ?? "");
+    must(await startTrack(deps, owner, { title: "Other", kind: "original", from: "mix" }));
+    must(await letItRest(deps, owner, { song: { type: "completion", completion, title: "" }, weeks: 1, note: "" }));
+    const { tracks, menu, rests } = await look();
+    expect(tracks.map((each) => [each.track.title, each.track.status])).toEqual([["Night Drive", "set_aside"], ["Other", "current"]]);
+    expect(menu.some((each) => each.title.includes("“Other”"))).toBe(true);
+    expect(rests.map((each) => each.title)).toEqual(["Night Drive"]);
+  });
+
+  test("shows the latest sound of several finished steps", async () => {
+    const track = await startNight();
+    await complete((await look()).menu[0]?.objective.id ?? "");
+    clock.set("2027-01-12T15:00:00Z");
+    const latest = await complete((await look()).menu[0]?.objective.id ?? "");
+    must(await letItRest(deps, owner, { song: { type: "track", track }, weeks: 1, note: "" }));
+    expect(await only()).toMatchObject({ latest: { id: latest }, objective: { trackStep: "mix" } });
+  });
+
+  test("skips a finished step without a sound, and names the step it needs next when there is no sound at all", async () => {
+    const track = await startNight();
+    must(await letItRest(deps, owner, { song: { type: "track", track }, weeks: 1, note: "" }));
+    const { version, objectives } = await deps.repository.read(owner);
+    const arrange = objectives.find((each) => each.trackId === track);
+    if (arrange === undefined) throw new Error("expected a step");
+    await deps.repository.save(owner, version, {
+      objectives: [{ ...arrange, progress: "done" }],
+      completion: {
+        id: CompletionIdText.parse("c1"), ownerId: owner, weekId: (await look()).week.id, objectiveId: arrange.id, title: "A", kind: "ableton",
+        countsAsAbleton: true, completedAt: clock.now(), note: null, proofs: [{ type: "note", text: "Did it" }],
+      },
+    });
+    expect(await only()).toMatchObject({ latest: null, objective: { trackStep: "mix" } });
+  });
+
+  test("isn't something to come back to once the track is released", async () => {
+    const track = await startNight();
+    must(await letItRest(deps, owner, { song: { type: "track", track }, weeks: 1, note: "" }));
+    const { rest } = await only();
+    const { version, tracks } = await deps.repository.read(owner);
+    await deps.repository.save(owner, version, { tracks: tracks.map((each) => ({ ...each, status: "released" })) });
+    expect((await look()).rests).toEqual([]);
+    expect(code(await pickUp(deps, owner, rest.id, null))).toBe("track_unknown");
+  });
+
+  test("goes on when I choose a different track", async () => {
+    const track = await startNight();
+    must(await letItRest(deps, owner, { song: { type: "track", track }, weeks: 1, note: "" }));
+    must(await startTrack(deps, owner, { title: "Other", kind: "original", from: "mix" }));
+    const other = (await deps.repository.read(owner)).tracks.at(-1)?.id ?? null;
+    must(await chooseTrack(deps, owner, null));
+    must(await chooseTrack(deps, owner, other));
+    expect((await only()).title).toBe("Night Drive");
   });
 
   test("ends when I choose the track myself", async () => {
@@ -274,6 +339,24 @@ describe("the nudge", () => {
       must(await restLonger(deps, owner, rest.id, { weeks: 1, note: "" }));
     })).toHaveLength(1);
     expect(await check("2027-01-19T23:00:00Z")).toHaveLength(1);
+  });
+
+  test("says how long it has really been", async () => {
+    await signUp(phone);
+    await restSketch();
+    await restSketch("Two", 2);
+    const bodies = async (at: string) => (await check(at)).map((each) => each.nudge.body.split(".")[0]);
+    expect(await bodies("2027-01-13T23:00:00Z")).toEqual(["You set this down 8 days ago"]);
+    expect(await bodies("2027-01-19T23:00:00Z")).toEqual(["You set this down 2 weeks ago"]);
+  });
+
+  test("remembers a device once, with its newest keys", async () => {
+    must(await addDevice(deps, owner, { address: phone, publicKey: "key", secret: "secret" }));
+    const { version } = await deps.repository.read(owner);
+    must(await addDevice(deps, owner, { address: phone, publicKey: "key", secret: "secret" }));
+    expect((await deps.repository.read(owner)).version).toBe(version);
+    must(await addDevice(deps, owner, { address: phone, publicKey: "key 2", secret: "secret 2" }));
+    expect((await deps.repository.read(owner)).devices).toEqual([{ ownerId: owner, address: phone, publicKey: "key 2", secret: "secret 2" }]);
   });
 
   test("forgets the only device once it is gone", async () => {

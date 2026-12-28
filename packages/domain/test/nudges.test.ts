@@ -27,5 +27,6 @@ test("only the browsers' own push services are accepted", () => {
   for (const address of [
     "http://web.push.apple.com/a", "https://example.com/a", "https://web.push.apple.com.example.com/a", "https://evilpush.apple.com/a",
     "https://web.push.apple.com@example.com/a", "https://web.push.apple.com:8443/a", "https://example.com/https://web.push.apple.com/a", "",
+    `https://web.push.apple.com/${"a".repeat(2000)}`,
   ]) expect(accepts(address), address).toBe(false);
 });

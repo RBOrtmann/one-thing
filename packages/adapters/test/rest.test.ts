@@ -264,6 +264,16 @@ describe("the nudge", () => {
     expect(await check("2027-01-19T23:00:00Z")).toHaveLength(1);
   });
 
+  test("comes once more when a song I was told about rests longer", async () => {
+    await signUp(phone);
+    await restSketch();
+    expect(await check(due)).toHaveLength(1);
+    must(await restLonger(deps, owner, (await only()).rest.id, { weeks: 1, note: "" }));
+    expect(await check("2027-01-13T23:00:00Z")).toEqual([]);
+    expect(await check("2027-01-19T23:00:00Z")).toHaveLength(1);
+    expect(await check("2027-01-20T00:00:00Z")).toEqual([]);
+  });
+
   test("doesn't come for a song I picked up", async () => {
     await signUp(phone);
     await restSketch();

@@ -73,8 +73,8 @@ export class WebPushNotifier implements Notifier {
           "Content-Encoding": "aes128gcm",
           "Content-Type": "application/octet-stream",
           TTL: String(hours * hour),
-          // A repeated message replaces the first one if that is still waiting. This may be 32 characters at most.
-          Topic: nudge.rest === null ? "this-week" : nudge.rest.replaceAll("-", "").slice(0, 32),
+          // A repeated message replaces the first one if that is still waiting. This may be 32 characters at most, and has to be valid base64url, which has no texts of 9 characters.
+          Topic: nudge.rest === null ? "thisweek" : nudge.rest.replaceAll("-", "").slice(0, 32),
         },
         body: await encrypted(text(JSON.stringify(nudge)), decode(device.publicKey), decode(device.secret)),
       });

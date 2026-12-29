@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** built and online. The weekly reminders and the notifications for resting songs haven't been tried on a real device yet. The MCP server answers Claude with its first tool, and the other four are planned. The version for one computer is built too. Update this page in the same pull request as any change to the structure.
+> **Status:** built and online. The weekly reminders and the notifications for resting songs haven't been tried on a real device yet. The MCP server answers Claude with three tools that read, and two that make changes are planned. The version for one computer is built too. Update this page in the same pull request as any change to the structure.
 
 ## Overview
 

@@ -1,8 +1,8 @@
 # Claude connector
 
-> **Status:** the first tool, `get_this_week`, works from Claude, signed in with my account and reading my real week. The other four tools are planned. It hasn't been tried in Claude Duet or a routine. See [What was tested first](#what-was-tested-first).
+> **Status:** the three tools that read are built and tested here, and `get_this_week` works from Claude with my real week. The two that make changes are planned, and wait for my approval. It hasn't been tried in Claude Duet or a routine. See [What was tested first](#what-was-tested-first).
 
-The app includes a small MCP server at `/mcp`, so Claude can read the week's objectives and talk about them. Limited changes are planned. It is added to a Claude account as a custom connector.
+The app includes a small MCP server at `/mcp`, so Claude can read the week, the history and the roadmap, and talk about them. Limited changes are planned. It is added to a Claude account as a custom connector.
 
 ## How it fits
 
@@ -23,18 +23,19 @@ The MCP server calls the same use cases as the web app. It cannot skip a rule, b
 | Tool | Does | Changes data | Status |
 | --- | --- | :---: | --- |
 | `get_this_week` | Returns the menu, status, days left, Ableton count, current track and release status | No | Built |
-| `get_history` | Returns past weeks, with proof names but no files | No | Planned |
-| `get_roadmap` | Returns stages, progress and what comes next | No | Planned |
+| `get_history` | Returns the last 52 weeks and what was completed in each, with proof names but no files | No | Built |
+| `get_roadmap` | Returns the stages, what is done and what waits for something else | No | Built |
 | `swap_objective` | Replaces a menu item, within the menu rules | Yes | Planned |
 | `add_objective` | Adds an objective to the roadmap, by the same rules as the app | Yes | Planned |
 
-Asking for the week starts it if I haven't opened the app yet that week, the same as opening the app does. Nothing else changes.
+Asking for the week or the history starts the week if I haven't opened the app yet that week, the same as opening the app does. Nothing else changes.
 
 **Completing an objective is not a tool.** Attaching proof is the point of the app, so it stays with me in the app. The connector also can't remove anything or edit history.
 
 ## What I could ask
 
 - "What's my one thing this week?"
+- "What did I finish in January, and what should I do next?"
 - "I have 20 minutes. What could I finish?"
 - "Swap the distributor task for something in Ableton."
 - "Every Thursday evening, check whether I've won the week. If not, suggest the smallest option."
@@ -49,7 +50,7 @@ The swap needs a tool that is still planned. The last one would be a routine in 
 - Claude Duet can act without asking in some cases, so the write tools are limited to small changes that are easy to undo.
 - Planned with the write tools: each change records whether it came from the app or the connector.
 - Arguments are validated like any other input. See the [TypeScript guide](typescript.md#validate-everything-that-crosses-a-boundary).
-- Results never include file contents, file links, notes, tokens or my email address. A title is sent as I wrote it.
+- Results never include file contents, file links, notes, tokens or my email address. Titles and proof file names are sent as I wrote them.
 
 Tests: [the connector](../apps/api/test/connector.test.ts), [who may use it](../apps/api/test/worker.test.ts).
 

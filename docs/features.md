@@ -293,7 +293,7 @@ Tests: [when they come and what they say](../packages/adapters/test/reminders.te
 
 ## Asking Claude
 
-The first of five tools works, and the others are planned. Through the [Claude connector](claude-connector.md), Claude can describe the week and suggest what fits the time I have. Later it may read my history and roadmap, swap a menu item or save a new objective. It can't complete an objective.
+Through the [Claude connector](claude-connector.md), Claude can describe the week, look back at my history, read the roadmap and suggest what fits the time I have. Swapping a menu item and saving a new objective are planned. It can't complete an objective.
 
 ## What each device can do
 

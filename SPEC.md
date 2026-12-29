@@ -54,7 +54,7 @@ One responsive web app serves both. It is installed to the Mac Dock and the iPho
 
    Attaching proof is what allows an objective to be completed.
 4. The week is marked won. History shows the weeks and their proof.
-5. If nothing is done by Thursday, I get a reminder. If nothing is done by Sunday, I get one more that suggests a tiny objective that can win that week.
+5. If the week is still open on Thursday at 6 PM, I get a reminder. If it is still open on Sunday at 6 PM, I get one more that suggests a tiny objective that can win that week.
 
 From the history, I can share an achievement with friends. The app makes a link to send in Messages, with a picture and the objective as its preview. A friend opens it without signing in, sees the objective, its week, its pictures and links, and plays its sounds. Notes, PDFs and ZIPs stay private. I can turn a link off, and it never works again.
 
@@ -253,7 +253,7 @@ App Store release, accounts, social features beyond sharing a link, AI feedback 
 1. CI checks, domain, local adapters, seed data, and the weekly screen
 2. Proof upload, completion and history
 3. Branch protection, Dropbox proof of concept, Cloudflare and Dropbox adapters, deployment, the Roadmap screen with editing, the phone view with audio playback, and the spinners
-4. Claude connector, starting with its one-tool test, then reminders and export. Web push is built for resting songs. Before using it for the weekly reminders, decide whether a Claude Duet routine already covers them
+4. Claude connector, starting with its one-tool test, then reminders and export. The reminders use the same web push as resting songs, not a Claude Duet routine
 
 After step 2, stop and let me use it locally on my Mac for real before going further.
 

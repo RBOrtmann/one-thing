@@ -169,10 +169,12 @@ export function versionFrom(rows: readonly unknown[]): number {
   return rows[0] === undefined ? 0 : z.object({ version: z.int().positive() }).parse(rows[0]).version;
 }
 
+const OwnerRow = z.object({ reminded_on: LocalDateText.nullable() });
+
 /** Everything stored for one owner. `recordsFrom` takes the answers in the same order. */
 export function readRecords(owner: OwnerId): readonly Statement[] {
   return [
-    readVersion(owner),
+    { sql: "SELECT version, reminded_on FROM owners WHERE id = ?", values: [owner] },
     ...[
       "SELECT * FROM milestones WHERE owner_id = ? ORDER BY position",
       "SELECT * FROM objectives WHERE owner_id = ? AND removed = 0 ORDER BY position",
@@ -204,6 +206,7 @@ export function recordsFrom(answers: readonly (readonly unknown[])[]): Records {
     shares: shares.map((row) => ShareRow.parse(row)),
     rests: rests.map((row) => RestRow.parse(row)),
     devices: devices.map((row) => DeviceRow.parse(row)),
+    remindedOn: owners[0] === undefined ? null : OwnerRow.parse(owners[0]).reminded_on,
   };
 }
 
@@ -274,6 +277,9 @@ export function saveChanges(owner: OwnerId, changes: Changes): readonly Statemen
     ...(changes.ended ?? []).map((id) => ({ sql: "DELETE FROM rests WHERE owner_id = ? AND id = ?", values: [owner, id] })),
     ...(changes.rests ?? []).map((each) => saveRest(owner, each)),
     ...(changes.goneDevices ?? []).map((address) => ({ sql: "DELETE FROM devices WHERE owner_id = ? AND address = ?", values: [owner, address] })),
+    ...(changes.remindedOn === undefined
+      ? []
+      : [{ sql: "UPDATE owners SET reminded_on = ? WHERE id = ?", values: [changes.remindedOn, owner] }]),
     ...(changes.device === undefined
       ? []
       : [{

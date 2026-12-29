@@ -73,7 +73,7 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
         milestones: roadmap.milestones.toReversed(),
         objectives: roadmap.objectives.toReversed(),
       });
-      expect(await other.read(owner)).toEqual({ ...roadmap, version, weeks: [], completions: [], tracks: [], uploads: [], removed: [], spinners: [], shares: [], rests: [], devices: [] });
+      expect(await other.read(owner)).toEqual({ ...roadmap, version, weeks: [], completions: [], tracks: [], uploads: [], removed: [], spinners: [], shares: [], rests: [], devices: [], remindedOn: null });
     });
 
     test("adds a roadmap once, so a restart doesn't undo edits", async () => {
@@ -85,7 +85,7 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
 
     test("keeps owners apart", async () => {
       await repository.save(owner, version, { weeks: [week] });
-      expect(await repository.read(stranger)).toMatchObject({ milestones: [], objectives: [], weeks: [], completions: [], tracks: [], uploads: [], removed: [], spinners: [], shares: [], rests: [], devices: [] });
+      expect(await repository.read(stranger)).toMatchObject({ milestones: [], objectives: [], weeks: [], completions: [], tracks: [], uploads: [], removed: [], spinners: [], shares: [], rests: [], devices: [], remindedOn: null });
       const theirs = { ...idea, ownerId: stranger, title: "Theirs" };
       await repository.addRoadmap(stranger, { milestones: [], objectives: [theirs] });
       expect((await repository.read(stranger)).objectives).toEqual([theirs]);
@@ -187,6 +187,15 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
       expect((await repository.read(stranger)).devices).toEqual([]);
       await repository.save(owner, version + 3, { goneDevices: [device("a").address] });
       expect((await repository.read(owner)).devices).toEqual([device("b")]);
+    });
+
+    test("remembers the last reminder, through other saves and for this owner only", async () => {
+      await repository.save(owner, version, { remindedOn: must(parseLocalDate("2027-01-07")) });
+      await repository.save(owner, version + 1, { weeks: [week] });
+      expect((await repository.read(owner)).remindedOn).toBe("2027-01-07");
+      expect((await repository.read(stranger)).remindedOn).toBeNull();
+      await repository.save(owner, version + 2, { remindedOn: must(parseLocalDate("2027-01-10")) });
+      expect((await repository.read(owner)).remindedOn).toBe("2027-01-10");
     });
 
     test("refuses a second current track", async () => {

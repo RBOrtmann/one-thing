@@ -12,6 +12,7 @@ export * from "./objective.ts";
 export * from "./ports.ts";
 export * from "./proof.ts";
 export * from "./releases.ts";
+export * from "./reminders.ts";
 export * from "./rest.ts";
 export * from "./rest-use-cases.ts";
 export * from "./result.ts";

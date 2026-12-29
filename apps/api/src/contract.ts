@@ -256,7 +256,7 @@ export type PickUpInput = z.infer<typeof PickUpInput>;
 export const NotificationsView = z.object({ key: z.string().nullable() });
 export type NotificationsView = z.infer<typeof NotificationsView>;
 /** What a notification says, and which rested song it is about. */
-export const NudgeView = z.object({ rest: z.string(), title: z.string(), body: z.string() });
+export const NudgeView = z.object({ rest: z.string().nullable(), title: z.string(), body: z.string() });
 export type NudgeView = z.infer<typeof NudgeView>;
 /** Where to send notifications for one device. Browsers call this a push subscription. */
 export const DeviceInput = z.object({ endpoint: z.string(), keys: z.object({ p256dh: z.string(), auth: z.string() }) });

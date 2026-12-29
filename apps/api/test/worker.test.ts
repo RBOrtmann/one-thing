@@ -242,7 +242,7 @@ describe("notifications", () => {
     endpoint: "https://web.push.apple.com/phone", keys: { p256dh: phone.getPublicKey("base64url"), auth: Buffer.alloc(16, 1).toString("base64url") },
   });
 
-  test("say in the evening that a song is ready, and never show the private key", async () => {
+  test("say in the evening that a song is ready or the week is still open, and never show the private key", async () => {
     // The app uses the real time, so it is given a time zone where it is evening now.
     const offset = (18 - new Date().getUTCHours() + 36) % 24 - 12;
     const zone = offset === 0 ? "Etc/GMT" : `Etc/GMT${offset > 0 ? "-" : "+"}${Math.abs(offset)}`;
@@ -259,12 +259,20 @@ describe("notifications", () => {
     });
     expect(rested.status).toBe(200);
 
+    const local = new Date(Date.now() + offset * 3_600_000);
+    const remindedOn = async (day: string | null) => (await database()).prepare("UPDATE owners SET reminded_on = ?").bind(day).run();
+    await remindedOn(local.toISOString().slice(0, 10)); // so a weekly reminder doesn't come in between on a Thursday or Sunday
     await hourly();
     expect(pushed).toEqual([]);
     await (await database()).prepare("UPDATE rests SET set_down_on = '2026-01-01', back_on = '2026-01-08'").run();
     await hourly();
     await hourly();
     expect(pushed).toEqual(["https://web.push.apple.com/phone"]);
+
+    await remindedOn(null);
+    await hourly();
+    await hourly();
+    expect(pushed).toHaveLength(local.getUTCDay() === 4 || local.getUTCDay() === 0 ? 2 : 1);
   }, 30_000);
 
   test("are off without a key", async () => {

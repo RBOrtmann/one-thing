@@ -114,4 +114,8 @@ export const migrations: readonly string[] = [
     PRIMARY KEY (owner_id, address)
   ) STRICT;
   `,
+  // The last day a weekly reminder was sent, so each one comes once.
+  `
+  ALTER TABLE owners ADD COLUMN reminded_on TEXT;
+  `,
 ];

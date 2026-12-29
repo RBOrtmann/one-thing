@@ -1,3 +1,4 @@
+import type { LocalDate } from "./calendar.ts";
 import type { CompletionId, OwnerId, RestId, ShareId } from "./ids.ts";
 import type { Milestone, Objective } from "./objective.ts";
 import type { FileProof } from "./proof.ts";
@@ -46,6 +47,8 @@ export type Records = Roadmap & {
   readonly rests: readonly Rest[];
   /** Where notifications go. */
   readonly devices: readonly Device[];
+  /** The last day a weekly reminder reached a device. */
+  readonly remindedOn: LocalDate | null;
 };
 
 /** Records to add or replace. A completion can only be added, and takes its files out of the uploads. */
@@ -68,6 +71,7 @@ export type Changes = {
   readonly device?: Device;
   /** Devices that no longer take notifications. */
   readonly goneDevices?: readonly DeviceAddress[];
+  readonly remindedOn?: LocalDate;
 };
 
 /** What a link leads to. The step is the one its objective is of a track, if any. */

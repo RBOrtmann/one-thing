@@ -28,7 +28,7 @@ const deps = {
 
 beforeEach(() => {
   records = {
-    version: 1, milestones: [], objectives: [], removed: [], weeks: [], completions: [], tracks: [], uploads: [], spinners: [], shares: [], rests: [], devices: [],
+    version: 1, milestones: [], objectives: [], removed: [], weeks: [], completions: [], tracks: [], uploads: [], spinners: [], shares: [], rests: [], devices: [], remindedOn: null,
   };
   now = new Date("2027-01-05T15:00:00Z");
   picks = [];

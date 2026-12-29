@@ -2,7 +2,7 @@
 import {
   AccessSignIn, D1Repository, DropboxPickedFiles, DropboxProofStorage, listArchive, publicPushKey, PushKey, randomIds, seedRoadmap, systemClock, systemRandom, TimeZoneText, WebPushNotifier, type D1,
 } from "@one-thing/adapters";
-import { sendNudges } from "@one-thing/domain";
+import { sendNudges, sendReminder } from "@one-thing/domain";
 import { Hono } from "hono";
 import { z } from "zod";
 import { createApi } from "./app.ts";
@@ -86,6 +86,7 @@ async function open(db: D1, settings: z.output<typeof Settings>): Promise<Opened
     if (settings.PUSH_KEY === undefined) return;
     const notifier = new WebPushNotifier({ key: settings.PUSH_KEY, contact: settings.ACCESS_TEAM });
     await sendNudges({ ...deps, notifier }, onlyOwner);
+    await sendReminder({ ...deps, notifier }, onlyOwner);
   };
   return { app, shares, nudge };
 }

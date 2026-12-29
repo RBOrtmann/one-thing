@@ -15,7 +15,8 @@ export type Device = {
   readonly secret: string;
 };
 
-export type Nudge = { readonly rest: RestId; readonly title: string; readonly body: string };
+/** A message to show. Pressing it opens the song that has rested, or this week when it isn't about one. */
+export type Nudge = { readonly rest: RestId | null; readonly title: string; readonly body: string };
 
 /** Shows a message on one device. */
 export interface Notifier {
@@ -49,16 +50,19 @@ export function addDevice(
 const firstHour = 18;
 const lastHour = 21;
 
+export function isNudgeTime(deps: Dependencies): boolean {
+  const hour = hourAt(deps.clock.now(), deps.timeZone);
+  return hour >= firstHour && hour <= lastHour;
+}
+
 /**
  * Says which rested songs are ready, on the evening they are due. It is called every hour, so it settles by
  * itself when the clocks change. Each song is announced once, or later if no device could be reached.
  */
 export async function sendNudges(deps: Dependencies & { readonly notifier: Notifier }, owner: OwnerId): Promise<void> {
-  const now = deps.clock.now();
-  const hour = hourAt(now, deps.timeZone);
-  if (hour < firstHour || hour > lastHour) return;
+  if (!isNudgeTime(deps)) return;
   const records = await deps.repository.read(owner);
-  const today = localDateAt(now, deps.timeZone);
+  const today = localDateAt(deps.clock.now(), deps.timeZone);
   const due = restOverviews(records, today).filter((each) => each.isReady && !each.rest.nudged);
   if (due.length === 0 || records.devices.length === 0) return;
 

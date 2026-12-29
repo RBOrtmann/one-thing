@@ -120,7 +120,7 @@ test("letting a song rest asks for notifications, and signs this device up", asy
   await request.post("/api/tracks", { data: { title: "Night Drive", kind: "remix", from: "mix" } });
   await withPushService(page.context(), "default");
   await page.goto("/");
-  await expect(page.getByText("Turn on notifications")).toHaveCount(0);
+  await expect(resting(page)).toHaveCount(0);
   await current(page).getByRole("button", { name: "Let it rest" }).click();
   await expect(restDialog(page)).toContainText("You’ll get a nudge when it’s time to come back.");
   const signedUp = page.waitForResponse("**/api/notifications/devices");
@@ -128,6 +128,37 @@ test("letting a song rest asks for notifications, and signs this device up", asy
   expect((await signedUp).status()).toBe(200);
   await expect(row(page, "Night Drive")).toBeVisible();
   await expect(page.getByText("Turn on notifications")).toHaveCount(0);
+});
+
+test("a device that hasn't been asked is offered the weekly reminders while the week is open", async ({ page, request }) => {
+  await request.post(`/test/reset?now=${start}&push=on`);
+  await withPushService(page.context(), "default");
+  await page.goto("/");
+  const offer = page.getByRole("region", { name: "Reminders" });
+  await expect(offer).toContainText("on Thursday and Sunday evening if the week is still open");
+  const signedUp = page.waitForResponse("**/api/notifications/devices");
+  await offer.getByRole("button", { name: "Turn on notifications" }).click();
+  expect((await signedUp).status()).toBe(200);
+  await expect(offer).toHaveCount(0);
+});
+
+test("the weekly reminders aren't offered once the week is won, or beside a resting song", async ({ page, request }) => {
+  await request.post(`/test/reset?now=${start}&push=on`);
+  await withPushService(page.context(), "default");
+  await request.post("/api/tracks", { data: { title: "Night Drive", kind: "remix", from: "mix" } });
+  const [track] = (await thisWeek(request)).tracks;
+  await request.post("/api/rests", { data: { song: { type: "track", track: track?.id }, weeks: 1, note: "" } });
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Turn on notifications" })).toHaveCount(1);
+  await expect(resting(page).getByRole("button", { name: "Turn on notifications" })).toBeVisible();
+
+  await request.post(`/test/reset?now=${start}&push=on`);
+  await completeWith(request, "audio", [{ name: "Rain loop.mp3", content: silence(1) }]);
+  const asked = page.waitForResponse("**/api/notifications");
+  await page.reload();
+  await asked;
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("won");
+  await expect(page.getByRole("button", { name: "Turn on notifications" })).toHaveCount(0);
 });
 
 test("a device that hasn't been asked offers to turn them on beside the resting songs", async ({ page, request }) => {
@@ -196,9 +227,11 @@ test("a nudge shows, and opens its song in the window that is there", async ({ p
   await press();
   await expect(page.getByRole("dialog", { name: "Night Drive" })).toContainText("You set this down today");
   await expect(page).toHaveURL("/");
+  await deliver(JSON.stringify({ rest: null, title: "Still open", body: "Two to choose from." }));
+  await expect.poll(shown).toContainEqual(["Still open", "Two to choose from.", "this-week"]);
   // Something has to show even if the message can't be read, or the browser takes the permission away.
   await deliver("not a nudge");
-  await expect.poll(shown).toContainEqual(["A song is ready", "Your ears are fresh, go have a listen.", ""]);
+  await expect.poll(shown).toContainEqual(["One Thing", "Open the app to see what’s waiting.", "this-week"]);
 });
 
 test("a nudge doesn't go to a page made for friends", async ({ page, request }) => {
@@ -213,4 +246,6 @@ test("a nudge doesn't go to a page made for friends", async ({ page, request }) 
   await worker.evaluate("self.opened = []; self.clients.openWindow = (address) => { self.opened.push(address); return Promise.resolve(null); }");
   await worker.evaluate("self.dispatchEvent(Object.assign(new ExtendableEvent('notificationclick'), { notification: { tag: 'abc', close: () => undefined } }))");
   await expect.poll(() => worker.evaluate("self.opened")).toEqual(["/?song=abc"]);
+  await worker.evaluate("self.dispatchEvent(Object.assign(new ExtendableEvent('notificationclick'), { notification: { tag: 'this-week', close: () => undefined } }))");
+  await expect.poll(() => worker.evaluate("self.opened")).toEqual(["/?song=abc", "/"]);
 });

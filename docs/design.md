@@ -50,6 +50,10 @@ Opening one looks like an objective, with what can happen next under its sound:
 
 <img src="images/rested-iphone.png" width="320" alt="Rain loop open on yellow: the words Your ears are fresh, a note on cream paper, a waveform, and the buttons Pick it back up, Rest it longer and Let it go">
 
+While the week is open, a device that hasn't been asked about notifications has a section for the reminders in the same place. It is gone once they are on:
+
+<img src="images/reminders-iphone.png" width="320" alt="This week on an iPhone, below the menu: Reminders, the line Get a nudge on Thursday and Sunday evening if the week is still open, a Turn on notifications button, and the year">
+
 Changing the track opens a dialog. It lists the ones set aside, then asks for a name, the next step and whether it is an original:
 
 ![Change track dialog with one track to go back to, a name field, the four steps, original or remix, and three buttons](images/track-mac.png)

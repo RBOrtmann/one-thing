@@ -75,7 +75,7 @@ export class WebPushNotifier implements Notifier {
           // A phone that is off gets it within a day, or not at all.
           TTL: String(day),
           // A repeated message replaces the first one if that is still waiting. This may be 32 characters at most.
-          Topic: nudge.rest.replaceAll("-", "").slice(0, 32),
+          Topic: nudge.rest === null ? "this-week" : nudge.rest.replaceAll("-", "").slice(0, 32),
         },
         body: await encrypted(text(JSON.stringify(nudge)), decode(device.publicKey), decode(device.secret)),
       });

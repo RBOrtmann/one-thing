@@ -40,7 +40,7 @@ React, TypeScript, Vite, Tailwind CSS and shadcn/ui, with a small API on Cloudfl
 - [x] **1.** Domain rules, local storage, starter roadmap and the weekly screen
 - [x] **2.** Proof upload, completion and history
 - [x] **3.** Dropbox, deployment, the Roadmap screen with editing, and the phone view
-- [ ] **4.** Claude connector, reminders and export. The export is built, and so are resting songs, whose notifications wait for a key. The connector's first tool is built, but isn't connected to Claude yet
+- [ ] **4.** Claude connector, reminders and export. The export, the weekly reminders and resting songs are built, but no notification has been tried on a real device yet. Claude can read the week through the connector, and its other four tools are planned
 
 ## Running it
 

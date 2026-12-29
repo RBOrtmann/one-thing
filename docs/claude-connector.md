@@ -1,6 +1,6 @@
 # Claude connector
 
-> **Status:** the first tool, `get_this_week`, is built and tested here. It hasn't been connected to Claude yet, and the other four tools are planned. See [Test this first](#test-this-first).
+> **Status:** the first tool, `get_this_week`, works from Claude, signed in with my account and reading my real week. The other four tools are planned. It hasn't been tried in Claude Duet or a routine. See [What was tested first](#what-was-tested-first).
 
 The app includes a small MCP server at `/mcp`, so Claude can read the week's objectives and talk about them. Limited changes are planned. It is added to a Claude account as a custom connector.
 
@@ -39,12 +39,12 @@ Asking for the week starts it if I haven't opened the app yet that week, the sam
 - "Swap the distributor task for something in Ableton."
 - "Every Thursday evening, check whether I've won the week. If not, suggest the smallest option."
 
-The last one is a routine in Claude Duet. If it proves reliable, it may replace the app's own push notifications.
+The swap needs a tool that is still planned. The last one would be a routine in Claude Duet, which hasn't been tried. The app sends [its own reminders](features.md#weekly-reminders) either way.
 
 ## Security
 
 - The server requires sign-in through Cloudflare Access and accepts only my account.
-- That sign-in is [separate from the app's](decisions/README.md#22-a-sign-in-of-its-own-for-the-connector). What Claude holds opens `/mcp` and nothing else, so it can't reach the API, proof files or the export. Until it is set up, the connector is off.
+- That sign-in is [separate from the app's](decisions/README.md#22-a-sign-in-of-its-own-for-the-connector). What Claude holds opens `/mcp` and nothing else, so it can't reach the API, proof files or the export. The sign-in lasts two weeks, and then Claude asks for it again. Without this setup, the connector is off.
 - Read tools are marked read-only.
 - Claude Duet can act without asking in some cases, so the write tools are limited to small changes that are easy to undo.
 - Planned with the write tools: each change records whether it came from the app or the connector.
@@ -53,16 +53,15 @@ The last one is a routine in Claude Duet. If it proves reliable, it may replace 
 
 Tests: [the connector](../apps/api/test/connector.test.ts), [who may use it](../apps/api/test/worker.test.ts).
 
-## Test this first
+## What was tested first
 
-Claude supports custom connectors, and Claude Duet uses the apps connected to a Claude account. Its help page doesn't say whether that includes custom ones. Before building all five tools:
+One tool went online before the other four, to find out whether Claude can sign in at all.
 
-1. Deploy `get_this_week` behind the real sign-in. It reads my real week, because the finished tool needs no throwaway code. [Going online](going-online.md#7-connect-claude) has the steps.
-2. Add it as a custom connector in Claude, and check it in a normal chat.
-3. Ask Claude Duet the same question.
-4. Create a routine that uses it, and confirm it runs unattended.
-
-If step 3 or 4 fails, the connector still works in Claude chat, and the app keeps its own push reminders.
+| Question | Answer |
+| --- | --- |
+| Can one path of the app have a sign-in of its own? | Yes. Without signing in, `/mcp` gives nothing, and the rest of the app still asks for its usual sign-in |
+| Can Claude sign in and read the real week? | Yes, on December 29, 2026, as a custom connector |
+| Can Claude Duet use it, and can a routine run it unattended? | Not tried. Nothing depends on it, because the reminders come [from the app](decisions/README.md#26-weekly-reminders-from-the-app-not-from-a-routine) |
 
 ## References
 

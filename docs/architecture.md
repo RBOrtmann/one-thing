@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** built and online, except the weekly reminders, which are planned for step 4. Notifications for resting songs are built, and off until the online version has a key. The MCP server is built with its first tool, and waits for a sign-in rule before it answers anyone. The version for one computer is built too. Update this page in the same pull request as any change to the structure.
+> **Status:** built and online. The weekly reminders and the notifications for resting songs haven't been tried on a real device yet. The MCP server answers Claude with its first tool, and the other four are planned. The version for one computer is built too. Update this page in the same pull request as any change to the structure.
 
 ## Overview
 
@@ -260,25 +260,26 @@ sequenceDiagram
     participant DB as D1
     participant Push as Browser's push service
     participant SW as Service worker
-    Me->>App: Let it rest, and allow notifications
+    Me->>App: Let a song rest or turn on reminders, and allow notifications
     App->>Push: Sign this device up, with the app's public key
     App->>API: The device's address and keys
     API->>DB: Remember the device
     loop Every hour, by Cron Trigger
-        API->>DB: Between 6 and 9 PM, is a song ready that wasn't announced?
+        API->>DB: Between 6 and 9 PM, is there a song or a weekly reminder to announce?
         API->>Push: Message only the device can read, signed
         Push-->>SW: Message, also while the app is closed
         SW-->>Me: Notification
         API->>DB: Remember that it was announced
     end
     Me->>SW: Press it
-    SW->>App: Open the song
+    SW->>App: Open the song, or this week
 ```
 
 - [`web-push.ts`](../packages/adapters/src/web-push.ts) encrypts and signs the messages [without a library](decisions/README.md#25-web-push-for-resting-songs-without-a-library). Apple, Google, Mozilla or Microsoft carries them and can't read them.
 - The app sends only to those four companies' push services. An address comes from a browser, so anything else is refused.
+- [`nudges.ts`](../packages/domain/src/nudges.ts) decides about songs, and [`reminders.ts`](../packages/domain/src/reminders.ts) about the [weekly reminders](features.md#weekly-reminders). The day of the last reminder is stored with the owner.
 - Cloudflare starts the check every hour in UTC, and the domain decides whether it is evening in my time zone. Clock changes need no care that way.
-- [The service worker](../apps/web/service-worker/sw.ts) only shows notifications and opens songs. It never touches what the app loads, so it can't keep an old version around. It is [a build of its own](../apps/web/vite.sw.config.ts), because it has to be one file at the top of the site.
+- [The service worker](../apps/web/service-worker/sw.ts) only shows notifications and opens what they are about. It never touches what the app loads, so it can't keep an old version around. It is [a build of its own](../apps/web/vite.sw.config.ts), because it has to be one file at the top of the site.
 
 ## Downloading everything
 

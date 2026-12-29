@@ -6,6 +6,7 @@ import { monthName, weekRange } from "../words.ts";
 import { AbletonCount } from "./ableton-count.tsx";
 import { CurrentTrack } from "./current-track.tsx";
 import { MenuItem } from "./menu-item.tsx";
+import { ReminderOffer } from "./reminder-offer.tsx";
 import { ReleaseCount } from "./release-count.tsx";
 import { Resting } from "./resting.tsx";
 import { useFlood } from "./use-flood.tsx";
@@ -150,6 +151,8 @@ export function ThisWeek({ week, reload }: Props) {
         </p>
       )}
       <Resting rests={week.rests} today={week.today} nudges={nudges} reload={reload} />
+      {/* Resting songs have a switch of their own, for the same notifications. */}
+      {!isWon && week.rests.length === 0 && <ReminderOffer nudges={nudges} />}
       {!isWon && year}
       {flood}
     </main>

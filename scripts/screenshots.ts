@@ -233,6 +233,13 @@ try {
   await opening(touch).evaluate((node) => { node.scrollTop = node.scrollHeight; });
   await settle();
   await touch.screenshot({ path: join(images, "rested-iphone.png") });
+
+  await page.request.post(`${url}/test/reset?now=2027-01-05T15:00:00Z&push=on`);
+  await touch.unrouteAll();
+  await touch.goto(url);
+  await touch.getByRole("region", { name: "Reminders" }).evaluate((node) => { node.scrollIntoView({ block: "center" }); });
+  await settle();
+  await touch.screenshot({ path: join(images, "reminders-iphone.png") });
 } finally {
   await browser.close();
   server.kill();

@@ -84,14 +84,14 @@ Each device keeps the icon from the day you added the app. After the icon change
 
 ## 7. Connect Claude
 
-> **Status:** planned. The app's side is built, and these steps haven't been tried yet.
+> **Status:** done for the online version, and Claude can read the week. Steps 1 to 3 were done through Cloudflare's API with the same settings, so the dashboard's wording wasn't checked.
 
 The [Claude connector](claude-connector.md) is off until it has a sign-in rule of its own.
 
 1. In Cloudflare's **Zero Trust** dashboard, under **Access controls** and **Applications**, add a self-hosted application for the app's address with the path `mcp`. Allow only your own email address.
-2. In its **Advanced settings**, turn on **Managed OAuth**, and allow the redirect address `https://claude.ai/api/mcp/auth_callback`. Leave the application for the rest of the app as it is.
+2. In its **Advanced settings**, turn on **Managed OAuth**, and allow the redirect address `https://claude.ai/api/mcp/auth_callback`. Set the grant session duration to two weeks, which is how long Claude stays signed in. Leave the application for the rest of the app as it is.
 3. Copy the new application's Audience tag, and save it with `npx wrangler secret put CONNECTOR_AUDIENCE`. It has to differ from `ACCESS_AUDIENCE`.
-4. In Claude's settings, add a custom connector with the app's address followed by `/mcp`, and sign in.
+4. In Claude's settings, add a custom connector with the app's address followed by `/mcp`. Choose OAuth with automatic registration, and sign in.
 
 To disconnect Claude, delete that application or the `CONNECTOR_AUDIENCE` secret.
 
@@ -109,9 +109,9 @@ To stop all sharing at once, remove that path. To stop one link, turn it off in 
 
 ## 9. Turn on notifications
 
-> **Status:** planned. The app's side is built, and these steps haven't been tried yet.
+> **Status:** the online version has its key. No device has been signed up yet, so no notification has been seen.
 
-Without this, resting songs are listed but nothing is sent.
+Without this, resting songs are listed and the week shows as usual, but nothing is sent.
 
 1. Make a key and save it as a secret, in one go, so it is never on the screen:
 
@@ -120,7 +120,7 @@ Without this, resting songs are listed but nothing is sent.
      | npx wrangler secret put PUSH_KEY
    ```
 
-2. On each device, open the app, let a song rest, and allow notifications. On an iPhone, open it from the Home Screen.
+2. On each device, open the app, choose **Turn on notifications** below the menu, and allow them. On an iPhone, open it from the Home Screen.
 
 Keep the same key. With a new one, a device gets nothing until the app is opened on it again. To stop all notifications, delete the `PUSH_KEY` secret.
 

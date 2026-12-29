@@ -47,7 +47,7 @@ type Settings = {
 };
 type Options = { readonly fetch?: typeof fetch; readonly now?: () => Date };
 
-const day = 86_400;
+const hour = 3600;
 const patience = 10_000;
 
 /** Sends notifications through the push service of each browser, in the way every one of them supports. */
@@ -62,7 +62,7 @@ export class WebPushNotifier implements Notifier {
     this.#now = options.now ?? (() => new Date());
   }
 
-  async send(device: Device, nudge: Nudge): Promise<"sent" | "gone" | "failed"> {
+  async send(device: Device, { hours, ...nudge }: Nudge): Promise<"sent" | "gone" | "failed"> {
     try {
       const response = await this.#fetch(device.address, {
         method: "POST",
@@ -72,10 +72,9 @@ export class WebPushNotifier implements Notifier {
           Authorization: await this.#signature(new URL(device.address).origin),
           "Content-Encoding": "aes128gcm",
           "Content-Type": "application/octet-stream",
-          // A phone that is off gets it within a day, or not at all.
-          TTL: String(day),
+          TTL: String(hours * hour),
           // A repeated message replaces the first one if that is still waiting. This may be 32 characters at most.
-          Topic: nudge.rest.replaceAll("-", "").slice(0, 32),
+          Topic: nudge.rest === null ? "this-week" : nudge.rest.replaceAll("-", "").slice(0, 32),
         },
         body: await encrypted(text(JSON.stringify(nudge)), decode(device.publicKey), decode(device.secret)),
       });
@@ -91,7 +90,7 @@ export class WebPushNotifier implements Notifier {
   /** Proves that the message is from this app (RFC 8292). */
   async #signature(audience: string): Promise<string> {
     const { key, contact } = this.#settings;
-    const expires = Math.floor(this.#now().getTime() / 1000) + day / 2;
+    const expires = Math.floor(this.#now().getTime() / 1000) + 12 * hour;
     const claims = [{ typ: "JWT", alg: "ES256" }, { aud: audience, exp: expires, sub: contact }];
     const content = claims.map((each) => encode(text(JSON.stringify(each)))).join(".");
     const secret = await crypto.subtle.importKey("jwk", key, signing, false, ["sign"]);

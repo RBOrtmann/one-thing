@@ -77,7 +77,7 @@ Tests: [steps and the menu](../packages/domain/test/track.test.ts), [starting, f
 
 ## Letting a song rest
 
-> **Status:** built and tested here, with a stand-in for Apple's push service. Notifications haven't been tried on a real iPhone or Mac yet, and are off until the online version has [a key](going-online.md#9-turn-on-notifications).
+> **Status:** built and tested here, with a stand-in for Apple's push service. The online version has [a key](going-online.md#9-turn-on-notifications), but notifications haven't been tried on a real iPhone or Mac yet.
 
 Some songs are easier to judge after time away. I can set one down for a week or two, and get a nudge when it is time to listen with fresh ears.
 
@@ -274,18 +274,26 @@ Tests: [the rules](../packages/domain/test/spinners.test.ts), [the page](../test
 
 ## Weekly reminders
 
-> **Status:** planned.
+> **Status:** built and tested here, with a stand-in for Apple's push service. No reminder has reached a real iPhone or Mac yet.
 
 | When | Condition | Message |
 | --- | --- | --- |
-| Thursday | Week still open | A nudge with this week's menu |
-| Sunday | Week still open | Suggests a tiny objective that can win the week |
+| Thursday, 6 PM | Week still open | What is left on this week's menu |
+| Sunday, 6 PM | Week still open | Suggests a tiny objective that can win the week |
 
-If a Claude Duet routine covers this reliably, it may replace these notifications.
+- They go to every device that allows notifications, in my time zone. Pressing one opens this week.
+- They name only what can still win. If the menu has no tiny objective left, Sunday suggests another one. A title of more than 120 characters is cut short.
+- Each comes once. If no device can be reached, the app tries again every hour until 9 PM that day. A device that is off or asleep can still get Thursday's within a day, but never gets Sunday's after its week is over.
+- If I haven't opened the app that week, the reminder starts the week, the same as opening it does.
+- While the week is open, a device that hasn't been asked has a **Turn on notifications** button under Reminders, below the menu. With songs resting, that button is under Resting instead. It turns on [the nudge for resting songs](#letting-a-song-rest) too, because both use the same permission.
+- An iPhone shows them only from the app on the Home Screen, from iOS 16.4 on.
+- The version on one computer sends nothing.
+
+Tests: [when they come and what they say](../packages/adapters/test/reminders.test.ts), [the hourly check online](../apps/api/test/worker.test.ts), [on the screen](../tests/e2e/rest.spec.ts).
 
 ## Asking Claude
 
-Planned, with the first of five tools built: through the [Claude connector](claude-connector.md), Claude can describe the week, suggest what fits the time I have, swap a menu item or save a new objective. It can't complete an objective.
+The first of five tools works, and the others are planned. Through the [Claude connector](claude-connector.md), Claude can describe the week and suggest what fits the time I have. Later it may read my history and roadmap, swap a menu item or save a new objective. It can't complete an objective.
 
 ## What each device can do
 

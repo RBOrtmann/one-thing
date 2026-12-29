@@ -23,7 +23,7 @@ function exported(completions: readonly Completion[]) {
   const records: Records = {
     version: 7, milestones: [milestone("one", 0)], objectives: [idea], removed: [], tracks: [], spinners: [], shares: [{ id: must(parseShareId("s1")), ownerId: owner, completionId: completionId("c1") }],
     weeks: [openWeek("2027-W01", [idea])], completions,
-    rests: [rest], devices: [{ ownerId: owner, address: must(parseDeviceAddress("https://web.push.apple.com/a")), publicKey: "p", secret: "s" }],
+    rests: [rest], devices: [{ ownerId: owner, address: must(parseDeviceAddress("https://web.push.apple.com/a")), publicKey: "p", secret: "s" }], remindedOn: null,
     uploads: [{ type: "document", file: must(parseFileRef("unused")), originalName: "Unused.png", size: 10 }],
   };
   const repository: Repository = {

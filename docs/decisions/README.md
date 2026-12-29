@@ -267,3 +267,14 @@ The Dropbox file picker worked on the iPhone too, but asking Dropbox to save fro
 **Trade-off:** one more secret, and a service worker. The browser companies can see when a message is sent, but not what it says.
 
 **Revisit if:** notifications turn out to be unreliable on the iPhone. A calendar event or an email could take over behind the same port.
+
+## 26. Weekly reminders from the app, not from a routine
+
+**Why:** the spec asked whether a Claude Duet routine could remind me on Thursday and Sunday instead. The app already has everything it takes since [resting songs](#25-web-push-for-resting-songs-without-a-library): the hourly check, the signed-up devices and the messages. A routine would add parts that can stop without a word. Claude's sign-in to the connector [lasts two weeks](../claude-connector.md#security), and a missed renewal would mean no reminder.
+
+- **At 6 PM:** the same hour as a resting song's nudge, so there is one time to expect something from the app.
+- **One stored date:** the day of the last reminder is kept with the owner, so each one comes once.
+
+**Trade-off:** the message is fixed. A routine could talk about the week and suggest something for the time I have.
+
+**Revisit if:** notifications turn out to be unreliable on the iPhone, or a routine proves to run unattended for months.

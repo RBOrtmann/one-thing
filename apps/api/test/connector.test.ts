@@ -170,6 +170,20 @@ describe("get_history", () => {
     for (const secret of ["private thought", file, mix?.id ?? "?", "ownerId"]) expect(JSON.stringify(history)).not.toContain(secret);
   });
 
+  test("names only the completion that won, not what was finished after it", async () => {
+    await call("get_this_week");
+    const { objectives } = await repository.read(owner);
+    const idea = objectives.find((each) => each.progress === "repeatable" && each.acceptedProofs.includes("audio"));
+    for (const name of ["First.mp3", "Second.mp3"]) {
+      const proofs = [{ type: "upload", file: await upload(name), waveform: null }];
+      expect((await send("/completions", { objectiveId: idea?.id, note: "", proofs })).status).toBe(200);
+      clock.set("2027-01-06T15:00:00Z");
+    }
+    expect(await call("get_history")).toMatchObject({
+      weeks: [{ status: "won", completed: [{ on: "2027-01-06", wonTheWeek: false, proof: [{ name: "Second.mp3" }] }, { on: "2027-01-05", wonTheWeek: true, proof: [{ name: "First.mp3" }] }] }],
+    });
+  });
+
   test("says that a link was the proof, but not where it leads, and what didn't win", async () => {
     await call("get_this_week");
     const { version, weeks, objectives } = await repository.read(owner);

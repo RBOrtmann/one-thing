@@ -39,7 +39,7 @@ const tools: readonly Tool[] = [
     name: "get_history",
     title: "Get history",
     description:
-      "Reads the past weeks in One Thing, newest first, with what was completed in each: its title, the day, the track it was a step of, and the kinds of proof with their file names. The current week is in it once something in it is completed. A missed week has no penalty, and a week from before the app was used has nothing in it. It returns the latest 52 weeks, and olderWeeks counts the ones left out. The files, links and notes themselves can only be opened in the app.",
+      "Reads the past weeks in One Thing, newest first, with what was completed in each: its title, the day, the track it was a step of, and the kinds of proof with their file names. The current week is in it once something in it is completed. It begins with the first week the app was used. A missed week has no penalty. It returns the latest 52 weeks, and olderWeeks counts the ones left out. The files, links and notes themselves can only be opened in the app.",
     read: async (deps, owner) => {
       const history = await getHistory(deps, owner);
       return history.ok ? ok(historyView(history.value, deps)) : history;

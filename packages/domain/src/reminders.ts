@@ -1,4 +1,4 @@
-import { daysBetween, localDateAt, weekDays, weekOf, type LocalDate } from "./calendar.ts";
+import { daysBetween, hourAt, localDateAt, weekDays, weekOf, type LocalDate } from "./calendar.ts";
 import type { OwnerId } from "./ids.ts";
 import { isNudgeTime, type Notifier, type Nudge } from "./nudges.ts";
 import { ok } from "./result.ts";
@@ -22,7 +22,7 @@ export async function sendReminder(deps: Dependencies & { readonly notifier: Not
   if (devices.length === 0 || remindedOn === today || weeks.some((each) => each.id === weekOf(today) && each.status === "won")) return;
 
   const week = await getThisWeek(deps, owner);
-  const nudge = week.ok ? reminderFor(week.value) : null;
+  const nudge = week.ok ? reminderFor(week.value, hourAt(deps.clock.now(), deps.timeZone)) : null;
   if (nudge === null) return;
   const results = await Promise.all(devices.map(async (device) => ({ device, outcome: await deps.notifier.send(device, nudge) })));
   const isTold = results.some((each) => each.outcome === "sent");
@@ -40,16 +40,17 @@ function isReminderDay(today: LocalDate): boolean {
 }
 
 /** Null when nothing on the menu can win the week any more. */
-function reminderFor({ today, days, week, standing, menu }: ThisWeek): Nudge | null {
+function reminderFor({ today, days, week, standing, menu }: ThisWeek, hour: number): Nudge | null {
   const winners = menu.filter((each) => !each.completed && (standing.mode !== "ableton_only" || each.objective.countsAsAbleton));
   const [first] = winners;
   if (week.status !== "open" || first === undefined) return null;
   if (daysBetween(days.monday, today) === thursday) {
-    return { rest: null, title: "What’s your one thing this week?", body: winners.map(shownTitle).join("\n") };
+    return { rest: null, title: "What’s your one thing this week?", body: winners.map(shownTitle).join("\n"), hours: 24 };
   }
   const tiny = winners.find((each) => each.objective.size === "tiny");
   const body = tiny === undefined ? `“${shownTitle(first)}” would win it.` : `“${shownTitle(tiny)}” takes 20 minutes or less.`;
-  return { rest: null, title: "There’s still time to win this week", body };
+  // Gone before midnight, because by Monday the week is over.
+  return { rest: null, title: "There’s still time to win this week", body, hours: 23 - hour };
 }
 
 function shownTitle({ title }: MenuEntry): string {

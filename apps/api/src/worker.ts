@@ -26,6 +26,8 @@ export const Settings = z.object({
   /** The key pair that notifications are signed with. Without it, the app sends none. */
   PUSH_KEY: PushKey.optional(),
 }).refine((each) => each.CONNECTOR_AUDIENCE !== each.ACCESS_AUDIENCE, "The connector needs a sign-in of its own");
+/** What Cloudflare says when it starts the hourly check. The time is the hour it was for, in milliseconds. */
+const Hourly = z.object({ scheduledTime: z.number() });
 type Environment = z.input<typeof Settings> & { readonly DB: D1 };
 
 // Kept between requests, so only the first one has to fetch keys and open the database.
@@ -33,7 +35,7 @@ const signIns = new Map<string, AccessSignIn>();
 let opened: Opened | null = null;
 
 /** `shares` is apart from the rest, so a request without a sign-in can't reach anything else, however it is written. */
-type Opened = { readonly app: Hono; readonly shares: Hono; readonly nudge: () => Promise<void> };
+type Opened = { readonly app: Hono; readonly shares: Hono; readonly nudge: (now: Date) => Promise<void> };
 
 export default {
   async fetch(request: Request, environment: Environment): Promise<Response> {
@@ -63,9 +65,9 @@ export default {
   },
 
   /** Cloudflare calls this every hour. Nobody can reach it from outside. */
-  async scheduled(_: unknown, environment: Environment): Promise<void> {
+  async scheduled(event: unknown, environment: Environment): Promise<void> {
     opened ??= await open(environment.DB, Settings.parse(environment));
-    await opened.nudge();
+    await opened.nudge(new Date(Hourly.parse(event).scheduledTime));
   },
 };
 
@@ -82,11 +84,12 @@ async function open(db: D1, settings: z.output<typeof Settings>): Promise<Opened
   app.route("/mcp", createConnector(deps, () => Promise.resolve(onlyOwner)));
   const shares = new Hono();
   shares.route("/share", createShares(deps));
-  const nudge = async () => {
+  const nudge = async (now: Date) => {
     if (settings.PUSH_KEY === undefined) return;
     const notifier = new WebPushNotifier({ key: settings.PUSH_KEY, contact: settings.ACCESS_TEAM });
-    await sendNudges({ ...deps, notifier }, onlyOwner);
-    await sendReminder({ ...deps, notifier }, onlyOwner);
+    const evening = { ...deps, notifier, clock: { now: () => now } };
+    await sendNudges(evening, onlyOwner);
+    await sendReminder(evening, onlyOwner);
   };
   return { app, shares, nudge };
 }

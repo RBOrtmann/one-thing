@@ -309,7 +309,7 @@ describe("the nudge", () => {
     const sent = await check(due);
     expect(sent.map((each) => each.to).toSorted()).toEqual([mac, phone]);
     expect(sent[0]?.nudge).toEqual({
-      rest: rest.id, title: "Rain loop is ready", body: "You set this down a week ago. Your ears are fresh, go have a listen.",
+      rest: rest.id, title: "Rain loop is ready", body: "You set this down a week ago. Your ears are fresh, go have a listen.", hours: 24,
     });
     expect(await check("2027-01-13T00:00:00Z")).toEqual([]);
     expect(await check("2027-01-13T23:00:00Z")).toEqual([]);

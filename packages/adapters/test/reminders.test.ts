@@ -69,7 +69,7 @@ test("Thursday brings the menu at 6 PM, once, on every device", async () => {
   const sent = await check(thursday);
   expect(sent.map((each) => each.to).toSorted()).toEqual([mac, phone]);
   expect(sent[0]?.nudge).toEqual({
-    rest: null, title: "What’s your one thing this week?", body: menu.map((each) => each.title).join("\n"),
+    rest: null, title: "What’s your one thing this week?", body: menu.map((each) => each.title).join("\n"), hours: 24,
   });
   expect(await check("2027-01-08T00:00:00Z")).toEqual([]);
   expect(await check("2027-01-08T23:00:00Z")).toEqual([]);
@@ -80,9 +80,14 @@ test("Sunday suggests the tiny objective, also after Thursday's reminder", async
   const tiny = (await look()).menu.find((each) => each.objective.size === "tiny");
   await check(thursday);
   expect((await check(sunday)).map((each) => each.nudge)).toEqual([
-    { rest: null, title: "There’s still time to win this week", body: `“${tiny?.title ?? ""}” takes 20 minutes or less.` },
+    { rest: null, title: "There’s still time to win this week", body: `“${tiny?.title ?? ""}” takes 20 minutes or less.`, hours: 5 },
   ]);
   expect(await check("2027-01-11T00:00:00Z")).toEqual([]);
+});
+
+test("a Sunday reminder can't reach a device after midnight, however late it was sent", async () => {
+  await signUp(phone);
+  expect((await check("2027-01-11T02:59:00Z")).map((each) => each.nudge.hours)).toEqual([2]); // 9:59 PM
 });
 
 test("nothing comes once the week is won", async () => {

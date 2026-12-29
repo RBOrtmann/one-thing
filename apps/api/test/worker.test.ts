@@ -88,7 +88,7 @@ function start(token: string | null, settings: Record<string, string> = {}) {
   /** Someone without any sign-in. */
   const friend = (path: string, headers: Record<string, string> = {}) => runtime.dispatchFetch(`https://one-thing.example${path}`, { headers });
   /** What Cloudflare does every hour. */
-  const hourly = async () => (await runtime.getWorker()).scheduled({ cron: "0 * * * *" });
+  const hourly = async (at: string) => (await runtime.getWorker()).scheduled({ cron: "0 * * * *", scheduledTime: new Date(at) });
   return { request, friend, tables, hourly, database: () => runtime.getD1Database("DB") };
 }
 
@@ -242,15 +242,18 @@ describe("notifications", () => {
     endpoint: "https://web.push.apple.com/phone", keys: { p256dh: phone.getPublicKey("base64url"), auth: Buffer.alloc(16, 1).toString("base64url") },
   });
 
-  test("say in the evening that a song is ready or the week is still open, and never show the private key", async () => {
-    // The app uses the real time, so it is given a time zone where it is evening now.
-    const offset = (18 - new Date().getUTCHours() + 36) % 24 - 12;
-    const zone = offset === 0 ? "Etc/GMT" : `Etc/GMT${offset > 0 ? "-" : "+"}${Math.abs(offset)}`;
-    const { request, hourly, database } = start(await access.token(), { PUSH_KEY: key, TIME_ZONE: zone });
+  const signedUp = async () => {
+    const online = start(await access.token(), { PUSH_KEY: key });
+    expect((await online.request("/api/notifications/devices", { method: "POST", headers: json, body: device })).status).toBe(200);
+    pushed.length = 0;
+    return online;
+  };
+
+  test("say in the evening that a song is ready, and never show the private key", async () => {
+    const { request, hourly, database } = await signedUp();
     const offered = await (await request("/api/notifications")).text();
     expect(NotificationsView.parse(JSON.parse(offered)).key).toMatch(/^B[\w-]{86}$/);
     expect(offered).not.toContain('"d"');
-    expect((await request("/api/notifications/devices", { method: "POST", headers: json, body: device })).status).toBe(200);
     await request("/api/this-week");
     expect((await request("/api/tracks", { method: "POST", headers: json, body: JSON.stringify({ title: "Rain", kind: "original", from: "mix" }) })).status).toBe(200);
     const [track] = ThisWeekView.parse(await (await request("/api/this-week")).json()).tracks;
@@ -259,27 +262,27 @@ describe("notifications", () => {
     });
     expect(rested.status).toBe(200);
 
-    const local = new Date(Date.now() + offset * 3_600_000);
-    const remindedOn = async (day: string | null) => (await database()).prepare("UPDATE owners SET reminded_on = ?").bind(day).run();
-    await remindedOn(local.toISOString().slice(0, 10)); // so a weekly reminder doesn't come in between on a Thursday or Sunday
-    await hourly();
+    await (await database()).prepare("UPDATE rests SET set_down_on = '2027-01-05', back_on = '2027-01-12'").run();
+    await hourly("2027-01-11T23:00:00Z");
     expect(pushed).toEqual([]);
-    await (await database()).prepare("UPDATE rests SET set_down_on = '2026-01-01', back_on = '2026-01-08'").run();
-    await hourly();
-    await hourly();
+    await hourly("2027-01-12T23:00:00Z"); // a Tuesday, at 6 PM
+    await hourly("2027-01-13T00:00:00Z");
     expect(pushed).toEqual(["https://web.push.apple.com/phone"]);
+  }, 30_000);
 
-    await remindedOn(null);
-    await hourly();
-    await hourly();
-    expect(pushed).toHaveLength(local.getUTCDay() === 4 || local.getUTCDay() === 0 ? 2 : 1);
+  test("say on Thursday and Sunday evening that the week is still open", async () => {
+    const { hourly } = await signedUp();
+    await hourly("2027-01-06T23:00:00Z");
+    expect(pushed).toEqual([]);
+    for (const evening of ["2027-01-07T23:00:00Z", "2027-01-08T00:00:00Z", "2027-01-10T23:00:00Z", "2027-01-11T00:00:00Z"]) await hourly(evening);
+    expect(pushed).toEqual(["https://web.push.apple.com/phone", "https://web.push.apple.com/phone"]);
   }, 30_000);
 
   test("are off without a key", async () => {
     const { request, hourly } = start(await access.token());
     expect(await (await request("/api/notifications")).json()).toEqual({ key: null });
     expect((await request("/api/notifications/devices", { method: "POST", headers: json, body: device })).status).toBe(400);
-    expect(await hourly()).toMatchObject({ outcome: "ok" });
+    expect(await hourly("2027-01-07T23:00:00Z")).toMatchObject({ outcome: "ok" });
   }, 30_000);
 });
 

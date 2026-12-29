@@ -283,7 +283,7 @@ Tests: [the rules](../packages/domain/test/spinners.test.ts), [the page](../test
 
 - They go to every device that allows notifications, in my time zone. Pressing one opens this week.
 - They name only what can still win. If the menu has no tiny objective left, Sunday suggests another one. A title of more than 120 characters is cut short.
-- Each comes once. If no device can be reached, the app tries again every hour until 9 PM that day.
+- Each comes once. If no device can be reached, the app tries again every hour until 9 PM that day. A device that is off or asleep can still get Thursday's within a day, but never gets Sunday's after its week is over.
 - If I haven't opened the app that week, the reminder starts the week, the same as opening it does.
 - While the week is open, a device that hasn't been asked has a **Turn on notifications** button under Reminders, below the menu. With songs resting, that button is under Resting instead. It turns on [the nudge for resting songs](#letting-a-song-rest) too, because both use the same permission.
 - An iPhone shows them only from the app on the Home Screen, from iOS 16.4 on.

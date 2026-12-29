@@ -16,7 +16,13 @@ export type Device = {
 };
 
 /** A message to show. Pressing it opens the song that has rested, or this week when it isn't about one. */
-export type Nudge = { readonly rest: RestId | null; readonly title: string; readonly body: string };
+export type Nudge = {
+  readonly rest: RestId | null;
+  readonly title: string;
+  readonly body: string;
+  /** How long a device that is off or asleep may still get it. After that it would be out of date. */
+  readonly hours: number;
+};
 
 /** Shows a message on one device. */
 export interface Notifier {
@@ -71,7 +77,7 @@ export async function sendNudges(deps: Dependencies & { readonly notifier: Notif
       records.devices.map(async (device) => {
         const days = daysBetween(rest.setDownOn, today);
         const nudge = {
-          rest: rest.id, title: `${title} is ready`, body: `You set this down ${daysAgo(days)}. Your ears are fresh, go have a listen.`,
+          rest: rest.id, title: `${title} is ready`, body: `You set this down ${daysAgo(days)}. Your ears are fresh, go have a listen.`, hours: 24,
         };
         return { rest, device, outcome: await deps.notifier.send(device, nudge) };
       }),

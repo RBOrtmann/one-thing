@@ -1,5 +1,5 @@
 import { createDecipheriv, createECDH, createPublicKey, generateKeyPairSync, hkdfSync, randomBytes, verify } from "node:crypto";
-import { parseDeviceAddress, parseOwnerId, parseRestId, type Device } from "@one-thing/domain";
+import { parseDeviceAddress, parseOwnerId, parseRestId, type Device, type Nudge } from "@one-thing/domain";
 import { describe, expect, test, vi } from "vitest";
 import { publicPushKey, PushKey, WebPushNotifier } from "../src/index.ts";
 import { must } from "./repository-contract.ts";
@@ -30,10 +30,11 @@ const device: Device = {
   ownerId: must(parseOwnerId("me")), address: must(parseDeviceAddress("https://web.push.apple.com/abc")),
   publicKey: phone.getPublicKey("base64url"), secret: secret.toString("base64url"),
 };
-const nudge = { rest: must(parseRestId("3f0c2a9e-7b41-4d0a-9c55-0123456789ab")), title: "Rain loop is ready", body: "Your ears are “fresh”." };
+const message = { rest: must(parseRestId("3f0c2a9e-7b41-4d0a-9c55-0123456789ab")), title: "Rain loop is ready", body: "Your ears are “fresh”." };
+const nudge: Nudge = { ...message, hours: 24 };
 const now = new Date("2027-01-12T23:00:00Z");
 
-async function sent(answer: () => Promise<Response>) {
+async function sent(answer: () => Promise<Response>, what = nudge) {
   const requests: Request[] = [];
   const notifier = new WebPushNotifier({ key, contact: "https://example.com" }, {
     now: () => now,
@@ -42,7 +43,7 @@ async function sent(answer: () => Promise<Response>) {
       return answer();
     },
   });
-  return { outcome: await notifier.send(device, nudge), request: requests[0] };
+  return { outcome: await notifier.send(device, what), request: requests[0] };
 }
 
 test("the test itself can read the example message from RFC 8291", () => {
@@ -61,7 +62,7 @@ describe("web push", () => {
     expect(request.headers.get("TTL")).toBe("86400");
     expect(request.headers.get("Topic")).toMatch(/^[\w-]{32}$/);
     const body = Buffer.from(await request.arrayBuffer());
-    expect(JSON.parse(decrypted(body, phone.getPrivateKey(), secret))).toEqual(nudge);
+    expect(JSON.parse(decrypted(body, phone.getPrivateKey(), secret))).toEqual(message);
 
     const [, header = "", claims = "", signature = "", publicKey] =
       /^vapid t=([\w-]+)\.([\w-]+)\.([\w-]+), k=([\w-]+)$/.exec(request.headers.get("Authorization") ?? "") ?? [];
@@ -71,6 +72,16 @@ describe("web push", () => {
     const { kty, crv, x, y } = key;
     const verifier = { key: createPublicKey({ key: { kty, crv, x, y }, format: "jwk" }), dsaEncoding: "ieee-p1363" } as const;
     expect(verify("sha256", Buffer.from(`${header}.${claims}`), verifier, base64(signature))).toBe(true);
+  });
+
+  test("sends a weekly reminder under a topic of its own, for as long as it is true", async () => {
+    const { outcome, request } = await sent(() => Promise.resolve(new Response(null, { status: 201 })), { rest: null, title: "Still time", body: "One thing", hours: 5 });
+    if (request === undefined) throw new Error("expected a request");
+    expect(outcome).toBe("sent");
+    expect(request.headers.get("Topic")).toBe("this-week");
+    expect(request.headers.get("TTL")).toBe("18000");
+    const body = Buffer.from(await request.arrayBuffer());
+    expect(JSON.parse(decrypted(body, phone.getPrivateKey(), secret))).toEqual({ rest: null, title: "Still time", body: "One thing" });
   });
 
   test("tells a device that is gone from a failure worth another try", async () => {

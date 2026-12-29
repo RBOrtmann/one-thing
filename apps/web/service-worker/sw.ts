@@ -24,9 +24,12 @@ self.addEventListener("notificationclick", (event) => {
 
 async function show(data: PushMessageData | null): Promise<void> {
   const nudge = read(data);
+  const tag = nudge?.rest ?? weekTag;
+  // One that takes the place of another comes without a sound, so the old one goes first.
+  for (const old of await self.registration.getNotifications({ tag })) old.close();
   await self.registration.showNotification(nudge?.title ?? "One Thing", {
     body: nudge?.body ?? "Open the app to see what’s waiting.",
-    tag: nudge?.rest ?? weekTag,
+    tag,
     icon: "/mark-180.png",
   });
 }

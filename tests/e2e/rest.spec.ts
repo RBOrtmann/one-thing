@@ -227,8 +227,11 @@ test("a nudge shows, and opens its song in the window that is there", async ({ p
   await press();
   await expect(page.getByRole("dialog", { name: "Night Drive" })).toContainText("You set this down today");
   await expect(page).toHaveURL("/");
+  // The one from Thursday has to go, or Sunday's would take its place without a sound.
+  await worker.evaluate("self.closed = []; self.registration.getNotifications = ({ tag }) => Promise.resolve([{ close: () => self.closed.push(tag) }])");
   await deliver(JSON.stringify({ rest: null, title: "Still open", body: "Two to choose from." }));
   await expect.poll(shown).toContainEqual(["Still open", "Two to choose from.", "this-week"]);
+  expect(await worker.evaluate("self.closed")).toEqual(["this-week"]);
   // Something has to show even if the message can't be read, or the browser takes the permission away.
   await deliver("not a nudge");
   await expect.poll(shown).toContainEqual(["One Thing", "Open the app to see what’s waiting.", "this-week"]);

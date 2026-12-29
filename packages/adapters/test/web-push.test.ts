@@ -78,7 +78,9 @@ describe("web push", () => {
     const { outcome, request } = await sent(() => Promise.resolve(new Response(null, { status: 201 })), { rest: null, title: "Still time", body: "One thing", hours: 5 });
     if (request === undefined) throw new Error("expected a request");
     expect(outcome).toBe("sent");
-    expect(request.headers.get("Topic")).toBe("this-week");
+    const topic = request.headers.get("Topic") ?? "";
+    expect(topic).toBe("thisweek");
+    expect(base64(topic).toString("base64url")).toBe(topic);
     expect(request.headers.get("TTL")).toBe("18000");
     const body = Buffer.from(await request.arrayBuffer());
     expect(JSON.parse(decrypted(body, phone.getPrivateKey(), secret))).toEqual({ rest: null, title: "Still time", body: "One thing" });

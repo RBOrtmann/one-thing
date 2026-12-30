@@ -58,6 +58,8 @@ One responsive web app serves both. It is installed to the Mac Dock and the iPho
 
 From the history, I can share an achievement with friends. The app makes a link to send in Messages, with a picture and the objective as its preview. A friend opens it without signing in, sees the objective, its week, its pictures and links, and plays its sounds. Notes, PDFs and ZIPs stay private. I can turn a link off, and it never works again.
 
+I can add, change or remove the note on anything I completed, at any time, on both devices. The rest of a completion stays as it was. A note that is the only proof can be changed but not removed.
+
 A missed week is shown plainly and carries no penalty. The next week starts fresh.
 
 ## Spinners

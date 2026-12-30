@@ -8,7 +8,7 @@ export function Note({ text }: { readonly text: string }) {
         part.type === "text" ? (
           part.text
         ) : (
-          // A note never changes once it is saved, so a link's place is its identity.
+          // Nothing in a link has a state of its own, so its place can be its identity.
           <a key={index} href={part.text} target="_blank" rel="noreferrer" className="underline underline-offset-4 focus-visible:outline-offset-1">
             {part.text}
           </a>

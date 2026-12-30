@@ -147,6 +147,10 @@ export const HistoryView = z.object({
 });
 export type HistoryView = z.infer<typeof HistoryView>;
 
+/** `before` is what the note said when I started. */
+export const NoteInput = z.object({ text: z.string(), before: z.string() });
+export type NoteInput = z.infer<typeof NoteInput>;
+
 export const SharedInput = z.object({ shared: z.boolean() });
 export const ShareView = z.object({ share: z.string().nullable() });
 export type ShareView = z.infer<typeof ShareView>;
@@ -311,6 +315,7 @@ export const ErrorCode = z.enum([
   "not_enough_objectives",
   "not_found",
   "not_on_menu",
+  "note_required",
   "note_too_long",
   "nothing_to_rest",
   "nothing_to_share",

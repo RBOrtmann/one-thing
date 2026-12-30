@@ -268,6 +268,12 @@ export function saveChanges(owner: OwnerId, changes: Changes): readonly Statemen
       ],
     })),
     ...(changes.completion === undefined ? [] : addCompletion(owner, changes.completion)),
+    ...(changes.noted === undefined
+      ? []
+      : [{
+          sql: "UPDATE completions SET note = ?, proofs = ? WHERE owner_id = ? AND id = ?",
+          values: [changes.noted.note, JSON.stringify(changes.noted.proofs), owner, changes.noted.id],
+        }]),
     ...(changes.unshared === undefined
       ? []
       : [{ sql: "DELETE FROM shares WHERE owner_id = ? AND completion_id = ?", values: [owner, changes.unshared] }]),

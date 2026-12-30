@@ -9,29 +9,30 @@ type Props = {
   readonly week: string;
   readonly player: Player;
   readonly addressOf: (file: string) => string;
+  /** Several sounds always show their names, to tell them apart. */
+  readonly hidesSingleName?: boolean;
 };
 
 const link = "inline-flex min-h-11 items-center underline underline-offset-4";
 
 /** Everything that proves one completion. Several sounds are shown as one set. */
-export function ProofList({ addressOf, proofs, week, player }: Props) {
+export function ProofList({ addressOf, hidesSingleName = false, proofs, week, player }: Props) {
   const sounds = proofs.filter((each) => each.type === "audio");
   const others = proofs.filter((each) => each.type !== "audio");
-  const isSet = sounds.length > 1;
   return (
     <>
       {sounds.length > 0 && (
-        <ul aria-label={isSet ? `${sounds.length} sounds` : "Sound"} className="mt-3 grid gap-3">
+        <ul aria-label={sounds.length > 1 ? `${sounds.length} sounds` : "Sound"} className="mt-3 grid gap-3">
           {sounds.map((sound) => (
             <li key={sound.file}>
-              {isSet && <p className="mb-1 ml-16 text-[15px] text-muted">{sound.name}</p>}
+              {(sounds.length > 1 || !hidesSingleName) && <p className="mb-1 ml-16 text-[15px] break-words text-muted">{sound.name}</p>}
               <Sound file={sound} week={week} player={player} />
             </li>
           ))}
         </ul>
       )}
       {others.map((proof, index) => (
-        // Proof never changes once it is saved, so its place is its identity.
+        // The order never changes, so its place is its identity.
         <OtherProof key={index} proof={proof} addressOf={addressOf} />
       ))}
     </>

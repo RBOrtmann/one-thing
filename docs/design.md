@@ -32,7 +32,11 @@ Completing an objective that wins the week floods the window with orange, starti
 
 Opening a completed objective shows what was added to it, in the same way as the history:
 
-![A completed objective open on its color: Completed this week, a note with an underlined link on a slip of cream paper, and a waveform with a play button](images/completed-mac.png)
+![A completed objective open on its color: Completed this week, a note with an underlined link on a slip of cream paper, a waveform with a play button and its file name, and an Edit note button](images/completed-mac.png)
+
+Its note can be edited in a dialog, here and in the history:
+
+![Edit note dialog over the dimmed objective: the note in a large field, with Save and Cancel under it](images/edit-note-mac.png)
 
 Under what was added is a way to set it down for a while. It opens a dialog with the length as two boxes, the day each one ends, and a note:
 
@@ -69,6 +73,8 @@ Swapping opens a dialog that lists only what fits:
 - Each completed objective keeps its drawing. If it has sounds, a record sits behind the print, and slides out and spins while one plays.
 - Audio proof appears as a waveform and plays in place. The waveform is also the slider.
 - A note is on its own slip of paper, so it can't be mistaken for a label or a file name. Web addresses in it are underlined links. The slip is `off` on the page and `paper` on a print's color.
+- The file name is above each waveform, also when there is only one.
+- Share and Edit note, or Add a note, are side by side under what was added.
 - The player stays within reach of a thumb while browsing.
 - A missed week is an empty outline, stated plainly, with no warning color.
 
@@ -158,6 +164,8 @@ flowchart LR
     S --> L[Edit lists, built]
     W --> T[Current track, Mac only, built]
     W --> Z[Let it rest and Resting, built]
+    H --> N[Edit note, built]
+    W --> N
     W --> P[Attach proof, built]
     H --> D[Proof and player, built]
     R --> E[Add, edit, remove and reorder objectives, built]

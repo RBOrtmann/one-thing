@@ -100,6 +100,14 @@ export function repositoryContract(name: string, create: () => Promise<Repositor
       expect(saved.objectives).toEqual(roadmap.objectives.map((each) => (each.id === done.id ? done : each)));
     });
 
+    test("changes the notes of one completion, and nothing else about it", async () => {
+      await repository.save(owner, version, { weeks: [won], completion: completion("c1") });
+      await repository.save(owner, version + 1, { completion: completion("c2") });
+      const noted: Completion = { ...completion("c1"), note: null, proofs: [{ type: "note", text: "Went with the first one" }] };
+      await repository.save(owner, version + 2, { noted: { ...noted, title: "Another title" } });
+      expect((await repository.read(owner)).completions).toEqual([noted, completion("c2")]);
+    });
+
     test("keeps an upload until a completion uses it", async () => {
       const other: FileProof = { type: "audio", file: must(parseFileRef("file-2")), originalName: "b.wav", size: 5, waveform: null };
       const used: FileProof = { ...other, file, originalName: "a.wav" };

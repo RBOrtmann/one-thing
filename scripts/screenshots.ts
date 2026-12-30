@@ -125,6 +125,9 @@ try {
   await page.mouse.move(0, 0);
   await settle();
   await page.screenshot({ path: join(images, "completed-mac.png") });
+  await opened.getByRole("button", { name: /^Edit note/ }).click();
+  await page.getByRole("dialog", { name: "Edit note" }).waitFor();
+  await page.screenshot({ path: join(images, "edit-note-mac.png") });
 
   await page.request.post(`${url}/test/reset?now=2027-01-05T15:00:00Z`);
   await track("Night Drive", "original", "arrange");

@@ -51,7 +51,7 @@ export type Records = Roadmap & {
   readonly remindedOn: LocalDate | null;
 };
 
-/** Records to add or replace. A completion can only be added, and takes its files out of the uploads. */
+/** Records to add or replace. A completion takes its files out of the uploads, and only its notes can change later. */
 export type Changes = {
   readonly weeks?: readonly Week[];
   /** On the roadmap from now on, also if they had been removed. */
@@ -60,6 +60,8 @@ export type Changes = {
   /** Saved in this order, so set one track aside before making another current. */
   readonly tracks?: readonly Track[];
   readonly completion?: Completion;
+  /** Saves the note and proof of a completion that is already there. */
+  readonly noted?: Completion;
   readonly upload?: FileProof;
   readonly spinners?: readonly Spinner[];
   readonly share?: Share;

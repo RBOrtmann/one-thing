@@ -192,6 +192,68 @@ test("everything can be downloaded on the Mac, and the phone leaves it out", asy
   await context.close();
 });
 
+test("a note can be added, changed and removed long after completing, and a single sound shows its name", async ({ page, request }) => {
+  const title = await completeWith(request, "audio", [{ name: "Growl.wav", content: tone(5) }]);
+  await request.post("/test/clock?now=2027-02-02T15:00:00Z");
+  await page.goto("/history");
+  const entry = page.getByRole("region", { name: title });
+  await expect(entry.getByText("Growl.wav", { exact: true })).toBeVisible();
+
+  const write = async (button: string, text: string) => {
+    await entry.getByRole("button", { name: `${button}: ${title}` }).click();
+    const dialog = page.getByRole("dialog", { name: button });
+    await dialog.getByRole("textbox", { name: "Note" }).fill(text);
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toHaveCount(0);
+  };
+  await write("Add a note", "Mostly bass.");
+  await expect(entry.getByRole("note")).toHaveText("Mostly bass.");
+  await expect(entry.getByRole("button", { name: `Edit note: ${title}` })).toBeFocused();
+  await write("Edit note", "Based on https://example.com/lesson");
+  await page.reload();
+  await expect(entry.getByRole("note").getByRole("link", { name: "https://example.com/lesson" })).toBeVisible();
+  await write("Edit note", "");
+  await expect(entry.getByRole("note")).toHaveCount(0);
+});
+
+test("a note can be edited on an iPhone, in the history and on the weekly screen", async ({ browser, request, baseURL }) => {
+  const title = await completeWith(request, "audio", [{ name: "Growl.wav", content: tone(5) }], "Mostly bass.");
+  const context = await browser.newContext({ ...iPhone, ...(baseURL === undefined ? {} : { baseURL }) });
+  const phone = await context.newPage();
+  const write = async (text: string) => {
+    await phone.getByRole("button", { name: /^Edit note/ }).tap();
+    const dialog = phone.getByRole("dialog", { name: "Edit note" });
+    await dialog.getByRole("textbox", { name: "Note" }).fill(text);
+    await dialog.getByRole("button", { name: "Save" }).tap();
+    await expect(dialog).toHaveCount(0);
+    await expect(phone.getByRole("note")).toHaveText(text);
+  };
+  await phone.goto("/history");
+  await write("Mostly treble.");
+  expect(await phone.evaluate("document.documentElement.scrollWidth")).toBe(iPhone.viewport.width);
+  await phone.goto("/");
+  await phone.getByRole("list", { name: "This week’s menu" }).getByRole("button", { name: title }).tap();
+  await expect(phone.getByRole("note")).toHaveText("Mostly treble.");
+  await write("A bit of both.");
+  await context.close();
+});
+
+test("a note that is the proof can be changed but not emptied", async ({ page, request }) => {
+  const title = await completeWith(request, "note", [{ text: "Two are quiet." }]);
+  await page.goto("/history");
+  const entry = page.getByRole("region", { name: title });
+  await entry.getByRole("button", { name: `Edit note: ${title}` }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit note" });
+  const field = dialog.getByRole("textbox", { name: "Note" });
+  await expect(field).toHaveValue("Two are quiet.");
+  await field.fill("");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText("This note is the proof, so it can't be empty.");
+  await field.fill("Three are quiet.");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(entry.getByRole("note")).toHaveText("Three are quiet.");
+});
+
 test("says so when the history can't be loaded", async ({ page }) => {
   await page.route("**/api/history", (route) => route.abort());
   await page.goto("/history");

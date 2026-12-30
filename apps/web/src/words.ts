@@ -166,6 +166,8 @@ export function errorText(error: ErrorCode | "unreachable"): string {
       return "You have used both spins for today. Come back tomorrow.";
     case "invalid_link":
       return "Paste the full link, starting with https:// or http://.";
+    case "note_required":
+      return "This note is the proof, so it can't be empty.";
     case "note_too_long":
       return "Keep the note to 5,000 characters or fewer.";
     case "nothing_to_rest":

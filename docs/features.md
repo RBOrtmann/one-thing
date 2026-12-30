@@ -210,7 +210,7 @@ History lists every week, newest first, with what was completed and its proof. T
 - Weeks from an earlier year show the year.
 - A week with nothing in it says "Nothing this week". A week with only setup tasks that couldn't win it says "not won" next to its dates.
 - Sounds play in place, one at a time. Tapping or dragging along the waveform, or pressing the arrow keys, moves through the sound. An arrow key moves 5 seconds. Scrolling the page with a thumb that starts on a waveform doesn't.
-- Every sound shows its file name. Several sounds from one session are listed together, and each one plays.
+- Every sound shows its file name. On a page shared with friends, a single sound shows it only in the player. Several sounds from one session are listed together, and each one plays.
 - Once a track has a completed step, its name appears above the weeks. Choosing it shows only that track, from its first step to its last, and can play every version in order. Starting any other sound stops the sequence.
 - The player at the bottom keeps the current sound within reach while scrolling. It stops when I leave the page.
 - A ZIP lists its contents and can be downloaded. Images are shown, and PDFs and links open.

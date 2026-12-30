@@ -61,6 +61,15 @@ test("copies the link, and shows later that it is shared", async ({ page, contex
   await expect(dialog(page).getByLabel("Link")).toHaveValue(link);
 });
 
+test("a single sound shows its name in the app, but not on the page friends open", async ({ page, request }) => {
+  const title = await completeWith(request, "audio", [{ name: "One.wav", content: tone() }]);
+  const link = await makeLink(page, title);
+  await expect(page.getByText("One.wav", { exact: true })).toBeVisible();
+  await page.goto(link);
+  await expect(page.getByRole("button", { name: "Play One.wav" })).toBeVisible();
+  await expect(page.getByText("One.wav", { exact: true })).toHaveCount(0);
+});
+
 test("sends the link with the iPhone's own share sheet", async ({ browser, request, baseURL }) => {
   const title = await completeWith(request, "audio", [{ name: "One.wav", content: tone() }]);
   const context = await browser.newContext({ ...iPhone, ...(baseURL === undefined ? {} : { baseURL }) });

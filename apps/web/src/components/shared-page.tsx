@@ -81,7 +81,7 @@ function Achievement({ shared }: { readonly shared: SharedView }) {
         Done in the week of {week}
       </p>
       <div className="mt-6">
-        <ProofList proofs={proofs} week={week} player={player} addressOf={source.addressOf} />
+        <ProofList proofs={proofs} week={week} player={player} addressOf={source.addressOf} hidesSingleName />
       </div>
       {current?.status === "failed" && (
         <p role="alert" className="mt-4">

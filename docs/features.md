@@ -226,7 +226,7 @@ Tests: [editing a note](../packages/domain/test/notes.test.ts), [history and pla
 
 > **Status:** built and tested here. Online, links open for friends once [their address is made public](going-online.md#8-let-friends-open-shared-links).
 
-**Share**, under a completed objective in History, makes a link to send to friends. It is there on the Mac and the iPhone.
+**Share**, under a completed objective on This Week or in History, makes a link to send to friends. It is there on the Mac and the iPhone.
 
 - Messages shows a preview: the drawing of the objective, with its title under it.
 - A friend opens the link without signing in. They see the objective, its week, and its pictures and links, and can play its sounds, under their file names.

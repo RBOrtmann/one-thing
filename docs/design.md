@@ -32,13 +32,13 @@ Completing an objective that wins the week floods the window with orange, starti
 
 Opening a completed objective shows what was added to it, in the same way as the history:
 
-![A completed objective open on its color: Completed this week, a note with an underlined link on a slip of cream paper, a waveform with a play button and its file name, and an Edit note button](images/completed-mac.png)
+![A completed objective open on its color: Completed this week, a note with an underlined link on a slip of cream paper, a waveform with a play button and its file name, Share and Edit note buttons side by side, and below a line a Let it rest button](images/completed-mac.png)
 
 Its note can be edited in a dialog, here and in the history:
 
 ![Edit note dialog over the dimmed objective: the note in a large field, with Save and Cancel under it](images/edit-note-mac.png)
 
-Under what was added is a way to set it down for a while. It opens a dialog with the length as two boxes, the day each one ends, and a note:
+Under what was added are a [Share button](#sharing) and a way to set it down for a while. It opens a dialog with the length as two boxes, the day each one ends, and a note:
 
 <img src="images/let-it-rest-iphone.png" width="320" alt="Let it rest dialog on an iPhone: the name Rain loop, 1 week chosen in yellow beside 2 weeks, each with its date, a note, and the Let it rest and Cancel buttons">
 
@@ -92,7 +92,7 @@ The page ends with a way to keep a copy of everything. It is there only on the M
 
 ## Sharing
 
-Every completed objective with a sound, picture or link has a Share button under its proof. It opens a dialog that first says what friends will see, and makes the link only after a second button:
+Every completed objective with a sound, picture or link has a Share button under its proof, in the history and on this week's menu. It opens a dialog that first says what friends will see, and makes the link only after a second button:
 
 ![Share dialog over the dimmed history: what a friend sees and what stays private, the link in a field, and the Copy link, Turn off link and Close buttons](images/share-mac.png)
 

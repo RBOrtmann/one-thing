@@ -105,7 +105,7 @@ Until this is done, a shared link asks for a sign-in.
 2. Under **Destinations**, manage the public paths, and add `/share/*`. Add nothing else.
 3. Save the application, then check it in a private window. A shared link opens, and the app's address and `ADDRESS/api/this-week` still ask for a sign-in.
 
-To stop all sharing at once, remove that path. To stop one link, turn it off in History.
+To stop all sharing at once, remove that path. To stop one link, open **Shared** under its objective and turn it off.
 
 ## 9. Turn on notifications
 

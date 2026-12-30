@@ -5,7 +5,7 @@ import { errorText } from "../words.ts";
 import { Button } from "./button.tsx";
 import { Dialog } from "./dialog.tsx";
 
-type Props = { readonly completion: CompletionView; readonly reload: () => Promise<void> };
+type Props = { readonly completion: Pick<CompletionView, "id" | "title" | "share">; readonly reload: () => Promise<void> };
 
 export function ShareButton({ completion, reload }: Props) {
   const [isOpen, setIsOpen] = useState(false);

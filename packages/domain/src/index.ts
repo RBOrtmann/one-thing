@@ -19,6 +19,7 @@ export * from "./rest-use-cases.ts";
 export * from "./result.ts";
 export * from "./roadmap.ts";
 export * from "./share.ts";
+export * from "./share-use-cases.ts";
 export * from "./spinners.ts";
 export * from "./starter-spinners.ts";
 export * from "./this-week.ts";

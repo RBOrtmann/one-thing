@@ -216,6 +216,28 @@ test("a note can be added, changed and removed long after completing, and a sing
   await expect(entry.getByRole("note")).toHaveCount(0);
 });
 
+test("a note can be edited on an iPhone, in the history and on the weekly screen", async ({ browser, request, baseURL }) => {
+  const title = await completeWith(request, "audio", [{ name: "Growl.wav", content: tone(5) }], "Mostly bass.");
+  const context = await browser.newContext({ ...iPhone, ...(baseURL === undefined ? {} : { baseURL }) });
+  const phone = await context.newPage();
+  const write = async (text: string) => {
+    await phone.getByRole("button", { name: /^Edit note/ }).tap();
+    const dialog = phone.getByRole("dialog", { name: "Edit note" });
+    await dialog.getByRole("textbox", { name: "Note" }).fill(text);
+    await dialog.getByRole("button", { name: "Save" }).tap();
+    await expect(dialog).toHaveCount(0);
+    await expect(phone.getByRole("note")).toHaveText(text);
+  };
+  await phone.goto("/history");
+  await write("Mostly treble.");
+  expect(await phone.evaluate("document.documentElement.scrollWidth")).toBe(iPhone.viewport.width);
+  await phone.goto("/");
+  await phone.getByRole("list", { name: "This week’s menu" }).getByRole("button", { name: title }).tap();
+  await expect(phone.getByRole("note")).toHaveText("Mostly treble.");
+  await write("A bit of both.");
+  await context.close();
+});
+
 test("a note that is the proof can be changed but not emptied", async ({ page, request }) => {
   const title = await completeWith(request, "note", [{ text: "Two are quiet." }]);
   await page.goto("/history");

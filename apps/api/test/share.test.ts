@@ -133,6 +133,19 @@ test("a photo is sent whole, without where it was taken", async () => {
   expect(sent.subarray(-9)).toEqual(photo.subarray(-9));
 });
 
+test("a note can be changed later, and still isn't shared", async () => {
+  const { id } = await complete("new-idea", [await upload("Later.mp3", "ID3 0123456789")]);
+  const link = await share(id);
+  const edit = (completion: string, input: unknown) => api.request(`/completions/${completion}/note`, send("PUT", input));
+  expect((await edit(id, { text: "Written later", before: "A private note" })).status).toBe(200);
+  expect((await latest()).note).toBe("Written later");
+  expect(await (await friend.request(`/${link}/about`)).text()).not.toContain("Written later");
+  const stale = await edit(id, { text: "From another window", before: "A private note" });
+  expect([stale.status, await stale.json()]).toEqual([409, { error: "changed_elsewhere" }]);
+  expect((await edit(id, { text: "No before" })).status).toBe(400);
+  expect((await edit("unknown", { text: "a", before: "" })).status).toBe(404);
+});
+
 test("sharing answers only to a proper request", async () => {
   expect((await setShared("unknown", true)).status).toBe(404);
   expect((await setShared("unknown", "yes")).status).toBe(400);

@@ -210,15 +210,17 @@ History lists every week, newest first, with what was completed and its proof. T
 - Weeks from an earlier year show the year.
 - A week with nothing in it says "Nothing this week". A week with only setup tasks that couldn't win it says "not won" next to its dates.
 - Sounds play in place, one at a time. Tapping or dragging along the waveform, or pressing the arrow keys, moves through the sound. An arrow key moves 5 seconds. Scrolling the page with a thumb that starts on a waveform doesn't.
-- Several sounds from one session are listed together, and each one plays.
+- Every sound shows its file name. Several sounds from one session are listed together, and each one plays.
 - Once a track has a completed step, its name appears above the weeks. Choosing it shows only that track, from its first step to its last, and can play every version in order. Starting any other sound stops the sequence.
 - The player at the bottom keeps the current sound within reach while scrolling. It stops when I leave the page.
 - A ZIP lists its contents and can be downloaded. Images are shown, and PDFs and links open.
 - A web address in a note is a link, if it starts with `https://` or `http://`. It opens in a new tab.
-- An objective completed this week shows the same note and proof when I open it on the weekly screen. Its sounds play there too, and stop when I close it. If a track's step finished it, the proof is with that step.
+- **Edit note**, under a completed objective, changes what I wrote, however long ago that was. Without a note, it says **Add a note**. Saving it empty removes the note, unless the note is the only proof. Nothing else about a completed objective can be changed.
+- If the note was changed on another device after this page loaded, saving is refused, so neither version is lost.
+- An objective completed this week shows the same note and proof when I open it on the weekly screen, and its note can be edited there too. Its sounds play there too, and stop when I close it. If a track's step finished it, the proof is with that step.
 - The waveform is measured in the browser when the file is uploaded. On a phone, sounds over 40 MB aren't measured, to save memory. A sound without a waveform still plays, over a flat line.
 
-Tests: [history and playback](../tests/e2e/history.spec.ts), including a sound uploaded on a Mac-sized screen and played on an iPhone-sized one, and [a completed objective](../tests/e2e/this-week.spec.ts).
+Tests: [editing a note](../packages/domain/test/notes.test.ts), [history and playback](../tests/e2e/history.spec.ts), including a sound uploaded on a Mac-sized screen and played on an iPhone-sized one, and [a completed objective](../tests/e2e/this-week.spec.ts).
 
 ## Sharing with friends
 
@@ -305,6 +307,7 @@ Through the [Claude connector](claude-connector.md), Claude can describe the wee
 | Name, change or rename a track | Yes | No |
 | Let a finished objective rest, and decide what happens to it | Yes | Yes |
 | Edit the roadmap | Yes | Yes |
+| Edit the note on a completed objective | Yes | Yes |
 | Share a completed objective | Yes | Yes |
 | Spin for an idea and edit the lists | Yes | Yes |
 | Swap or edit from the weekly menu | Yes | No |

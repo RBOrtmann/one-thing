@@ -313,6 +313,13 @@ test("an objective completed this week opens with its note and proof, and its so
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(opened.getByRole("list", { name: "2 sounds" }).getByRole("listitem")).toHaveCount(2);
 
+  await opened.getByRole("button", { name: "Edit note" }).click();
+  const editing = page.getByRole("dialog", { name: "Edit note" });
+  await editing.getByRole("textbox", { name: "Note" }).fill("Mostly treble.");
+  await editing.getByRole("button", { name: "Save" }).click();
+  await expect(editing).toHaveCount(0);
+  await expect(opened.getByRole("note")).toHaveText("Mostly treble.");
+
   await opened.getByRole("button", { name: "Play Growl eq.wav" }).click();
   const player = page.getByRole("region", { name: "Player" });
   await expect(player).toContainText(/0:0\d of 0:05/);

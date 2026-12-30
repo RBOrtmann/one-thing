@@ -1,13 +1,13 @@
 import { CompletionIdText, DeviceAddressText, FileRefText, MilestoneIdText, ObjectiveIdText, RestIdText, tarOf, TrackIdText, type TarFile } from "@one-thing/adapters";
 import {
-  addDevice, addObjective, chooseTrack, completeWithProof, contentTypeOf, copyPickedFile, editObjective, editSpinner, findFile, getExport, getHistory, getRoadmap, getSpinners, getSwapOptions, getThisWeek, isFileProof, letItGo, letItRest, pickUp, removeObjective, renameObjective,
+  addDevice, addObjective, chooseTrack, completeWithProof, contentTypeOf, copyPickedFile, editNote, editObjective, editSpinner, findFile, getExport, getHistory, getRoadmap, getSpinners, getSwapOptions, getThisWeek, isFileProof, letItGo, letItRest, pickUp, removeObjective, renameObjective,
   renameTrack, reorderObjectives, restLonger, restoreObjective, shareCompletion, spin, startTrack, stopSharing, swapObjective, uploadFile, type Export, type ExportedFile, type FileProof, type HistoryWeek, type Objective, type ObjectiveId,
   type OwnerId, type PickedFiles, type Proof, type ProofDependencies, type Random, type RestDependencies, type RestOption, type RestOverview, type RoadmapOverview, type ShareDependencies, type SpinnerOverview, type ThisWeek, type TrackDependencies, type TrackProgress,
 } from "@one-thing/domain";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import {
-  ChooseTrackInput, CompleteInput, DeviceInput, LetItRestInput, ObjectiveInput, OrderInput, PickInput, PickUpInput, RemovedInput, RenameInput, RestLongerInput, SharedInput, SpinInput, SpinnerListsInput, SpinnerType, StartTrackInput, SwapInput, type ErrorCode, type ExportView, type FileView, type HistoryView, type NotificationsView, type ObjectiveView, type PickerView, type ProofView, type RestOptionView, type RestView, type RoadmapView, type ShareView, type SpinnersView,
+  ChooseTrackInput, CompleteInput, DeviceInput, LetItRestInput, NoteInput, ObjectiveInput, OrderInput, PickInput, PickUpInput, RemovedInput, RenameInput, RestLongerInput, SharedInput, SpinInput, SpinnerListsInput, SpinnerType, StartTrackInput, SwapInput, type ErrorCode, type ExportView, type FileView, type HistoryView, type NotificationsView, type ObjectiveView, type PickerView, type ProofView, type RestOptionView, type RestView, type RoadmapView, type ShareView, type SpinnersView,
   type ThisWeekView, type TrackView,
 } from "./contract.ts";
 import { sendFile } from "./send-file.ts";
@@ -198,6 +198,14 @@ export function createApi(deps: ApiDependencies, identity: Identity, { picker = 
       : refuse(context, result.error.code);
   });
 
+  api.put("/completions/:id/note", async (context) => {
+    const id = CompletionIdText.safeParse(context.req.param("id"));
+    const input = NoteInput.safeParse(await body(context));
+    if (!id.success || !input.success) return refuse(context, "invalid_request");
+    const result = await editNote(deps, context.get("owner"), id.data, input.data);
+    return result.ok ? context.json({ done: true }) : refuse(context, result.error.code);
+  });
+
   api.put("/completions/:id/shared", async (context) => {
     const id = CompletionIdText.safeParse(context.req.param("id"));
     const input = SharedInput.safeParse(await body(context));
@@ -346,6 +354,7 @@ function statusFor(error: ErrorCode): 400 | 401 | 404 | 409 | 413 | 500 {
     case "invalid_waveform":
     case "list_too_long":
     case "list_too_short":
+    case "note_required":
     case "note_too_long":
     case "nothing_to_rest":
     case "nothing_to_share":

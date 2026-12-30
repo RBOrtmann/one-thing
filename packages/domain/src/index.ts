@@ -7,6 +7,7 @@ export * from "./files.ts";
 export * from "./history.ts";
 export * from "./ids.ts";
 export * from "./menu.ts";
+export * from "./notes.ts";
 export * from "./nudges.ts";
 export * from "./objective.ts";
 export * from "./ports.ts";

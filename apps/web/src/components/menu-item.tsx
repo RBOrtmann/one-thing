@@ -8,6 +8,7 @@ import { kindName, weekNumber, weekRange } from "../words.ts";
 import { Button } from "./button.tsx";
 import { CompletedProof } from "./completed-proof.tsx";
 import { Drawing, groundLook } from "./drawing.tsx";
+import { EditNote } from "./edit-note.tsx";
 import { Facts } from "./facts.tsx";
 import { ObjectivePage } from "./objective-page.tsx";
 import { ProofForm } from "./proof-form.tsx";
@@ -107,7 +108,12 @@ export function MenuItem(props: Props) {
           <>
             <p className="mt-6 text-[19px] font-extrabold">Completed this week.</p>
             {completion !== null && (
-              <CompletedProof completion={completion} week={weekRange(week.monday, week.sunday)} isOpen={isOpen} />
+              <>
+                <CompletedProof completion={completion} week={weekRange(week.monday, week.sunday)} isOpen={isOpen} />
+                <div className="mt-4">
+                  <EditNote completion={completion} reload={reload} />
+                </div>
+              </>
             )}
             {completion !== null && completion.rest !== null && (
               <RestOffer completion={completion} rest={completion.rest} today={week.today} nudges={nudges} reload={reload} />

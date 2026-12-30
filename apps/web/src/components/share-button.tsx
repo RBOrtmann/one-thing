@@ -12,7 +12,6 @@ export function ShareButton({ completion, reload }: Props) {
   return (
     <>
       <Button
-        className="mt-4"
         aria-label={`${completion.share === null ? "Share" : "Shared:"} ${completion.title}`}
         onClick={() => {
           setIsOpen(true);

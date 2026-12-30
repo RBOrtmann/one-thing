@@ -6,6 +6,7 @@ import { ownSounds } from "../own-sounds.ts";
 import { printFor } from "@one-thing/api/prints";
 import { kindName, weekRange } from "../words.ts";
 import { Button } from "./button.tsx";
+import { EditNote } from "./edit-note.tsx";
 import { ExportSection } from "./export-section.tsx";
 import { LoadFailed } from "./load-failed.tsx";
 import { Note } from "./note.tsx";
@@ -187,7 +188,10 @@ function Completion({ completion, week, player, reload }: CompletionProps) {
         <p className="mt-1.5 text-muted">{kindName(completion.kind)}</p>
         {completion.note !== null && <Note text={completion.note} />}
         <ProofList proofs={completion.proofs} week={week} player={player} addressOf={fileAddress} />
-        {completion.canShare && <ShareButton completion={completion} reload={reload} />}
+        <div className="mt-4 flex flex-wrap gap-3">
+          {completion.canShare && <ShareButton completion={completion} reload={reload} />}
+          <EditNote completion={completion} title={completion.title} reload={reload} />
+        </div>
       </div>
     </section>
   );

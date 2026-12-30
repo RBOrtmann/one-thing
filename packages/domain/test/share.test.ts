@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import {
-  getShared, parseFileRef, parseShareId, parseWebLink, shareableProofs, shareCompletion, stopSharing, type Changes, type Completion,
+  getShared, parseFileRef, parseShareId, parseWebLink, shareableProofs, shareCompletion, sharingOf, stopSharing, type Changes, type Completion,
   type Proof, type Records, type Repository, type Share,
 } from "../src/index.ts";
 import { audio, completionId, must, objective, owner, screenshot, week, zone } from "./build.ts";
@@ -46,6 +46,13 @@ test("a friend may see sounds, pictures and links, and never notes, PDFs or ZIPs
   expect(shareableProofs([audio, zip, screenshot, file("contract.pdf"), file("photo.JPEG"), link, note])).toEqual([
     audio, screenshot, file("photo.JPEG"), link,
   ]);
+});
+
+test("a completion with something to show can be shared, and knows its own link", () => {
+  const shared: Share = { id: shareId("s1"), ownerId: owner, completionId: completionId("c1") };
+  expect(sharingOf(completed("c1", [note, audio]), [shared])).toEqual({ canShare: true, share: "s1" });
+  expect(sharingOf(completed("c2", [link]), [shared])).toEqual({ canShare: true, share: null });
+  expect(sharingOf(completed("c3", [note, zip]), [shared])).toEqual({ canShare: false, share: null });
 });
 
 test("shows the objective as it was called, its week and what may be seen, without the note", async () => {

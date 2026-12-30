@@ -105,7 +105,7 @@ try {
   const sharing = page.getByRole("dialog", { name: "Share this" });
   await sharing.getByRole("button", { name: "Make a link" }).click();
   const link = await sharing.getByLabel("Link").inputValue();
-  await sharing.getByText("This link opens only on this computer").evaluate((node) => { node.remove(); });
+  await sharing.getByText("This link opens only on this computer").evaluate((node) => { node.style.display = "none"; });
   await sharing.getByLabel("Link").evaluate((node) => {
     if (node instanceof HTMLInputElement) node.value = "https://one-thing.example/share/3f0c2a9e-7b41-4d";
   });
@@ -119,6 +119,8 @@ try {
   await phone.waitForTimeout(1000);
   await phone.screenshot({ path: join(images, "shared-iphone.png") });
 
+  await sharing.getByRole("button", { name: "Turn off link" }).click();
+  await sharing.getByText("The link is off.").waitFor();
   await page.goto(url);
   await menu.getByRole("button", { name: /Completed$/ }).click();
   await opened.getByRole("note").waitFor();

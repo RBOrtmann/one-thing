@@ -15,6 +15,7 @@ import { ProofForm } from "./proof-form.tsx";
 import { RenameDialog } from "./rename-dialog.tsx";
 import { RestOffer } from "./rest-offer.tsx";
 import { Seal } from "./seal.tsx";
+import { ShareButton } from "./share-button.tsx";
 import { SwapDialog } from "./swap-dialog.tsx";
 import type { Nudges } from "./use-nudges.ts";
 import { useTilt } from "./use-tilt.ts";
@@ -108,15 +109,17 @@ export function MenuItem(props: Props) {
           <>
             <p className="mt-6 text-[19px] font-extrabold">Completed this week.</p>
             {completion !== null && (
-              <>
-                <CompletedProof completion={completion} week={weekRange(week.monday, week.sunday)} isOpen={isOpen} />
-                <div className="mt-4">
+              <CompletedProof completion={completion} week={weekRange(week.monday, week.sunday)} isOpen={isOpen}>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  {completion.canShare && (
+                    <ShareButton completion={{ id: completion.id, title: item.title, share: completion.share }} reload={reload} />
+                  )}
                   <EditNote completion={completion} reload={reload} />
                 </div>
-              </>
-            )}
-            {completion !== null && completion.rest !== null && (
-              <RestOffer completion={completion} rest={completion.rest} today={week.today} nudges={nudges} reload={reload} />
+                {completion.rest !== null && (
+                  <RestOffer completion={completion} rest={completion.rest} today={week.today} nudges={nudges} reload={reload} />
+                )}
+              </CompletedProof>
             )}
           </>
         ) : (

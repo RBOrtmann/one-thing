@@ -53,7 +53,16 @@ export type RestOptionView = z.infer<typeof RestOptionView>;
 export const MenuItemView = ObjectiveView.extend({
   completed: z.boolean(),
   /** What was added when it was completed. Null while it is open, and when something else finished it. */
-  completion: z.object({ id: z.string(), note: z.string().nullable(), proofs: z.array(ProofView), rest: RestOptionView.nullable() }).nullable(),
+  completion: z.object({
+    id: z.string(),
+    note: z.string().nullable(),
+    proofs: z.array(ProofView),
+    rest: RestOptionView.nullable(),
+    /** Whether it has any proof a friend may see. */
+    canShare: z.boolean(),
+    /** The ID in the link friends can open, if it is shared. */
+    share: z.string().nullable(),
+  }).nullable(),
   /** Titles of the roadmap steps that completing it finishes too. */
   alsoFinishes: z.array(z.string()),
 });

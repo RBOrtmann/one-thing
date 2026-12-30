@@ -1,11 +1,11 @@
 import { weekDays, type LocalDate } from "./calendar.ts";
 import { isFileProof, type ProofStorage } from "./files.ts";
-import type { FileRef, OwnerId, ShareId } from "./ids.ts";
+import type { FileRef, OwnerId } from "./ids.ts";
 import type { FileProof } from "./proof.ts";
 import type { Objective } from "./objective.ts";
 import { ok, type Result } from "./result.ts";
 import { updateWeek, type Dependencies, type StartError } from "./this-week.ts";
-import { shareableProofs } from "./share.ts";
+import { sharingOf, type Sharing } from "./share.ts";
 import type { Track, TrackStep } from "./track.ts";
 import type { Completion, Week } from "./week.ts";
 
@@ -16,14 +16,10 @@ export type HistoryWeek = {
   readonly completions: readonly HistoryEntry[];
 };
 
-export type HistoryEntry = {
+export type HistoryEntry = Sharing & {
   readonly completion: Completion;
   /** The track this was a step of. */
   readonly step: { readonly track: Track; readonly step: TrackStep } | null;
-  /** Whether it has any proof a friend may see. */
-  readonly canShare: boolean;
-  /** The link friends can open it with, if there is one. */
-  readonly share: ShareId | null;
 };
 
 /** Every week, newest first, and so is what was completed in it. The current week appears once something in it is completed. */
@@ -42,8 +38,7 @@ export function getHistory(
           .map((completion) => ({
             completion,
             step: stepOf(completion, objectives, tracks),
-            canShare: shareableProofs(completion.proofs).length > 0,
-            share: shares.find((each) => each.completionId === completion.id)?.id ?? null,
+            ...sharingOf(completion, shares),
           })),
       }))
       .filter((each) => each.week.status !== "open" || each.completions.length > 0);

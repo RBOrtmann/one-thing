@@ -9,6 +9,7 @@ import type { Changes, Clock, Records, Repository } from "./ports.ts";
 import { releases, type Releases } from "./releases.ts";
 import { restOption, restOverviews, type RestOption, type RestOverview } from "./rest.ts";
 import { fail, ok, type Result } from "./result.ts";
+import { sharingOf, type Sharing } from "./share.ts";
 import { offerableObjectives, roadmapStepsFinishedBy, trackSteps, type Track, type TrackStep } from "./track.ts";
 import { closeWeek, isAbletonWeek, type Completion, type Week } from "./week.ts";
 
@@ -23,6 +24,8 @@ export type MenuEntry = {
   readonly alsoFinishes: readonly Objective[];
   /** Whether what was made can be set down for a while. Null when there is nothing to come back to. */
   readonly rest: RestOption | null;
+  /** Null until it is completed. */
+  readonly sharing: Sharing | null;
 };
 
 export type TrackProgress = {
@@ -169,7 +172,7 @@ export async function getThisWeek(
 ): Promise<Result<ThisWeek, StartError | { readonly code: "changed_elsewhere" }>> {
   const state = await updateWeek<State, never>(deps, owner, (value) => ok({ value, changes: null }));
   if (!state.ok) return state;
-  const { week, standing, weeks, completions, objectives, tracks } = state.value;
+  const { week, standing, weeks, completions, objectives, tracks, shares } = state.value;
   const statuses = new Map(weeks.map((each) => [each.id, each.status]));
   const year = yearOf(week.id);
   const today = localDateAt(deps.clock.now(), deps.timeZone);
@@ -188,6 +191,7 @@ export async function getThisWeek(
         completion: completion ?? null,
         alsoFinishes: completion === undefined ? finishedWith(objective, state.value) : [],
         rest: completion === undefined ? null : restOption(completion, state.value),
+        sharing: completion === undefined ? null : sharingOf(completion, shares),
       };
     }),
     onTheSide:

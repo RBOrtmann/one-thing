@@ -5,6 +5,7 @@ import { tone } from "./sounds.ts";
 const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices["iPhone 15"];
 const iPhone = { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch };
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Share this" });
+const opened = (page: Page) => page.locator("[data-objective=open]");
 
 test.beforeEach(async ({ request }) => {
   await request.post("/test/reset?now=2027-01-05T15:00:00Z");
@@ -86,4 +87,35 @@ test("something proven only by a note can't be shared", async ({ page, request }
   await page.goto("/history");
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Share/ })).toHaveCount(0);
+  await page.goto("/");
+  await page.getByRole("button", { name: /Completed$/ }).click();
+  await expect(opened(page).getByText("Compared three.")).toBeVisible();
+  await expect(opened(page).getByRole("button", { name: /^Share/ })).toHaveCount(0);
 });
+
+for (const size of ["Mac", "iPhone"] as const) {
+  test(`shares from this week's menu on the ${size}, without going to History`, async ({ browser, request, baseURL }) => {
+    const title = await completeWith(request, "audio", [{ name: "One.wav", content: tone(20) }]);
+    const context = await browser.newContext({ ...(size === "iPhone" ? iPhone : {}), ...(baseURL === undefined ? {} : { baseURL }) });
+    const page = await context.newPage();
+    await page.goto("/");
+    await page.getByRole("button", { name: /Completed$/ }).click();
+    await opened(page).getByRole("button", { name: `Share ${title}` }).click();
+    await dialog(page).getByRole("button", { name: "Make a link" }).click();
+    const link = await dialog(page).getByLabel("Link").inputValue();
+
+    const friend = await context.newPage();
+    await friend.goto(link);
+    await expect(friend.getByRole("heading", { name: title })).toBeVisible();
+
+    // Escape closes only the dialog, and the objective stays open under it.
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toHaveCount(0);
+    await opened(page).getByRole("button", { name: `Shared: ${title}` }).click();
+    await dialog(page).getByRole("button", { name: "Turn off link" }).click();
+    await expect(dialog(page).getByRole("status")).toHaveText("The link is off. It won't open again.");
+    await dialog(page).getByRole("button", { name: "Close" }).click();
+    await expect(opened(page).getByRole("button", { name: `Share ${title}` })).toBeVisible();
+    await context.close();
+  });
+}

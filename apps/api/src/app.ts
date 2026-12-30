@@ -521,6 +521,7 @@ function thisWeekView({ today, week, days, standing, menu, onTheSide, tracks, re
       completed: item.completed,
       completion: item.completion === null ? null : {
         id: item.completion.id, note: item.completion.note, proofs: item.completion.proofs.map(proofView), rest: restOptionView(item.rest),
+        canShare: item.sharing?.canShare ?? false, share: item.sharing?.share ?? null,
       },
       alsoFinishes: item.alsoFinishes.map((each) => each.title),
     })),

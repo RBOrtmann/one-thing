@@ -5,7 +5,7 @@ import { FakeClock, listArchive, OwnerIdText, randomIds, seedRoadmap, systemRand
 import { LocalProofStorage, SqliteRepository } from "@one-thing/adapters/local";
 import { afterAll, beforeEach, expect, test } from "vitest";
 import { createApi } from "../src/app.ts";
-import { ErrorView, FileView, HistoryView, SharedView, ShareView } from "../src/contract.ts";
+import { ErrorView, FileView, HistoryView, SharedView, ShareView, ThisWeekView } from "../src/contract.ts";
 import { createShares } from "../src/share.ts";
 
 const owner = OwnerIdText.parse("me");
@@ -69,6 +69,20 @@ test("a friend sees the achievement and plays it, and learns nothing else", asyn
   }
   expect([part.headers.get("Cache-Control"), missing.headers.get("Cache-Control")]).toEqual(["private, no-cache", "no-store"]);
   for (const place of ["1", "-1", "00000", "x", sound.file]) expect((await friend.request(`/${id}/files/${place}`)).status).toBe(404);
+});
+
+test("this week says what can be shared, and which link it has", async () => {
+  const onMenu = async () => ThisWeekView.parse(await (await api.request("/this-week")).json()).menu;
+  const item = (await onMenu()).find((each) => each.acceptedProofs.includes("audio"));
+  if (item === undefined) throw new Error("Nothing on the menu accepts a sound");
+  expect(item.completion).toBeNull();
+  const { id } = await complete(item.id, [await upload("a.mp3", "ID3 0")]);
+  const completion = async () => (await onMenu()).find((each) => each.id === item.id)?.completion;
+  expect(await completion()).toMatchObject({ id, canShare: true, share: null });
+  const link = await share(id);
+  expect(await completion()).toMatchObject({ id, canShare: true, share: link });
+  await setShared(id, false);
+  expect(await completion()).toMatchObject({ canShare: true, share: null });
 });
 
 test("the page has what Messages needs for a preview, and can't be broken by a title", async () => {

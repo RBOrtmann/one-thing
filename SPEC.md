@@ -56,7 +56,7 @@ One responsive web app serves both. It is installed to the Mac Dock and the iPho
 4. The week is marked won. History shows the weeks and their proof.
 5. If the week is still open on Thursday at 6 PM, I get a reminder. If it is still open on Sunday at 6 PM, I get one more that suggests a tiny objective that can win that week.
 
-From the history, I can share an achievement with friends. The app makes a link to send in Messages, with a picture and the objective as its preview. A friend opens it without signing in, sees the objective, its week, its pictures and links, and plays its sounds. Notes, PDFs and ZIPs stay private. I can turn a link off, and it never works again.
+From this week's menu or the history, I can share an achievement with friends. The app makes a link to send in Messages, with a picture and the objective as its preview. A friend opens it without signing in, sees the objective, its week, its pictures and links, and plays its sounds. Notes, PDFs and ZIPs stay private. I can turn a link off, and it never works again.
 
 I can add, change or remove the note on anything I completed, at any time, on both devices. The rest of a completion stays as it was. A note that is the only proof can be changed but not removed.
 

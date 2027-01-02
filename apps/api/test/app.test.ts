@@ -60,6 +60,8 @@ test("starts, renames and sets aside a track", async () => {
   expect(started.status).toBe(200);
   const [track] = await tracks();
   expect(track).toMatchObject({ title: "Loop 3", isCurrent: true, steps: [{ step: "arrange", done: true }, { step: "mix", done: false }, {}, {}] });
+  const { menu } = ThisWeekView.parse(await (await api.request("/this-week")).json());
+  expect(menu.filter((each) => each.track !== null)).toMatchObject([{ track: track?.id, step: "mix" }]);
   expect((await api.request(`/tracks/${track?.id ?? ""}`, send("PATCH", { title: "Night Drive" }))).status).toBe(200);
   expect((await api.request("/tracks/current", send("PUT", { id: null }))).status).toBe(200);
   expect(await tracks()).toMatchObject([{ title: "Night Drive", isCurrent: false }]);

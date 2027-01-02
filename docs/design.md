@@ -16,7 +16,7 @@ It has two finishes. Stone is the light one and Graphite the dark one. The app f
 - In an Ableton-only week, a line under the question explains why. A month that will end short says so there too.
 - Beside it is the track being finished. Its knob points at the next step. The round button opens a menu to rename the track, let it rest or change it. Without a track, it asks which one I'm finishing.
 - The slider shows progress toward the monthly Ableton minimum, and fills up from below.
-- An orange pipe leads from the track to its next step on the menu.
+- An orange pipe leads from the track to its next step on the menu. Without a track, or when its next step isn't on the menu, there is no pipe. With five objectives in a row, their devices have no knob, so the words fit.
 - Under the menu, a light shows whether this month has its SoundCloud post, beside a link to the last release.
 - On a completed objective, the drawing is dimmed, the knob is turned all the way up, and a lit check and the word "Completed" take the place of the arrow. It can still be opened.
 - In a window under 1,280 pixels wide, the two large devices are stacked and the menu has two columns. Then there are no rails or pipe.

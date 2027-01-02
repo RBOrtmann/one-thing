@@ -1,6 +1,7 @@
 import { ThisWeekView } from "@one-thing/api/contract";
 import { expect, test, type Page } from "@playwright/test";
 import { completeWith } from "./complete.ts";
+import { splitWords } from "./split-words.ts";
 import { tone } from "./sounds.ts";
 
 test.beforeEach(async ({ request }) => {
@@ -265,6 +266,28 @@ for (const width of [1440, 1280, 1024, 800, 390]) {
     expect(await crowdedBolts(page)).toEqual([]);
   });
 }
+
+test("five devices in a row keep their labels whole", async ({ page }) => {
+  let isCompleted = false;
+  await page.route("**/api/this-week", async (route) => {
+    const response = await route.fetch();
+    const week = ThisWeekView.parse(await response.json());
+    const menu = [...week.menu, ...week.menu.slice(0, 1).map((item) => ({ ...item, id: "fifth" }))].map((item) => ({ ...item, completed: isCompleted }));
+    await route.fulfill({ response, json: { ...week, menu } });
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const completed of [false, true]) {
+    isCompleted = completed;
+    await page.goto("/");
+    const labels = page.getByRole("list", { name: "This week’s menu" }).locator(".label");
+    await expect(labels).toHaveCount(5);
+    for (const width of [640, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 860 });
+      for (const label of await labels.all()) expect(await splitWords(label), `at ${width}`).toEqual([]);
+    }
+    await expect(labels.getByText("Completed")).toHaveCount(completed ? 5 : 0);
+  }
+});
 
 test("the devices on the menu are as wide as their place, also with a short title", async ({ page }) => {
   await page.route("**/api/this-week", async (route) => {

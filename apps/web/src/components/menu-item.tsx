@@ -98,7 +98,10 @@ export function MenuItem(props: Props) {
               <WholeWords text={item.title} className="title mt-6.5 min-h-[63px] text-[17px]" />
             </span>{" "}
             <span className="flex items-center justify-between gap-1 px-1.5 pb-1.5">
-              <Knob angle={isCompleted ? 135 : -45} size={50} />
+              {/* Five in a row have no room for a knob beside the words. */}
+              <span className={isOnMenu && week.menu.length > 4 ? "xl:hidden" : ""}>
+                <Knob angle={isCompleted ? 135 : -45} size={50} />
+              </span>
               <span className="label text-center text-sub">
                 {kind}
                 {note !== null && (

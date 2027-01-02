@@ -22,8 +22,10 @@ export const ObjectiveView = z.object({
   kind: Kind,
   size: Size,
   acceptedProofs: z.array(ProofType),
-  /** The step of a track it is, if it is one. */
+  /** The step of a track it is, if it is one. The roadmap has such steps too, for no track in particular. */
   step: TrackStep.nullable(),
+  /** The ID of the track it is a step of. */
+  track: z.string().nullable(),
 });
 export type ObjectiveView = z.infer<typeof ObjectiveView>;
 

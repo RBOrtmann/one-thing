@@ -42,9 +42,12 @@ export function ThisWeek({ week, reload }: Props) {
   const isWonNow = isWon && wonNow === week.id;
   const items = [...week.menu, ...week.onTheSide];
   const readouts = readoutsFor(items);
-  // The track's step comes first on a phone, and third on a Mac, where the track is right above it.
-  const next = week.menu.find((each) => each.step !== null && !each.completed) ?? null;
-  const menu = next === null ? week.menu : week.menu.filter((each) => each !== next).toSpliced(isNarrow ? 0 : 2, 0, next);
+  const track = week.tracks.find((each) => each.isCurrent);
+  // Without a track this finds nothing, because then an objective's track is null, not undefined.
+  const next = week.menu.find((each) => each.track === track?.id && !each.completed) ?? null;
+  // The track's step comes first on a phone. On a Mac it is the first one right of the middle, where the track is above it.
+  const nextPlace = isNarrow ? 0 : Math.ceil(week.menu.length / 2);
+  const menu = next === null ? week.menu : week.menu.filter((each) => each !== next).toSpliced(nextPlace, 0, next);
   const openId = items.find((each) => each.id === open?.id)?.id ?? items.find((each) => each.id === open?.replaces)?.id ?? null;
   const nudges = useNudges();
   useInertRoot(openId !== null);
@@ -74,7 +77,7 @@ export function ThisWeek({ week, reload }: Props) {
     nudges,
     place,
     readout: readouts.get(item.id) ?? readoutFor(item),
-    isNext: item.id === next?.id && (isNarrow || menu.length === 4),
+    isNext: item.id === next?.id && (isNarrow || menu.length > 1),
     isOpen: openId === item.id,
     origin,
     onOpen: (from: Point) => {
@@ -105,7 +108,7 @@ export function ThisWeek({ week, reload }: Props) {
 
   const { ableton } = week;
   const month = monthName(ableton.month);
-  const track = <CurrentTrack tracks={week.tracks} ableton={ableton} isNarrow={isNarrow} onChange={setTrackChange} />;
+  const currentTrack = <CurrentTrack tracks={week.tracks} ableton={ableton} isNarrow={isNarrow} onChange={setTrackChange} />;
   return (
     <main className="relative isolate flex flex-1 flex-col gap-9 sm:gap-15">
       {isNarrow && <Rails />}
@@ -134,9 +137,9 @@ export function ThisWeek({ week, reload }: Props) {
             </div>
             <YearMarks year={week.year} current={week.id} />
           </div>
-          {isNarrow && track}
+          {isNarrow && currentTrack}
         </Device>
-        {!isNarrow && track}
+        {!isNarrow && currentTrack}
       </div>
       <div className="relative isolate">
         {!isNarrow && (

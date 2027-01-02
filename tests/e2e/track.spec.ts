@@ -144,6 +144,39 @@ test("a track's title keeps its words whole, and stays clear of the marks around
   }
 });
 
+for (const width of [1280, 393]) {
+  test(`the orange pipe leads to the track's next step, and nothing else, at ${width} pixels wide`, async ({ page, request }) => {
+    await page.setViewportSize({ width, height: 860 });
+    const piped = menu(page).getByRole("listitem").filter({ has: page.locator(".pipe") });
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Choose a track" })).toBeVisible();
+    await expect(menu(page).getByRole("listitem")).toHaveCount(4);
+    await expect(piped).toHaveCount(0);
+
+    // A remix has something to do besides, which makes the menu longer.
+    for (const kind of ["original", "remix"]) {
+      await request.post("/test/reset?now=2027-01-05T15:00:00Z");
+      await request.post("/api/tracks", { data: { title: "Loop 3", kind, from: "mix" } });
+      await page.goto("/");
+      await expect(piped).toHaveCount(1);
+      await expect(piped).toContainText("Mix “Loop 3”");
+      const pipe = await piped.locator(".pipe").boundingBox();
+      const device = await page.locator(width < 640 ? "main .device" : "section[aria-label='Current track'] .device").first().boundingBox();
+      if (pipe === null || device === null) throw new Error("Nothing to measure");
+      expect(pipe.x).toBeGreaterThan(device.x + 20);
+      expect(pipe.x + pipe.width).toBeLessThan(device.x + device.width - 20);
+    }
+
+    // In an Ableton-only week, publishing isn't on the menu.
+    await request.post("/test/reset?now=2027-01-19T15:00:00Z");
+    await request.post("/api/tracks", { data: { title: "Loop 3", kind: "original", from: "publish" } });
+    await page.goto("/");
+    await expect(step(page, "Publish")).toContainText("to do");
+    await expect(menu(page)).not.toContainText("Loop 3");
+    await expect(piped).toHaveCount(0);
+  });
+}
+
 test("words in a track's title stay whole on the menu, also with reduced motion", async ({ page, request }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await request.post("/api/tracks", { data: { title: "Night Drive", kind: "original", from: "mix" } });

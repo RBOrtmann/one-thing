@@ -261,6 +261,24 @@ for (const width of [1440, 1280, 1024, 800, 390]) {
   });
 }
 
+test("the devices on the menu are as wide as their place, also with a short title", async ({ page }) => {
+  await page.route("**/api/this-week", async (route) => {
+    const response = await route.fetch();
+    const week = ThisWeekView.parse(await response.json());
+    await route.fulfill({ response, json: { ...week, menu: week.menu.map((item, index) => (index === 0 ? { ...item, title: "Mix" } : item)) } });
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const places = page.getByRole("list", { name: "This week’s menu" }).getByRole("button");
+  await expect(places).toHaveCount(4);
+  for (const width of [320, 393, 440, 639, 640, 1280]) {
+    await page.setViewportSize({ width, height: 860 });
+    const spare = () => places.evaluateAll((buttons) => buttons.map((button) =>
+      Math.round(button.getBoundingClientRect().width - (button.querySelector(".device")?.getBoundingClientRect().width ?? 0))));
+    await expect.poll(spare, `at ${width}`).toEqual([0, 0, 0, 0]);
+  }
+});
+
 test("the page names stay whole, however narrow the window that shows them", async ({ page }) => {
   await page.goto("/");
   for (const width of [640, 670, 800, 1024]) {

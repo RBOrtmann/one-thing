@@ -76,7 +76,7 @@ export function MenuItem(props: Props) {
         style={{ animationDelay: `${place * 70}ms` }}
       >
         {isNarrow ? (
-          <Device isInline finish={readout.finish} radius={34} pad={10}>
+          <Device isInline className="min-w-0 flex-1" finish={readout.finish} radius={34} pad={10}>
             <span className="screen flex min-h-[92px] flex-wrap items-center gap-4.5 p-5">
               <span className={`w-[88px] flex-none ${isCompleted ? "opacity-40" : ""}`}>
                 <Drawing name={readout.drawing} />
@@ -90,7 +90,7 @@ export function MenuItem(props: Props) {
             </span>
           </Device>
         ) : (
-          <Device isInline finish={readout.finish} radius={36} pad={12} bodyClassName="flex flex-col gap-5">
+          <Device isInline className="min-w-0 flex-1" finish={readout.finish} radius={36} pad={12} bodyClassName="flex flex-col gap-5">
             <span className="screen block flex-1 p-6">
               <span className={`block ${isCompleted ? "opacity-40" : ""}`}>
                 <Drawing name={readout.drawing} />

@@ -97,27 +97,73 @@ test("the track and its dialog fit a narrow window, with targets a thumb can hit
   expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
 });
 
-test("a track's title stays clear of the marks around the knob, whatever its length", async ({ page, request }) => {
+test("a track's title keeps its words whole, and stays clear of the marks around the knob", async ({ page, request }) => {
   await request.post("/api/tracks", { data: { title: "Night Drive", kind: "original", from: "mix" } });
   await page.goto("/");
-  for (const title of ["Somewhere Warm Without Morning", "Somewhere Warm Without a Morning", "Everything I Wanted to Say Before the Long Way Home Through a December Night"]) {
+  for (const title of [
+    "Misunderstanding", "TRANSFORMATION", "MOONLIGHT", "HOLD ME DOWN WHEN I WAKE UP", "EVERYTHING WE NEVER SAID (VIP)",
+    "Everything I Wanted to Say Before the Long Way Home Through a December Night",
+  ]) {
     await changeTrack(page, "Rename");
     await page.getByRole("textbox", { name: "Title" }).fill(title);
     await page.getByRole("button", { name: "Save" }).click();
     const shown = current(page).getByText(title, { exact: true });
-    for (const width of [640, 1024, 1280, 1440]) {
+    for (const width of [320, 390, 640, 1024, 1280, 1728]) {
       await page.setViewportSize({ width, height: 860 });
-      const gap = await shown.evaluate((node) => {
-        const box = node.closest("section")?.querySelector("svg[viewBox^='0 0 264']")?.getBoundingClientRect();
-        if (box === undefined) throw new Error("No marks around the knob");
-        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        // The longest marks reach three quarters of the knob's size from its middle.
-        return Math.min(...[...range.getClientRects()].map((line) =>
-          Math.hypot(Math.max(line.left - x, 0, x - line.right), Math.max(line.top - y, 0, y - line.bottom)) - 172 * 0.75));
+      const { split, gap } = await shown.evaluate((node) => {
+        const text = node.firstChild;
+        if (text === null) throw new Error("No title");
+        const linesOf = (from: number, to: number) => {
+          const range = document.createRange();
+          range.setStart(text, from);
+          range.setEnd(text, to);
+          return [...range.getClientRects()];
+        };
+        const words = [...(text.textContent ?? "").matchAll(/\S+/g)];
+        const marks = node.closest("section")?.querySelector("svg[viewBox^='0 0 264']")?.getBoundingClientRect();
+        // A narrow window has a knob without marks.
+        const gaps = marks === undefined ? [] : linesOf(0, text.textContent?.length ?? 0).map((line) => {
+          const [x, y] = [marks.x + marks.width / 2, marks.y + marks.height / 2];
+          // The longest marks reach three quarters of the knob's size from its middle.
+          return Math.hypot(Math.max(line.left - x, 0, x - line.right), Math.max(line.top - y, 0, y - line.bottom)) - 172 * 0.75;
+        });
+        return {
+          split: words.filter((word) => linesOf(word.index, word.index + word[0].length).length > 1).map((word) => word[0]),
+          gap: Math.min(1, ...gaps),
+        };
       });
-      expect(gap, `${title} at ${width}`).toBeGreaterThan(0);
+      expect.soft(split, `${title} at ${width}`).toEqual([]);
+      expect.soft(gap, `${title} at ${width}`).toBeGreaterThan(0);
     }
   }
+});
+
+test("a long word in a track's title stays whole on the menu", async ({ page, request }) => {
+  await request.post("/api/tracks", { data: { title: "TRANSFORMATION", kind: "original", from: "mix" } });
+  await page.goto("/");
+  const title = menu(page).getByText(/“TRANSFORMATION”/);
+  for (const width of [320, 390, 640, 1024, 1280, 1728]) {
+    await page.setViewportSize({ width, height: 860 });
+    const lines = await title.evaluate((node) => {
+      const text = node.firstChild;
+      const from = text?.textContent?.indexOf("“") ?? -1;
+      if (text === null || from < 0) throw new Error("No title");
+      const range = document.createRange();
+      range.setStart(text, from);
+      range.setEnd(text, from + "“TRANSFORMATION”".length);
+      return range.getClientRects().length;
+    });
+    expect.soft(lines, `at ${width}`).toBe(1);
+  }
+});
+
+test("a dialog about the track keeps what was typed when the window gets narrow", async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 860 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Choose a track" }).click();
+  const name = page.getByRole("dialog", { name: "Choose a track" }).getByRole("textbox", { name: /^Name/ });
+  await name.fill("Loop 3");
+  await page.setViewportSize({ width: 600, height: 860 });
+  await expect(page.getByRole("region", { name: "Current track", includeHidden: true }).locator(".device")).toHaveCount(0);
+  await expect(name).toHaveValue("Loop 3");
 });

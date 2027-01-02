@@ -67,7 +67,7 @@ export function Scrubber({ isLarge = false, ...props }: Props & { readonly isLar
       onPointerCancel={() => {
         setDragged(null);
       }}
-      className={`relative min-w-0 flex-1 cursor-pointer touch-pan-y rounded-md has-focus-visible:outline-3 has-focus-visible:outline-offset-4 has-focus-visible:outline-flame ${isLarge ? "h-24" : "h-11"}`}
+      className={`relative min-w-0 flex-1 cursor-pointer touch-pan-y rounded-md has-focus-visible:outline-3 has-focus-visible:outline-offset-4 has-focus-visible:outline-(--focus) ${isLarge ? "h-24" : "h-11"}`}
     >
       <Waveform levels={levels} share={share} className="h-full" />
       <input

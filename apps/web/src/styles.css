@@ -43,6 +43,7 @@
   /* Stone, the light finish. The dark one, Graphite, is below. */
   :root {
     color-scheme: light dark;
+    --focus: var(--text);
     --tabs: 0px;
     --wall: #d8d5d0;
     --wall-light: linear-gradient(172deg, #e8e6e2, #cdcac4);
@@ -96,7 +97,7 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 3px solid #ff8152;
+    outline: 3px solid var(--focus);
     outline-offset: 3px;
   }
 }
@@ -154,6 +155,7 @@
     --glass-mid: #101116;
     --glass-lo: #d9dbe3;
     --glass-dim: rgb(10 11 14 / 0.35);
+    --focus: var(--text);
     color: var(--text);
   }
   .finish-case {
@@ -426,6 +428,13 @@
       0 -1px 2px rgb(0 0 0 / 0.5);
   }
   /* A week that is won lights the whole screen. */
+  /* An outline is drawn around a part, so it has the text color of what the part is on, not its own. */
+  .screen {
+    --focus: var(--text);
+  }
+  .screen:focus-visible {
+    --focus: inherit;
+  }
   .screen[data-lit="true"] {
     --text: #240b02;
     --sub: #240b02;

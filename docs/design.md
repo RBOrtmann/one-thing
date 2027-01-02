@@ -237,7 +237,7 @@ Dialogs, menus, forms and other standard parts come from shadcn/ui, restyled wit
 ## Accessibility
 
 - Text meets WCAG AA contrast.
-- Every action works from the keyboard, with a visible focus outline.
+- Every action works from the keyboard, with a visible focus outline in the text color of whatever it is on.
 - An open objective works as a dialog: the week behind it can't be reached, Escape closes it, and the focus returns to its device.
 - The drawings are decoration, so screen readers skip them.
 - Knobs, sliders and lights always have a text equivalent, so color is never the only signal.

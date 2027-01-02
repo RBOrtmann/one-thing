@@ -5,6 +5,8 @@ import { readoutFor, readoutsFor } from "@one-thing/api/readouts";
 import { useIsNarrow } from "../is-narrow.ts";
 import { monthName, weekNumber, weekRange } from "../words.ts";
 import { CurrentTrack } from "./current-track.tsx";
+import { TrackDialogs } from "./track-dialogs.tsx";
+import type { TrackChange } from "./track-menu.tsx";
 import { Device, Rails } from "./hardware.tsx";
 import { MenuItem } from "./menu-item.tsx";
 import { Plate } from "./plate.tsx";
@@ -34,6 +36,7 @@ export function ThisWeek({ week, reload }: Props) {
   const notice = useRef<HTMLParagraphElement>(null);
   const screen = useRef<HTMLDivElement>(null);
   const isNarrow = useIsNarrow();
+  const [trackChange, setTrackChange] = useState<TrackChange | null>(null);
 
   const isWon = week.status === "won";
   const isWonNow = isWon && wonNow === week.id;
@@ -102,7 +105,7 @@ export function ThisWeek({ week, reload }: Props) {
 
   const { ableton } = week;
   const month = monthName(ableton.month);
-  const track = <CurrentTrack tracks={week.tracks} ableton={ableton} today={week.today} nudges={nudges} isNarrow={isNarrow} reload={reload} />;
+  const track = <CurrentTrack tracks={week.tracks} ableton={ableton} isNarrow={isNarrow} onChange={setTrackChange} />;
   return (
     <main className="relative isolate flex flex-1 flex-col gap-9 sm:gap-15">
       {isNarrow && <Rails />}
@@ -171,6 +174,16 @@ export function ThisWeek({ week, reload }: Props) {
       <Resting rests={week.rests} today={week.today} nudges={nudges} reload={reload} />
       {/* Resting songs have a switch of their own, for the same notifications. */}
       {!isWon && week.rests.length === 0 && <ReminderOffer nudges={nudges} />}
+      <TrackDialogs
+        change={trackChange}
+        tracks={week.tracks}
+        today={week.today}
+        nudges={nudges}
+        onClose={() => {
+          setTrackChange(null);
+        }}
+        reload={reload}
+      />
       {flood}
     </main>
   );

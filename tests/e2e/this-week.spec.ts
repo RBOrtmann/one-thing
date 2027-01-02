@@ -300,6 +300,22 @@ function crowdedBolts(page: Page): Promise<number[]> {
   });
 }
 
+test("the focus outline has the text color of whatever it is on", async ({ page }) => {
+  await page.goto("/");
+  const colorOn = (selector: string) => page.locator(selector).first().evaluate((node) => getComputedStyle(node).color);
+  const outlineOf = (node: Element) => getComputedStyle(node).outlineColor;
+  await page.keyboard.press("Tab");
+  expect(await page.locator(":focus-visible").evaluate(outlineOf)).toBe(await colorOn("body"));
+  const choose = page.getByRole("button", { name: "Choose a track" });
+  await choose.focus();
+  expect(await choose.evaluate(outlineOf)).toBe(await colorOn("section[aria-label='Current track'] .device"));
+  expect(await choose.evaluate(outlineOf)).not.toBe(await colorOn("body"));
+  await page.keyboard.press("Enter");
+  const field = page.getByRole("dialog").getByRole("textbox").first();
+  await field.focus();
+  expect(await field.evaluate(outlineOf)).toBe(await colorOn("[data-dialog] .device"));
+});
+
 test("a phone says what the month's lights count", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");

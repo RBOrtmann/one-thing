@@ -28,7 +28,8 @@ export function WholeWords({ text, className }: Props) {
       if (share < 1) node.style.fontSize = `${Math.max(smallest, Math.floor(size * share * 2) / 2)}px`;
     };
     fit();
-    void document.fonts.ready.then(fit);
+    // The typeface can arrive later, and has wider letters than the one shown until then.
+    document.fonts.addEventListener("loadingdone", fit);
     // In the next frame, because new letters change its height, which the browser reports as a loop when done at once.
     let width = node.clientWidth;
     const observer = new ResizeObserver(() => {
@@ -40,6 +41,7 @@ export function WholeWords({ text, className }: Props) {
     return () => {
       isShown = false;
       observer.disconnect();
+      document.fonts.removeEventListener("loadingdone", fit);
     };
   }, [text]);
   return (

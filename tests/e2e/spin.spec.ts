@@ -56,6 +56,16 @@ test("the knob starts turning from where it points", async ({ page }) => {
   expect(first).toBe(resting);
 });
 
+test("the knob fits a small phone", async ({ page }) => {
+  await page.goto("/spin");
+  for (const width of [320, 360, 389]) {
+    await page.setViewportSize({ width, height: 800 });
+    const right = await loop(page).evaluate((section) =>
+      Math.max(...[section, ...section.querySelectorAll(".device, .screen, .knob")].map((part) => part.getBoundingClientRect().right)));
+    expect(right, `at ${width}`).toBeLessThanOrEqual(width - 20);
+  }
+});
+
 test("lands at once with reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/spin");

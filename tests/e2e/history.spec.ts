@@ -85,6 +85,19 @@ test("a week from an earlier year says which one", async ({ page, request }) => 
   ]);
 });
 
+test("a completed device with one sound fits a small phone", async ({ page, request }) => {
+  await completeWith(request, "audio", [{ name: "Growl.wav", content: tone(5) }]);
+  await page.goto("/history");
+  await expect(page.getByRole("button", { name: /^Play/ })).toBeVisible();
+  for (const width of [320, 360, 375, 389, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    // Everything in the device, and the device itself, ends before the 20 pixels of wall at the side.
+    const right = await page.locator("main .device").first().evaluate((device) =>
+      Math.max(...[device, ...device.querySelectorAll(".screen, .well, .knob")].map((part) => part.getBoundingClientRect().right)));
+    expect(right, `at ${width}`).toBeLessThanOrEqual(width - 20);
+  }
+});
+
 test("four sounds are one set, and each one plays", async ({ page, request }) => {
   const names = ["Kick.wav", "Bass.wav", "Pad.wav", "Lead.wav"];
   await completeWith(request, "audio", names.map((name) => ({ name, content: tone(5) })));

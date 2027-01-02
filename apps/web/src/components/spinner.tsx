@@ -8,6 +8,7 @@ import { errorText, fullDayName } from "../words.ts";
 import { Button } from "./button.tsx";
 import { Device, Dial, Icon, Knob } from "./hardware.tsx";
 import { SpinnerDialog } from "./spinner-dialog.tsx";
+import { WholeWords } from "./whole-words.tsx";
 
 type Props = { readonly spinner: SpinnerView; readonly reload: () => Promise<Answer<SpinnersView>> };
 
@@ -105,13 +106,15 @@ export function Spinner({ spinner, reload }: Props) {
                   <span className="number -ml-0.5 text-[clamp(56px,16vw,98px)] text-accent sm:text-[98px]">{spin.tempo}</span> BPM
                 </p>
               )}
-              <p className="title text-[25px]">{spin.idea}</p>
+              <p>
+                <WholeWords text={spin.idea} className="title text-[25px]" />
+              </p>
               <p>{spin.twist}</p>
             </>
           )}
         </div>
         <h2 className="label text-center text-[15px]">{name}</h2>
-        <div className="-my-4 self-center">
+        <div className="-my-4 self-center max-[389px]:[zoom:0.9] max-[359px]:[zoom:0.8]">
           <Dial share={0} size={178}>
             <Knob ref={knob} angle={resting} size={178} />
           </Dial>

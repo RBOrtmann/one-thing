@@ -6,6 +6,7 @@ import { Button } from "./button.tsx";
 import { useIsNarrow } from "../is-narrow.ts";
 import { Drawing } from "./drawing.tsx";
 import { Device, Icon } from "./hardware.tsx";
+import { WholeWords } from "./whole-words.tsx";
 
 type Props = {
   readonly title: string;
@@ -92,7 +93,9 @@ export function ObjectivePage({ title, subtitle, readout, isOpen, origin, onClos
                 <Drawing name={readout.drawing} />
               </div>
               <div>
-                <h2 className="title text-[23px] sm:text-[clamp(25px,2.6vw,33px)]">{title}</h2>
+                <h2>
+                  <WholeWords text={title} className="title text-[23px] sm:text-[clamp(25px,2.6vw,33px)]" />
+                </h2>
                 <p className="mt-3 text-sub">{subtitle}</p>
               </div>
             </div>

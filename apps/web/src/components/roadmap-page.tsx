@@ -9,6 +9,7 @@ import { Button } from "./button.tsx";
 import { Device, Icon, Led, Meter, Pipe, Rails } from "./hardware.tsx";
 import { LoadFailed } from "./load-failed.tsx";
 import { ObjectiveDialog, type Editing } from "./objective-dialog.tsx";
+import { WholeWords } from "./whole-words.tsx";
 
 type Stage = RoadmapView["stages"][number];
 
@@ -165,7 +166,9 @@ function CurrentStage({ stage, number, onOpen, reload }: CurrentProps) {
             <p aria-hidden="true" className="number -ml-1 text-[150px] text-accent lg:text-[204px]">
               {number}
             </p>
-            <h2 className="title mt-9 text-[20px] sm:text-[25px]">{stage.title}</h2>
+            <h2 className="mt-9">
+              <WholeWords text={stage.title} className="title text-[20px] sm:text-[25px]" />
+            </h2>
             <p className="mt-3 text-sub">Stage {number}, where you are now. {countText(stage)}</p>
           </div>
           <div>
@@ -365,10 +368,10 @@ type RowProps = Omit<RowData, "editing"> & { readonly children: React.ReactNode 
 
 function Row({ objective, isDone, details, children }: RowProps) {
   return (
-    <li className="flex items-center gap-4 border-t border-line py-3 first:border-t-0">
+    <li className="flex items-center gap-4 border-t border-line py-3 first:border-t-0 max-[359px]:gap-2.5">
       {isDone !== undefined && <Led isOn={isDone} />}
       <div className={`mr-auto ${isDone === true ? "text-sub" : ""}`}>
-        <p className="leading-snug">
+        <p className="leading-snug max-[359px]:text-[13px]">
           {objective.title}
           {isDone !== undefined && <span className="sr-only">{isDone ? ", done" : ", to do"}</span>}
         </p>

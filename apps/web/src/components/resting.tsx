@@ -13,6 +13,7 @@ import { Plate } from "./plate.tsx";
 import { RestedSong } from "./rested-song.tsx";
 import { useInertRoot } from "./use-inert-root.ts";
 import type { Nudges } from "./use-nudges.ts";
+import { WholeWords } from "./whole-words.tsx";
 
 type Props = {
   readonly rests: readonly RestView[];
@@ -112,8 +113,10 @@ function Row({ rest, today, isOpen, origin, nudges, onOpen, onClose, onEnded, re
             <Drawing name={readout.drawing} />
           </div>
         </div>
-        <div className="min-w-[130px] flex-1">
-          <h3 className="title text-[17px]">{rest.title}</h3>
+        <div className="max-w-full flex-1 basis-[130px] wrap-break-word">
+          <h3>
+            <WholeWords text={rest.title} className="title text-[17px]" />
+          </h3>
           <p className="mt-1.5 text-sub">{rest.isReady ? `Your ears are fresh. ${setDown}.` : `Resting. Back ${dayName(rest.backOn)}`}</p>
         </div>
         <p>

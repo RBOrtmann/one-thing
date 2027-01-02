@@ -37,7 +37,7 @@ export function CompletionDevice({ readout, heading, note, proofs, week, player,
       radius={isNarrow ? 38 : 44}
       pad={isNarrow ? 18 : 24}
       bolts={isNarrow ? 15 : 17}
-      bodyClassName={`grid gap-5 ${hasPanel ? "lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8" : ""}`}
+      bodyClassName={`grid grid-cols-[minmax(0,1fr)] gap-5 ${hasPanel ? "lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8" : ""}`}
     >
       <div className="screen flex flex-col justify-between gap-7 px-5.5 py-7 sm:p-9">
         {heading}
@@ -59,7 +59,9 @@ export function CompletionDevice({ readout, heading, note, proofs, week, player,
             <>
               <div className="flex items-center justify-between gap-3 px-2">
                 <SoundButton {...only} isLarge />
-                <Dial share={played} size={112} />
+                <span className="flex max-[389px]:[zoom:0.78] max-[359px]:[zoom:0.55]">
+                  <Dial share={played} size={112} />
+                </span>
               </div>
               <span aria-hidden="true" className="grille mx-2 block" />
             </>

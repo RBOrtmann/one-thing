@@ -12,6 +12,7 @@ type Props = {
 /** The shadcn/ui dialog, restyled with this app's tokens. It is open for as long as it is rendered. */
 export function Dialog({ title, description, onClose, children }: Props) {
   const [opener] = useState(() => document.activeElement);
+  const [section] = useState(() => opener?.closest("section") ?? null);
   return (
     <Radix.Root
       open
@@ -25,7 +26,9 @@ export function Dialog({ title, description, onClose, children }: Props) {
           data-dialog
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            if (opener instanceof HTMLElement) opener.focus();
+            // What was changed may have replaced the button, such as "Choose a track" by "Track options".
+            const next = opener?.isConnected === true ? opener : section?.querySelector("button");
+            if (next instanceof HTMLElement) next.focus();
           }}
           className="fixed top-1/2 left-1/2 z-30 flex max-h-[85dvh] w-[calc(100%-1.5rem)] max-w-xl -translate-1/2 flex-col rounded-[46px]"
         >

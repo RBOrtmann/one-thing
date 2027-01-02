@@ -206,7 +206,7 @@ Devices shown together get different finishes, until all four are used. A device
 
 Screens are black glass in both finishes. The only lights are orange and lime. Everything is defined in [`styles.css`](../apps/web/src/styles.css), with Tailwind's own colors switched off so nothing else can be used.
 
-**Type:** Archivo in its widest width, an open source typeface. One typeface for everything: bold for numbers, semibold for titles, and a lighter weight for small text. Short labels on a device are in capitals. Everything else is in sentence case.
+**Type:** Archivo in its widest width, an open source typeface. One typeface for everything: bold for numbers, semibold for titles, and a lighter weight for small text. Short labels on a device are in capitals. Everything else is in sentence case. A title that holds a word too wide for its screen gets smaller letters, so the word stays whole.
 
 **Few words:** a device says what it must and no more. What a knob, slider or light shows is also there in words for screen readers.
 

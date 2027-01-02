@@ -143,23 +143,44 @@ test("a track's title keeps its words whole, and stays clear of the marks around
   }
 });
 
-test("a long word in a track's title stays whole on the menu", async ({ page, request }) => {
-  await request.post("/api/tracks", { data: { title: "TRANSFORMATION", kind: "original", from: "mix" } });
+test("words in a track's title stay whole on the menu, also with reduced motion", async ({ page, request }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await request.post("/api/tracks", { data: { title: "Night Drive", kind: "original", from: "mix" } });
   await page.goto("/");
-  const title = menu(page).getByText(/“TRANSFORMATION”/);
-  for (const width of [320, 390, 640, 1024, 1280, 1728]) {
-    await setWidth(page, width);
-    const lines = await title.evaluate((node) => {
-      const text = node.firstChild;
-      const from = text?.textContent?.indexOf("“") ?? -1;
-      if (text === null || from < 0) throw new Error("No title");
-      const range = document.createRange();
-      range.setStart(text, from);
-      range.setEnd(text, from + "“TRANSFORMATION”".length);
-      return range.getClientRects().length;
-    });
-    expect.soft(lines, `at ${width}`).toBe(1);
+  for (const name of ["TRANSFORMATION", "HOMECOMING (VIP)", "WONDERLAND (VIP MIX)", "DOWNTOWN", "GOODBYE TOMORROW", "MISUNDERSTANDING"]) {
+    await changeTrack(page, "Rename");
+    await page.getByRole("textbox", { name: "Title" }).fill(name);
+    await page.getByRole("button", { name: "Save" }).click();
+    const title = menu(page).getByText(`“${name}”`);
+    for (const width of [320, 360, 375, 390, 640, 1024, 1280, 1728]) {
+      await setWidth(page, width);
+      const splitWords = () => title.evaluate((node) => {
+        const text = node.firstChild;
+        if (text === null) throw new Error("No title");
+        return [...(text.textContent ?? "").matchAll(/\S+/g)].flatMap((word) => {
+          const range = document.createRange();
+          range.setStart(text, word.index);
+          range.setEnd(text, word.index + word[0].length);
+          return range.getClientRects().length === 1 ? [] : [word[0]];
+        });
+      });
+      await expect.poll(splitWords, `${name} at ${width}`).toEqual([]);
+    }
   }
+});
+
+test("the focus stays with the track when its button is replaced", async ({ page }) => {
+  await page.goto("/");
+  const choose = current(page).getByRole("button", { name: "Choose a track" });
+  await choose.press("Enter");
+  await page.getByRole("textbox", { name: /^Name/ }).fill("Loop 3");
+  await page.keyboard.press("Enter");
+  const options = current(page).getByRole("button", { name: "Track options" });
+  await expect(options).toBeFocused();
+
+  await changeTrack(page, "Change track");
+  await page.getByRole("button", { name: "Just set it aside" }).press("Enter");
+  await expect(choose).toBeFocused();
 });
 
 test("a dialog about the track keeps what was typed when the window gets narrow", async ({ page }) => {

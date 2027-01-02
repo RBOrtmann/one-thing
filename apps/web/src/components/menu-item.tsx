@@ -19,6 +19,7 @@ import { RestOffer } from "./rest-offer.tsx";
 import { ShareButton } from "./share-button.tsx";
 import { SwapDialog } from "./swap-dialog.tsx";
 import type { Nudges } from "./use-nudges.ts";
+import { WholeWords } from "./whole-words.tsx";
 
 type Props = {
   readonly item: ObjectiveView;
@@ -60,8 +61,6 @@ export function MenuItem(props: Props) {
     setDialog(null);
   };
   const kind = kindName(item.kind);
-  // A track's title can hold a word too wide for the screen, which would be cut in two.
-  const hasLongWord = item.title.split(/\s/).some((word) => word.length > 11);
   const note = isCompleted ? "Completed" : item.size === "tiny" ? "20 min" : null;
   return (
     <li className="relative isolate flex">
@@ -78,12 +77,12 @@ export function MenuItem(props: Props) {
       >
         {isNarrow ? (
           <Device isInline finish={readout.finish} radius={34} pad={10}>
-            <span className={`screen flex min-h-[92px] items-center gap-4.5 p-5 ${hasLongWord ? "flex-wrap" : ""}`}>
+            <span className="screen flex min-h-[92px] flex-wrap items-center gap-4.5 p-5">
               <span className={`w-[88px] flex-none ${isCompleted ? "opacity-40" : ""}`}>
                 <Drawing name={readout.drawing} />
               </span>
-              <span className={`flex-1 ${hasLongWord ? "max-w-full wrap-break-word" : "min-w-0"}`}>
-                <span className={`title block ${hasLongWord ? "text-[13px]" : "text-[15.5px]"}`}>{item.title}</span>{" "}
+              <span className="max-w-full flex-1 wrap-break-word">
+                <WholeWords text={item.title} className="title text-[15.5px]" />{" "}
                 <span className="sr-only">{kind}</span>{" "}
                 {note !== null && <span className="mt-1 block text-[13px] text-sub">{note}</span>}
               </span>
@@ -96,7 +95,7 @@ export function MenuItem(props: Props) {
               <span className={`block ${isCompleted ? "opacity-40" : ""}`}>
                 <Drawing name={readout.drawing} />
               </span>
-              <span className={`title mt-6.5 block min-h-[63px] ${hasLongWord ? "-mx-2.5 text-[13.5px]" : "text-[17px]"}`}>{item.title}</span>
+              <WholeWords text={item.title} className="title mt-6.5 min-h-[63px] text-[17px]" />
             </span>{" "}
             <span className="flex items-center justify-between gap-1 px-1.5 pb-1.5">
               <Knob angle={isCompleted ? 135 : -45} size={50} />

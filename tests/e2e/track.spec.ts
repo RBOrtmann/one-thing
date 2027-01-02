@@ -7,6 +7,11 @@ test.beforeEach(async ({ request }) => {
 });
 
 const current = (page: Page) => page.getByRole("region", { name: "Current track" });
+/** Resizes the window, and waits for the layout that goes with it. Otherwise what is measured may be about to go. */
+async function setWidth(page: Page, width: number): Promise<void> {
+  await page.setViewportSize({ width, height: 860 });
+  await expect(page.locator("section[aria-label='Current track'] .device")).toHaveCount(width < 640 ? 0 : 1);
+}
 const menu = (page: Page) => page.getByRole("list", { name: "This week’s menu" });
 const step = (page: Page, name: string) => current(page).getByRole("list", { name: "Steps" }).getByRole("listitem").filter({ hasText: name });
 
@@ -109,7 +114,7 @@ test("a track's title keeps its words whole, and stays clear of the marks around
     await page.getByRole("button", { name: "Save" }).click();
     const shown = current(page).getByText(title, { exact: true });
     for (const width of [320, 390, 640, 1024, 1280, 1728]) {
-      await page.setViewportSize({ width, height: 860 });
+      await setWidth(page, width);
       const { split, gap } = await shown.evaluate((node) => {
         const text = node.firstChild;
         if (text === null) throw new Error("No title");
@@ -143,7 +148,7 @@ test("a long word in a track's title stays whole on the menu", async ({ page, re
   await page.goto("/");
   const title = menu(page).getByText(/“TRANSFORMATION”/);
   for (const width of [320, 390, 640, 1024, 1280, 1728]) {
-    await page.setViewportSize({ width, height: 860 });
+    await setWidth(page, width);
     const lines = await title.evaluate((node) => {
       const text = node.firstChild;
       const from = text?.textContent?.indexOf("“") ?? -1;
@@ -163,7 +168,6 @@ test("a dialog about the track keeps what was typed when the window gets narrow"
   await page.getByRole("button", { name: "Choose a track" }).click();
   const name = page.getByRole("dialog", { name: "Choose a track" }).getByRole("textbox", { name: /^Name/ });
   await name.fill("Loop 3");
-  await page.setViewportSize({ width: 600, height: 860 });
-  await expect(page.getByRole("region", { name: "Current track", includeHidden: true }).locator(".device")).toHaveCount(0);
+  await setWidth(page, 600);
   await expect(name).toHaveValue("Loop 3");
 });

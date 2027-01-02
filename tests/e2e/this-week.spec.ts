@@ -231,6 +231,11 @@ test("the knob on a device turns while the mouse is on it, and turns back", asyn
   await expect.poll(angle).toBeCloseTo(resting + 50, 1);
   await page.mouse.move(0, 0);
   await expect.poll(angle).toBeCloseTo(resting, 1);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await card.hover();
+  await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => { requestAnimationFrame(resolve); }); }));
+  expect(await angle()).toBeCloseTo(resting, 1);
 });
 
 for (const width of [1440, 1280, 1024, 800, 390]) {

@@ -37,7 +37,7 @@ export function App() {
                 key={path}
                 href={path}
                 aria-current={isCurrent ? "page" : undefined}
-                className={`label inline-flex min-h-11 items-center gap-2.5 whitespace-nowrap max-sm:flex-1 max-sm:flex-col max-sm:justify-center max-sm:gap-1 max-sm:-outline-offset-4 ${isCurrent ? "" : "text-sub hover:text-text"}`}
+                className={`label inline-flex min-h-11 items-center gap-2.5 whitespace-nowrap sm:min-w-11 sm:justify-center max-sm:flex-1 max-sm:flex-col max-sm:justify-center max-sm:gap-1 max-sm:-outline-offset-4 ${isCurrent ? "" : "text-sub hover:text-text"}`}
               >
                 <TabIcon shape={shape} />
                 <span className="max-sm:sr-only">{name}</span>

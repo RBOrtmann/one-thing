@@ -29,7 +29,13 @@ export function WholeWords({ text, className }: Props) {
     };
     fit();
     void document.fonts.ready.then(fit);
-    const observer = new ResizeObserver(fit);
+    // In the next frame, because new letters change its height, which the browser reports as a loop when done at once.
+    let width = node.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (node.clientWidth === width) return;
+      width = node.clientWidth;
+      requestAnimationFrame(fit);
+    });
     observer.observe(node);
     return () => {
       isShown = false;

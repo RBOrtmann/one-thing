@@ -197,7 +197,7 @@ function Folded({ label, title, finish, summary, meter, children }: FoldedProps)
         <summary className="flex min-h-16 cursor-pointer list-none items-center gap-x-4 rounded-[26px] px-3 py-2 sm:px-5 [&::-webkit-details-marker]:hidden">
           {label !== null && <span className="number w-10 shrink-0 text-[32px]">{label}</span>}
           <span className="mr-auto">
-            <span className="title block text-[15.5px]">{title}</span>{" "}
+            <WholeWords text={title} className="title text-[15.5px]" />{" "}
             <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-sub">
               {meter}
               {summary}

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { completeWith } from "./complete.ts";
 import { silence } from "./sounds.ts";
+import { splitWords } from "./split-words.ts";
 
 test.beforeEach(async ({ request }) => {
   await request.post("/test/reset?now=2027-01-05T15:00:00Z");
@@ -154,17 +155,7 @@ test("words in a track's title stay whole on the menu, also with reduced motion"
     const title = menu(page).getByText(`“${name}”`);
     for (const width of [320, 360, 375, 390, 640, 1024, 1280, 1728]) {
       await setWidth(page, width);
-      const splitWords = () => title.evaluate((node) => {
-        const text = node.firstChild;
-        if (text === null) throw new Error("No title");
-        return [...(text.textContent ?? "").matchAll(/\S+/g)].flatMap((word) => {
-          const range = document.createRange();
-          range.setStart(text, word.index);
-          range.setEnd(text, word.index + word[0].length);
-          return range.getClientRects().length === 1 ? [] : [word[0]];
-        });
-      });
-      await expect.poll(splitWords, `${name} at ${width}`).toEqual([]);
+      await expect.poll(() => splitWords(title), `${name} at ${width}`).toEqual([]);
     }
   }
 });

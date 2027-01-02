@@ -15,6 +15,7 @@ import { Plate } from "./plate.tsx";
 import { PlayerBar } from "./player-bar.tsx";
 import { ShareButton } from "./share-button.tsx";
 import { usePlayer, type Player, type Track } from "./use-player.ts";
+import { WholeWords } from "./whole-words.tsx";
 
 export function HistoryPage() {
   const [answer, setAnswer] = useState<Answer<HistoryView> | null>(null);
@@ -190,7 +191,11 @@ function Completion({ completion, week, player, reload }: CompletionProps) {
     <section aria-label={title}>
       <CompletionDevice
         readout={readoutFor({ id: objectiveId, kind, step: track?.step ?? null })}
-        heading={<h3 className="title text-[18px] sm:text-[22px]">{title}</h3>}
+        heading={
+          <h3>
+            <WholeWords text={title} className="title text-[18px] sm:text-[22px]" />
+          </h3>
+        }
         note={note}
         proofs={proofs}
         week={week}

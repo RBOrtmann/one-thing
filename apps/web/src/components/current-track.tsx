@@ -5,6 +5,7 @@ import { AbletonCount } from "./ableton-count.tsx";
 import { Button } from "./button.tsx";
 import { angleAt, Device, Dial, Knob } from "./hardware.tsx";
 import { TrackMenu, type TrackChange } from "./track-menu.tsx";
+import { WholeWords } from "./whole-words.tsx";
 
 type Props = {
   readonly tracks: readonly TrackView[];
@@ -78,7 +79,9 @@ export function CurrentTrack({ tracks, ableton, isNarrow, onChange }: Props) {
             </div>
           ) : (
             <div className="flex min-w-0 flex-1 flex-col">
-              <p className="title text-[22px]">{track.title}</p>
+              <p>
+                <WholeWords text={track.title} className="title text-[22px]" />
+              </p>
               {steps}
               <div className="flex flex-1 items-end">
                 <div className="mr-auto">{controls}</div>

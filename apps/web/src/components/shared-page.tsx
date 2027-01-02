@@ -5,6 +5,7 @@ import { weekRange } from "../words.ts";
 import { CompletionDevice } from "./completion-device.tsx";
 import { Device, Mark } from "./hardware.tsx";
 import { usePlayer, type SoundSource } from "./use-player.ts";
+import { WholeWords } from "./whole-words.tsx";
 
 /** Without a slash at the end, so addresses can be added to it. */
 const link = window.location.pathname.replace(/\/+$/, "");
@@ -77,7 +78,9 @@ function Achievement({ shared }: { readonly shared: SharedView }) {
         readout={readoutFor({ id: objectiveId, kind, step })}
         heading={
           <div>
-            <h1 className="title text-[22px] sm:text-[30px]">{title}</h1>
+            <h1>
+              <WholeWords text={title} className="title text-[22px] sm:text-[30px]" />
+            </h1>
             <p className="mt-3 text-sub">Done in the week of {week}</p>
           </div>
         }

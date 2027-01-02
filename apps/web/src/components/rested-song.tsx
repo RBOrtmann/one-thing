@@ -39,37 +39,40 @@ export function RestedSong({ rest, today, isOpen, nudges, onEnded, reload }: Pro
 
   return (
     <>
-      <p className="mt-6 text-[19px] font-extrabold">
-        {rest.isReady ? `Your ears are fresh.${rest.sounds.length > 0 ? " Go have a listen." : ""}` : `Back ${dayName(rest.backOn)}.`}
-      </p>
-      <CompletedProof completion={{ note: rest.note, proofs: rest.sounds }} week={rest.title} isOpen={isOpen} />
-      <div className="mt-5.5 flex flex-wrap gap-3.5">
-        <Button
-          look="main"
-          disabled={isSaving}
-          onClick={() => {
-            if (rest.isTrack) void end(api.pickUp(rest.id, { start: null }), pickedUp);
-            else setDialog("pick_up");
-          }}
-        >
-          Pick it back up
-        </Button>
-        <Button
-          disabled={isSaving}
-          onClick={() => {
-            setDialog("longer");
-          }}
-        >
-          Rest it longer
-        </Button>
-        <Button disabled={isSaving} onClick={() => void end(api.letItGo(rest.id), letGo)}>
-          Let it go
-        </Button>
-      </div>
-      <p className="mt-3.5">Picking it up makes it the track you’re finishing.</p>
-      <p role="alert" className="mt-2">
-        {problem}
-      </p>
+      <CompletedProof
+        news={rest.isReady ? `Your ears are fresh.${rest.sounds.length > 0 ? " Go have a listen." : ""}` : `Back ${dayName(rest.backOn)}.`}
+        completion={{ note: rest.note, proofs: rest.sounds }}
+        week={rest.title}
+        isOpen={isOpen}
+      >
+        <p className="text-sub">Picking it up makes it the track you’re finishing.</p>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            look="main"
+            disabled={isSaving}
+            onClick={() => {
+              if (rest.isTrack) void end(api.pickUp(rest.id, { start: null }), pickedUp);
+              else setDialog("pick_up");
+            }}
+          >
+            Pick it back up
+          </Button>
+          <Button
+            disabled={isSaving}
+            onClick={() => {
+              setDialog("longer");
+            }}
+          >
+            Rest it longer
+          </Button>
+          <Button disabled={isSaving} onClick={() => void end(api.letItGo(rest.id), letGo)}>
+            Let it go
+          </Button>
+        </div>
+        <p role="alert" className="empty:hidden">
+          {problem}
+        </p>
+      </CompletedProof>
       {dialog === "pick_up" && (
         <PickUpDialog
           title={rest.title}

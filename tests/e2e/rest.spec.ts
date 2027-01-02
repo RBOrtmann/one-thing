@@ -60,7 +60,8 @@ test("a sketch rests for two weeks, comes back with its note and sound, and beco
 test("the current track rests, then longer, and goes back to being set aside when I let it go", async ({ page, request }) => {
   await request.post("/api/tracks", { data: { title: "Night Drive", kind: "remix", from: "mix" } });
   await page.goto("/");
-  await current(page).getByRole("button", { name: "Let it rest" }).click();
+  await current(page).getByRole("button", { name: "Track options" }).click();
+  await page.getByRole("menuitem", { name: "Let it rest" }).click();
   await expect(restDialog(page).getByRole("textbox", { name: "What’s it called?" })).toHaveCount(0);
   await restDialog(page).getByRole("button", { name: "Let it rest" }).click();
   await expect(current(page)).toContainText("Which track are you finishing?");
@@ -121,7 +122,8 @@ test("letting a song rest asks for notifications, and signs this device up", asy
   await withPushService(page.context(), "default");
   await page.goto("/");
   await expect(resting(page)).toHaveCount(0);
-  await current(page).getByRole("button", { name: "Let it rest" }).click();
+  await current(page).getByRole("button", { name: "Track options" }).click();
+  await page.getByRole("menuitem", { name: "Let it rest" }).click();
   await expect(restDialog(page)).toContainText("You’ll get a nudge when it’s time to come back.");
   const signedUp = page.waitForResponse("**/api/notifications/devices");
   await restDialog(page).getByRole("button", { name: "Let it rest" }).click();

@@ -6,10 +6,10 @@ type Props = {
   readonly className?: string;
 };
 
-/** The loudness of a sound as cut paper bars. */
+/** The loudness of a sound as lit bars. */
 export function Waveform({ levels, share = 0, className = "" }: Props) {
   return (
-    <div aria-hidden="true" className={`flex items-center gap-[3px] ${className}`}>
+    <div aria-hidden="true" className={`flex items-center gap-[2px] ${className}`}>
       {levels.map((level, index) => (
         <i
           // The bars never move or change, so their place is their identity.

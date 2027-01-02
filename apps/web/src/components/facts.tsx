@@ -7,7 +7,7 @@ type Props = { readonly objective: ObjectiveView; readonly ableton: ThisWeekView
 export function Facts({ objective, ableton }: Props) {
   const { acceptedProofs, kind } = objective;
   return (
-    <ul aria-label="What it takes" className="mt-6 flex flex-wrap gap-x-8 gap-y-3.5">
+    <ul aria-label="What it takes" className="flex flex-wrap gap-x-8 gap-y-4">
       <Fact value={proofText(acceptedProofs)} label="Proof" />
       {fileEndings(acceptedProofs).length > 0 && <Fact value={sizeText(uploadLimit)} label="Limit per upload" />}
       {kind === "ableton" && (
@@ -20,8 +20,8 @@ export function Facts({ objective, ableton }: Props) {
 function Fact({ value, label }: { readonly value: string; readonly label: string }) {
   return (
     <li>
-      <span className="block text-[21px] leading-tight font-black tracking-[-0.025em]">{value}</span>{" "}
-      <span className="text-[15px]">{label}</span>
+      <span className="title block text-[17px]">{value}</span>{" "}
+      <span className="text-sub">{label}</span>
     </li>
   );
 }

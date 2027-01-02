@@ -1,18 +1,20 @@
 import type { CompletedView, ObjectiveView, ThisWeekView } from "@one-thing/api/contract";
 import { useEffect, useRef, useState } from "react";
 import type { Point } from "../motion.ts";
-import { printFor, printsFor } from "@one-thing/api/prints";
-import { monthName, weekRange } from "../words.ts";
-import { AbletonCount } from "./ableton-count.tsx";
+import { readoutFor, readoutsFor } from "@one-thing/api/readouts";
+import { useIsNarrow } from "../is-narrow.ts";
+import { monthName, weekNumber, weekRange } from "../words.ts";
 import { CurrentTrack } from "./current-track.tsx";
+import { Device, Rails } from "./hardware.tsx";
 import { MenuItem } from "./menu-item.tsx";
+import { Plate } from "./plate.tsx";
 import { ReminderOffer } from "./reminder-offer.tsx";
 import { ReleaseCount } from "./release-count.tsx";
 import { Resting } from "./resting.tsx";
 import { useFlood } from "./use-flood.tsx";
 import { useInertRoot } from "./use-inert-root.ts";
 import { useNudges } from "./use-nudges.ts";
-import { YearSquares } from "./year-squares.tsx";
+import { YearMarks } from "./year-marks.tsx";
 
 type Props = { readonly week: ThisWeekView; readonly reload: () => Promise<void> };
 
@@ -30,12 +32,16 @@ export function ThisWeek({ week, reload }: Props) {
   const { element: flood, cover, land } = useFlood();
   const heading = useRef<HTMLHeadingElement>(null);
   const notice = useRef<HTMLParagraphElement>(null);
-  const today = useRef<HTMLLIElement>(null);
+  const screen = useRef<HTMLDivElement>(null);
+  const isNarrow = useIsNarrow();
 
   const isWon = week.status === "won";
   const isWonNow = isWon && wonNow === week.id;
   const items = [...week.menu, ...week.onTheSide];
-  const prints = printsFor(items);
+  const readouts = readoutsFor(items);
+  // The track's step comes first on a phone, and third on a Mac, where the track is right above it.
+  const next = week.menu.find((each) => each.step !== null && !each.completed) ?? null;
+  const menu = next === null ? week.menu : week.menu.filter((each) => each !== next).toSpliced(isNarrow ? 0 : 2, 0, next);
   const openId = items.find((each) => each.id === open?.id)?.id ?? items.find((each) => each.id === open?.replaces)?.id ?? null;
   const nudges = useNudges();
   useInertRoot(openId !== null);
@@ -48,7 +54,7 @@ export function ThisWeek({ week, reload }: Props) {
   }, [isWonNow]);
   // The menu that arrives after a win is what the orange uncovers, whichever week it is for.
   useEffect(() => {
-    void land(isWonNow ? today.current : null);
+    void land(isWonNow ? screen.current : null);
   }, [week, isWonNow, land]);
 
   // Whatever happened in an earlier week is old news.
@@ -64,7 +70,8 @@ export function ThisWeek({ week, reload }: Props) {
     week,
     nudges,
     place,
-    print: prints.get(item.id) ?? printFor(item),
+    readout: readouts.get(item.id) ?? readoutFor(item),
+    isNext: item.id === next?.id && (isNarrow || menu.length === 4),
     isOpen: openId === item.id,
     origin,
     onOpen: (from: Point) => {
@@ -93,67 +100,77 @@ export function ThisWeek({ week, reload }: Props) {
     reload,
   });
 
-  const year = (
-    <YearSquares key="year" ref={today} year={week.year} current={week.id} hasJustWon={isWonNow} />
-  );
+  const { ableton } = week;
+  const month = monthName(ableton.month);
+  const track = <CurrentTrack tracks={week.tracks} ableton={ableton} today={week.today} nudges={nudges} isNarrow={isNarrow} reload={reload} />;
   return (
-    <main className="flex flex-1 flex-col gap-9">
-      <div className="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
-        <div>
-          <p className="text-muted">{weekRange(week.monday, week.sunday)}</p>
-          <h1 ref={heading} tabIndex={-1} className="headline mt-2 text-[clamp(50px,7.4vw,96px)] outline-none">
-            {isWon ? (
-              <>
-                This week <span className="block">is <span className="text-ember">won.</span></span>
-              </>
-            ) : (
-              <>
-                What’s your <span className="block"><span className="text-ember">one</span> thing?</span>
-              </>
-            )}
-          </h1>
-        </div>
-        <div className="grid gap-5">
-          <AbletonCount ableton={week.ableton} />
-          <ReleaseCount releases={week.releases} month={week.ableton.month} />
-        </div>
+    <main className="relative isolate flex flex-1 flex-col gap-9 sm:gap-15">
+      {isNarrow && <Rails />}
+      <div className="grid gap-10 xl:grid-cols-2">
+        <Device finish="case" radius={isNarrow ? 38 : 44} pad={isNarrow ? 18 : 24} bolts={isNarrow ? 15 : 17} bodyClassName="flex flex-col">
+          <div
+            ref={screen}
+            data-lit={isWon}
+            className={`screen flex flex-1 flex-col justify-between gap-7 px-5.5 py-7 sm:min-h-[340px] sm:p-8 ${isWonNow ? "animate-light" : ""}`}
+          >
+            <div className="flex flex-1 flex-wrap items-center gap-x-10 gap-y-6">
+              <p className="number -ml-1 text-[168px] text-accent sm:text-[clamp(150px,15vw,204px)]">
+                <span className="sr-only">Week </span>
+                {weekNumber(week.id)}
+              </p>
+              <div className="min-w-[150px] flex-1 basis-[150px]">
+                <p className="text-sub">{weekRange(week.monday, week.sunday)}</p>
+                <h1 ref={heading} tabIndex={-1} className="title mt-2 text-[20px] outline-none sm:text-[23px]">
+                  {isWon ? "This week is won." : "What’s your one thing?"}
+                </h1>
+                {ableton.mode === "ableton_only" && week.status === "open" && (
+                  <p className="mt-3">Only Ableton objectives can win this week, because {month} needs every week it has left.</p>
+                )}
+                {ableton.mode === "short" && <p className="mt-3">{month} will end short. Anything can win this week.</p>}
+              </div>
+            </div>
+            <YearMarks year={week.year} current={week.id} />
+          </div>
+          {isNarrow && track}
+        </Device>
+        {!isNarrow && track}
       </div>
-      {isWon && year}
-      <CurrentTrack tracks={week.tracks} today={week.today} nudges={nudges} reload={reload} />
-      {week.ableton.mode === "ableton_only" && week.status === "open" && (
-        <p className="max-w-xl text-[19px] leading-snug font-extrabold tracking-[-0.02em]">
-          Only Ableton objectives can win this week, because {monthName(week.ableton.month)} needs every week it has left.
-        </p>
-      )}
-      <ul
-        aria-label="This week’s menu"
-        className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none"
-      >
-        {week.menu.map((item, index) => (
-          <MenuItem key={item.id} isCompleted={item.completed} completion={item.completion} alsoFinishes={item.alsoFinishes} isOnMenu {...itemProps(item, index)} />
-        ))}
-      </ul>
+      <div className="relative isolate">
+        {!isNarrow && (
+          <>
+            <span aria-hidden="true" className="rail -right-40 -left-40 top-[92px] -z-1 h-[13px] max-xl:hidden" data-lies="true" />
+            <span aria-hidden="true" className="rail -right-40 bottom-[92px] -left-40 -z-1 h-[13px] max-xl:hidden" data-lies="true" />
+          </>
+        )}
+        <ul aria-label="This week’s menu" className="grid gap-9 sm:grid-cols-2 sm:gap-7.5 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none">
+          {menu.map((item, index) => (
+            <MenuItem key={item.id} isCompleted={item.completed} completion={item.completion} alsoFinishes={item.alsoFinishes} isOnMenu {...itemProps(item, index)} />
+          ))}
+        </ul>
+      </div>
       {week.onTheSide.length > 0 && (
         <section aria-labelledby="side">
-          <h2 id="side" className="mb-5 text-muted">
-            Setup you can still finish, though it can’t win this week
-          </h2>
-          <ul aria-labelledby="side" className="grid gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-5">
+          <Plate>
+            <h2 id="side">Setup you can still finish, though it can’t win this week</h2>
+          </Plate>
+          <ul aria-labelledby="side" className="mt-7.5 grid gap-7.5 sm:grid-cols-2 xl:grid-cols-4">
             {week.onTheSide.map((item, index) => (
               <MenuItem key={item.id} isCompleted={false} completion={null} alsoFinishes={[]} isOnMenu={false} {...itemProps(item, week.menu.length + index)} />
             ))}
           </ul>
         </section>
       )}
+      <ReleaseCount releases={week.releases} month={ableton.month} />
       {departed !== null && (
-        <p ref={notice} role="status" tabIndex={-1} className="outline-none">
-          Completed “{departed}”.
-        </p>
+        <Plate>
+          <p ref={notice} role="status" tabIndex={-1} className="outline-none">
+            Completed “{departed}”.
+          </p>
+        </Plate>
       )}
       <Resting rests={week.rests} today={week.today} nudges={nudges} reload={reload} />
       {/* Resting songs have a switch of their own, for the same notifications. */}
       {!isWon && week.rests.length === 0 && <ReminderOffer nudges={nudges} />}
-      {!isWon && year}
       {flood}
     </main>
   );

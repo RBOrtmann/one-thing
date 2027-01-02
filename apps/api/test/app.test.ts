@@ -171,7 +171,7 @@ test("sends the roadmap, with what each step waits for", async () => {
 describe("editing the roadmap", () => {
   const roadmap = async () => RoadmapView.parse(await (await api.request("/roadmap")).json());
   const stickers = {
-    title: "Print stickers", size: "tiny", acceptedProofs: ["document", "note"],
+    title: "Readout stickers", size: "tiny", acceptedProofs: ["document", "note"],
     place: { type: "stage", milestoneId: "collect-earnings", kind: "release_setup", optional: true, prerequisites: ["join-pro"] },
   };
   const steps = async () => (await roadmap()).stages.find((each) => each.id === "collect-earnings")?.steps ?? [];
@@ -180,12 +180,12 @@ describe("editing the roadmap", () => {
     expect((await api.request("/objectives", send("POST", stickers))).status).toBe(200);
     const added = (await steps()).at(-1);
     const id = added?.objective.id ?? "";
-    expect(added).toMatchObject({ objective: { title: "Print stickers", size: "tiny" }, isOptional: true, prerequisites: ["join-pro"] });
+    expect(added).toMatchObject({ objective: { title: "Readout stickers", size: "tiny" }, isOptional: true, prerequisites: ["join-pro"] });
 
-    expect((await api.request(`/objectives/${id}`, send("PUT", { ...stickers, title: "Print posters" }))).status).toBe(200);
+    expect((await api.request(`/objectives/${id}`, send("PUT", { ...stickers, title: "Readout posters" }))).status).toBe(200);
     const order = [id, ...(await steps()).map((each) => each.objective.id).filter((each) => each !== id)];
     expect((await api.request("/roadmap/order", send("PUT", { stage: "collect-earnings", objectives: order }))).status).toBe(200);
-    expect((await steps())[0]?.objective).toMatchObject({ id, title: "Print posters" });
+    expect((await steps())[0]?.objective).toMatchObject({ id, title: "Readout posters" });
 
     expect((await api.request(`/objectives/${id}/removed`, send("PUT", { removed: true }))).status).toBe(200);
     expect((await roadmap()).removed.map((each) => each.id)).toEqual([id]);

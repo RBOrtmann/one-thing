@@ -1,5 +1,7 @@
 import type { ThisWeekView } from "@one-thing/api/contract";
 import { fullDayName, monthName } from "../words.ts";
+import { Led } from "./hardware.tsx";
+import { Plate } from "./plate.tsx";
 
 type Props = { readonly releases: ThisWeekView["releases"]; readonly month: string };
 
@@ -7,24 +9,24 @@ type Props = { readonly releases: ThisWeekView["releases"]; readonly month: stri
 export function ReleaseCount({ releases, month }: Props) {
   const { last, onSoundCloudThisMonth } = releases;
   return (
-    <div className="sm:text-right">
-      <p className="flex items-center gap-2 sm:justify-end">
-        <span aria-hidden="true" className={`lamp size-[18px] flex-none ${onSoundCloudThisMonth ? "bg-flame" : "bg-off"}`} />
+    <Plate>
+      <p className="flex min-h-11 items-center gap-3.5">
+        <Led isOn={onSoundCloudThisMonth} />
         {onSoundCloudThisMonth ? `Posted on SoundCloud in ${monthName(month)}` : `No SoundCloud post in ${monthName(month)} yet`}
       </p>
-      <p className="text-muted">
+      <p className="text-sub">
         {last === null ? (
           "Nothing released yet"
         ) : (
           <>
             Last release:{" "}
-            <a href={last.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">
+            <a href={last.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-text underline underline-offset-4">
               {last.title === null ? "" : `${last.title}, `}
               {fullDayName(last.on)}
             </a>
           </>
         )}
       </p>
-    </div>
+    </Plate>
   );
 }

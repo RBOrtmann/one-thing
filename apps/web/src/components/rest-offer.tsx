@@ -30,14 +30,14 @@ export function RestOffer({ completion, rest, today, nudges, reload }: Props) {
 
   const sound = completion.proofs.find((each) => each.type === "audio")?.name ?? "";
   return (
-    <div className="mt-7 border-t-2 border-ink pt-4.5">
+    <div className="border-t border-line pt-5">
       {rest.type === "resting" ? (
-        <p ref={news} role="status" tabIndex={-1} className="text-[19px] font-extrabold tracking-[-0.025em] outline-none">
+        <p ref={news} role="status" tabIndex={-1} className="title text-[17px] outline-none">
           {rest.backOn > today ? `Resting. Back ${dayName(rest.backOn)}.` : "Rested. Find it under Resting."}
         </p>
       ) : (
         <>
-          <p className="text-[19px] font-extrabold tracking-[-0.025em]">Need a break from it?</p>
+          <p className="title text-[17px]">Need a break from it?</p>
           <p>Set {rest.track === null ? "it" : `“${rest.track}”`} down and come back with fresh ears.</p>
           <Button
             className="mt-3.5"

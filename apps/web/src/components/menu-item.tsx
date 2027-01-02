@@ -2,29 +2,29 @@ import type { CompletedView, MenuItemView, ObjectiveView, ThisWeekView } from "@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
 import { isReadOnly } from "../device.ts";
+import { useIsNarrow } from "../is-narrow.ts";
 import { pointOf, type Point } from "../motion.ts";
-import type { Print } from "@one-thing/api/prints";
+import type { Readout } from "@one-thing/api/readouts";
 import { kindName, weekNumber, weekRange } from "../words.ts";
 import { Button } from "./button.tsx";
 import { CompletedProof } from "./completed-proof.tsx";
-import { Drawing, groundLook } from "./drawing.tsx";
+import { Drawing } from "./drawing.tsx";
 import { EditNote } from "./edit-note.tsx";
 import { Facts } from "./facts.tsx";
+import { Device, Icon, Knob, Led, Pipe } from "./hardware.tsx";
 import { ObjectivePage } from "./objective-page.tsx";
 import { ProofForm } from "./proof-form.tsx";
 import { RenameDialog } from "./rename-dialog.tsx";
 import { RestOffer } from "./rest-offer.tsx";
-import { Seal } from "./seal.tsx";
 import { ShareButton } from "./share-button.tsx";
 import { SwapDialog } from "./swap-dialog.tsx";
 import type { Nudges } from "./use-nudges.ts";
-import { useTilt } from "./use-tilt.ts";
 
 type Props = {
   readonly item: ObjectiveView;
   readonly week: ThisWeekView;
   readonly nudges: Nudges;
-  readonly print: Print;
+  readonly readout: Readout;
   /** Its place in the row, from 0. */
   readonly place: number;
   readonly isCompleted: boolean;
@@ -34,6 +34,8 @@ type Props = {
   readonly alsoFinishes: readonly string[];
   /** Only an item on the menu can be swapped. */
   readonly isOnMenu: boolean;
+  /** Whether the pipe from the track leads to it, where there is room for that. */
+  readonly isNext: boolean;
   readonly isOpen: boolean;
   /** Where the page grows from and shrinks back to. */
   readonly origin: Point | null;
@@ -44,13 +46,10 @@ type Props = {
   readonly reload: () => Promise<void>;
 };
 
-const turns = ["-3.5deg", "-1.2deg", "1.5deg", "3.5deg"];
-const drops = ["12px", "0px", "2px", "14px"];
-
 export function MenuItem(props: Props) {
-  const { item, week, nudges, print, place, isCompleted, completion, alsoFinishes, isOnMenu, isOpen, origin, onOpen, onClose, onSwapped, onCompleted, reload } = props;
+  const { item, week, nudges, readout, place, isCompleted, completion, alsoFinishes, isOnMenu, isNext, isOpen, origin, onOpen, onClose, onSwapped, onCompleted, reload } = props;
   const card = useRef<HTMLButtonElement>(null);
-  const { print: hanging, ...tilt } = useTilt();
+  const isNarrow = useIsNarrow();
   const wasOpen = useRef(isOpen);
   useEffect(() => {
     if (wasOpen.current && !isOpen) card.current?.focus({ preventScroll: true });
@@ -61,56 +60,80 @@ export function MenuItem(props: Props) {
     setDialog(null);
   };
   const kind = kindName(item.kind);
+  const note = isCompleted ? "Completed" : item.size === "tiny" ? "20 min" : null;
   return (
-    <li className="mx-auto w-[260px] sm:w-full">
+    <li className="relative isolate flex">
+      {isNext && <Pipe className="-top-[38px] left-12 -z-1 h-[39px] sm:-top-[62px] sm:left-1/2 sm:h-[63px] sm:-translate-x-1/2 sm:max-xl:hidden" />}
       <button
         ref={card}
         type="button"
         aria-haspopup="dialog"
         onClick={(event) => {
-          onOpen(pointOf(event, hanging.current ?? event.currentTarget));
+          onOpen(pointOf(event, event.currentTarget));
         }}
-        {...tilt}
-        className="block w-full animate-deal text-left"
-        style={{
-          animationDelay: `${place * 90}ms`,
-          "--turn": turns[place % turns.length],
-          "--drop": drops[place % drops.length],
-        }}
+        className="card flex w-full animate-settle rounded-[45px] text-left"
+        style={{ animationDelay: `${place * 70}ms` }}
       >
-        <span ref={hanging} className={`print relative block ${isCompleted ? "bg-off" : groundLook[print.ground]}`}>
-          <span className={`block ${isCompleted ? "opacity-40" : ""}`}>
-            <Drawing name={print.drawing} />
-          </span>
-          {isCompleted && <Seal />}
-        </span>
-        <span className="grid gap-2.5 px-1 pt-6">
-          <span className="text-[19px] leading-[1.14] font-extrabold tracking-[-0.025em] text-balance">{item.title}</span>
-          <span className="flex flex-wrap gap-1.5 text-[14px] font-semibold">
-            <span className={`rounded-full px-[11px] py-0.5 ${groundLook[print.ground]}`}>{kind}</span>
-            {isCompleted ? (
-              <span className="rounded-full bg-flame px-[11px] py-0.5">Completed</span>
-            ) : (
-              item.size === "tiny" && <span className="rounded-full px-[11px] py-0.5 inset-ring-[1.5px] inset-ring-ink">20 min</span>
-            )}
-          </span>
-        </span>
+        {isNarrow ? (
+          <Device isInline finish={readout.finish} radius={34} pad={10}>
+            <span className="screen flex min-h-[92px] items-center gap-4.5 p-5">
+              <span className={`w-[88px] flex-none ${isCompleted ? "opacity-40" : ""}`}>
+                <Drawing name={readout.drawing} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="title block text-[15.5px]">{item.title}</span>{" "}
+                <span className="sr-only">{kind}</span>{" "}
+                {note !== null && <span className="mt-1 block text-[13px] text-sub">{note}</span>}
+              </span>
+              {isCompleted && <Led isOn />}
+            </span>
+          </Device>
+        ) : (
+          <Device isInline finish={readout.finish} radius={36} pad={12} bodyClassName="flex flex-col gap-5">
+            <span className="screen block flex-1 p-6">
+              <span className={`block ${isCompleted ? "opacity-40" : ""}`}>
+                <Drawing name={readout.drawing} />
+              </span>
+              <span className="title mt-6.5 block min-h-[63px] text-[17px]">{item.title}</span>
+            </span>{" "}
+            <span className="flex items-center justify-between gap-1 px-1.5 pb-1.5">
+              <Knob angle={isCompleted ? 135 : -45} size={50} />
+              <span className="label text-center text-sub">
+                {kind}
+                {note !== null && (
+                  <>
+                    {" "}
+                    <span className={`block text-text ${isCompleted ? "text-[11px] tracking-normal" : ""}`}>{note}</span>
+                  </>
+                )}
+              </span>
+              <span className="well" aria-hidden="true">
+                <span className="key size-[44px] !min-h-0 !p-0" data-look={isCompleted ? "main" : "plain"}>
+                  <Icon name={isCompleted ? "check" : "arrow"} />
+                </span>
+              </span>
+            </span>
+          </Device>
+        )}
       </button>
       <ObjectivePage
         title={item.title}
         subtitle={`Week ${weekNumber(week.id)}, ${kind}${item.size === "tiny" ? ", 20 minutes or less" : ""}`}
-        week={weekNumber(week.id)}
-        print={print}
+        readout={readout}
         isOpen={isOpen}
         origin={origin}
         onClose={onClose}
       >
         {isCompleted ? (
-          <>
-            <p className="mt-6 text-[19px] font-extrabold">Completed this week.</p>
+          <CompletedProof
+            news="Completed this week."
+            completion={completion ?? { note: null, proofs: [] }}
+            week={weekRange(week.monday, week.sunday)}
+            isOpen={isOpen}
+          >
             {completion !== null && (
-              <CompletedProof completion={completion} week={weekRange(week.monday, week.sunday)} isOpen={isOpen}>
-                <div className="mt-4 flex flex-wrap gap-3">
+              <>
+                <div className="flex flex-wrap gap-3">
                   {completion.canShare && (
                     <ShareButton completion={{ id: completion.id, title: item.title, share: completion.share }} reload={reload} />
                   )}
@@ -119,38 +142,42 @@ export function MenuItem(props: Props) {
                 {completion.rest !== null && (
                   <RestOffer completion={completion} rest={completion.rest} today={week.today} nudges={nudges} reload={reload} />
                 )}
-              </CompletedProof>
+              </>
             )}
-          </>
+          </CompletedProof>
         ) : (
-          <>
-            <Facts objective={item} ableton={week.ableton} />
-            {alsoFinishes.length > 0 && (
-              <p className="mt-5">
-                Also finishes {new Intl.ListFormat("en-US").format(alsoFinishes.map((title) => `“${title}”`))} on the roadmap.
-              </p>
+          <ProofForm
+            objective={item}
+            isOpen={isOpen}
+            onCompleted={onCompleted}
+            intro={
+              <>
+                <Facts objective={item} ableton={week.ableton} />
+                {alsoFinishes.length > 0 && (
+                  <p>Also finishes {new Intl.ListFormat("en-US").format(alsoFinishes.map((title) => `“${title}”`))} on the roadmap.</p>
+                )}
+              </>
+            }
+          >
+            {isOnMenu && !isReadOnly && (
+              <Button
+                onClick={() => {
+                  setDialog("swap");
+                }}
+              >
+                Swap
+              </Button>
             )}
-            <ProofForm objective={item} isOpen={isOpen} onCompleted={onCompleted}>
-              {isOnMenu && !isReadOnly && (
-                <Button
-                  onClick={() => {
-                    setDialog("swap");
-                  }}
-                >
-                  Swap
-                </Button>
-              )}
-              {!isReadOnly && (
-                <Button
-                  onClick={() => {
-                    setDialog("rename");
-                  }}
-                >
-                  Edit
-                </Button>
-              )}
-            </ProofForm>
-          </>
+            {!isReadOnly && (
+              <Button
+                onClick={() => {
+                  setDialog("rename");
+                }}
+              >
+                Edit
+              </Button>
+            )}
+          </ProofForm>
         )}
       </ObjectivePage>
       {dialog === "swap" && <SwapDialog item={item} onClose={close} onSwapped={onSwapped} reload={reload} />}

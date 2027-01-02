@@ -1,5 +1,5 @@
 import { ThisWeekView } from "@one-thing/api/contract";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { completeWith } from "./complete.ts";
 import { tone } from "./sounds.ts";
 
@@ -13,7 +13,7 @@ test("shows the week, its menu, the Ableton count and the year", async ({ page }
   await expect(page.getByText("January 4 to 10")).toBeVisible();
   await expect(page.getByRole("main").getByText("0 of 2 Ableton weeks in January")).toBeVisible();
   await expect(page.getByRole("list", { name: "This week’s menu" }).getByRole("listitem")).toHaveCount(4);
-  await expect(page.getByRole("region", { name: "2027, one square per week" }).getByRole("listitem")).toHaveCount(52);
+  await expect(page.getByRole("region", { name: "2027, one mark per week" }).getByRole("listitem")).toHaveCount(52);
   await expect(page.getByText("Week 1, this week, still open")).toBeAttached();
 });
 
@@ -179,7 +179,7 @@ test("fits a narrow window, even with a long title", async ({ page, request }) =
   expect(await opened.evaluate((node) => node.scrollWidth)).toBe(390);
 });
 
-test("an open objective covers the week, and closing it goes back to its print", async ({ page }) => {
+test("an open objective covers the week, and closing it goes back to its device", async ({ page }) => {
   await page.goto("/");
   const card = page.getByRole("button", { name: /Start a new 8-bar idea/ });
   await card.click();
@@ -222,58 +222,19 @@ test("with reduced motion, objectives open and close at once", async ({ page }) 
   await expect(opened).toBeHidden();
 });
 
-test("a print tilts toward the mouse, and goes back to how it hung", async ({ page }) => {
+test("the knob on a device turns while the mouse is on it, and turns back", async ({ page }) => {
   await page.goto("/");
   const card = page.getByRole("button", { name: /Start a new 8-bar idea/ });
-  const place = () => card.locator(".print").evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).toFloat64Array().join());
-  const distance = (one: string, other: string) => {
-    const others = other.split(",").map(Number);
-    return Math.max(...one.split(",").map((each, index) => Math.abs(Number(each) - (others[index] ?? 0))));
-  };
-  const resting = await place();
-  await card.hover({ position: { x: 20, y: 20 } });
-  await expect.poll(async () => distance(await place(), resting)).toBeGreaterThan(0.05);
+  const angle = () => card.locator(".knob > span").evaluate((node) => Number.parseFloat(getComputedStyle(node).rotate));
+  const resting = await angle();
+  await card.hover();
+  await expect.poll(angle).toBeCloseTo(resting + 50, 1);
   await page.mouse.move(0, 0);
-  await expect.poll(async () => distance(await place(), resting)).toBeLessThan(0.001);
+  await expect.poll(angle).toBeCloseTo(resting, 1);
 });
 
-test("a print glides back when the mouse leaves partway, without a jump", async ({ page }) => {
-  await page.goto("/");
-  const card = page.getByRole("button", { name: /Start a new 8-bar idea/ });
-  await card.evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
-  const steps = card.locator(".print").evaluate(async (node) => {
-    // What is drawn, and not the properties behind it. The scale goes from 1 to 1.05, so this goes from 0 to 1.
-    const drawn = () => {
-      const { m21, m22, m23 } = new DOMMatrix(getComputedStyle(node).transform);
-      return (Math.hypot(m21, m22, m23) - 1) / 0.05;
-    };
-    const seen: { readonly time: number; readonly lift: number; readonly transitions: number }[] = [];
-    const start = performance.now();
-    while (performance.now() - start < 1500) {
-      const time = await new Promise<number>((resolve) => requestAnimationFrame(resolve));
-      seen.push({ time, lift: drawn(), transitions: node.getAnimations().length });
-    }
-    return seen;
-  });
-  await card.hover({ position: { x: 20, y: 20 } });
-  await page.waitForTimeout(120);
-  await page.mouse.move(0, 0);
-  const seen = await steps;
-  expect(Math.max(...seen.map(({ lift }) => lift))).toBeGreaterThan(0.2);
-  expect(seen.at(-1)?.lift).toBeLessThan(0.01);
-  // A transition here restarts on every move of the mouse, which is what jitters in Safari.
-  expect(Math.max(...seen.map(({ transitions }) => transitions))).toBe(0);
-  // The spring's top speed is stiffness / e, about 6 a second. A jump would be far quicker.
-  for (const [index, { time, lift }] of seen.entries()) {
-    const before = seen[index - 1];
-    if (before === undefined) continue;
-    expect(Math.abs(lift - before.lift)).toBeLessThan(0.02 + (Math.max(time - before.time, 17) / 1000) * 7);
-  }
-});
-
-for (const width of [1440, 1280, 800, 390]) {
-  test(`the seal on a completed print leaves its title readable at ${width} pixels wide`, async ({ page }) => {
-    // Every item completed at once, because each print hangs at its own angle and height.
+for (const width of [1440, 1280, 1024, 800, 390]) {
+  test(`a completed device keeps its words whole and its bolts clear at ${width} pixels wide`, async ({ page }) => {
     await page.route("**/api/this-week", async (route) => {
       const response = await route.fetch();
       const week = ThisWeekView.parse(await response.json());
@@ -286,16 +247,39 @@ for (const width of [1440, 1280, 800, 390]) {
     await expect(cards).toHaveCount(4);
     await page.evaluate("document.fonts.ready");
     for (const card of await cards.all()) {
-      // Both in one go, so nothing can move in between, and only once the print has been dealt in.
-      const gap = await card.evaluate(async (node) => {
-        await Promise.all(node.getAnimations().map((animation) => animation.finished));
-        const seal = [...node.querySelectorAll(".print svg")].at(-1);
-        const title = node.querySelector(".print + span > span");
-        if (seal === undefined || title === null) throw new Error("The card isn't on the screen");
-        return title.getBoundingClientRect().top - seal.getBoundingClientRect().bottom;
+      const lines = await card.getByText("Completed", { exact: true }).evaluate((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return range.getClientRects().length;
       });
-      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(lines).toBe(1);
     }
+    expect(await crowdedBolts(page)).toEqual([]);
+    await cards.first().click();
+    await page.locator("[data-objective=open]").waitFor();
+    expect(await crowdedBolts(page)).toEqual([]);
+  });
+}
+
+/** How far each bolt is from the edge it sits inside and the screens it sits outside, where that is under 2 pixels. */
+function crowdedBolts(page: Page): Promise<number[]> {
+  return page.locator(".bolt:visible").evaluateAll((bolts) => {
+    /** From a point to a rounded box, and negative when the point is inside. */
+    const distance = (x: number, y: number, element: Element): number => {
+      const box = element.getBoundingClientRect();
+      const radius = Math.min(Number.parseFloat(getComputedStyle(element).borderTopLeftRadius), box.width / 2, box.height / 2);
+      const across = Math.abs(x - box.x - box.width / 2) - box.width / 2 + radius;
+      const down = Math.abs(y - box.y - box.height / 2) - box.height / 2 + radius;
+      return Math.hypot(Math.max(across, 0), Math.max(down, 0)) + Math.min(Math.max(across, down), 0) - radius;
+    };
+    return bolts.flatMap((bolt) => {
+      const { x, y, width } = bolt.getBoundingClientRect();
+      const [left, top, reach] = [x + width / 2, y + width / 2, width / 2];
+      const body = bolt.parentElement;
+      if (body === null) throw new Error("A bolt holds nothing");
+      const gaps = [-distance(left, top, body) - reach, ...[...body.querySelectorAll(".screen")].map((screen) => distance(left, top, screen) - reach)];
+      return gaps.filter((gap) => gap < 2);
+    });
   });
 }
 

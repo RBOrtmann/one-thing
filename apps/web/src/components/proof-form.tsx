@@ -14,13 +14,13 @@ type Props = {
   readonly isOpen: boolean;
   /** Is told where the button is, because winning the week starts there. */
   readonly onCompleted: (result: CompletedView, from: Point) => Promise<void>;
+  /** What it takes, above what is added. */
+  readonly intro: ReactNode;
   /** Buttons for other things to do with the objective. */
   readonly children: ReactNode;
 };
 
-const fieldLook = "mt-1.5 block w-full border-2 border-ink bg-paper px-3 py-2.5";
-
-export function ProofForm({ objective, isOpen, onCompleted, children }: Props) {
+export function ProofForm({ objective, isOpen, onCompleted, intro, children }: Props) {
   const ids = useId();
   const picker = useRef<HTMLInputElement>(null);
   const submit = useRef<HTMLButtonElement>(null);
@@ -81,6 +81,7 @@ export function ProofForm({ objective, isOpen, onCompleted, children }: Props) {
 
   return (
     <form
+      className="flex flex-col gap-5"
       // The app explains a bad link itself, in the same place as other problems.
       noValidate
       data-unsaved={uploads.length > 0 || [link, finding, note].some((text) => text !== "") || undefined}
@@ -103,71 +104,74 @@ export function ProofForm({ objective, isOpen, onCompleted, children }: Props) {
           }}
         />
       )}
-      <UploadList uploads={uploads} accepted={accepted} onRetry={retry} onRemove={remove} />
-      <div className="mt-6 grid gap-4 empty:hidden">
-        {acceptsLink && (
-          <label>
-            {acceptsFiles ? "Or paste a link" : "Paste a link to complete this"}
-            <input
-              type="url"
-              value={link}
-              placeholder="https://"
-              onChange={(event) => {
-                setLink(event.target.value);
-              }}
-              className={fieldLook}
-            />
-          </label>
-        )}
-        {acceptsNote && (
-          <label>
-            Or write down what you found or decided
-            <textarea
-              rows={3}
-              value={finding}
-              onChange={(event) => {
-                setFinding(event.target.value);
-              }}
-              className={fieldLook}
-            />
-          </label>
-        )}
-        {proofs.length > 0 && !acceptsNote && (
-          <label>
-            Note, if you like
-            <textarea
-              rows={2}
-              value={note}
-              onChange={(event) => {
-                setNote(event.target.value);
-              }}
-              className={fieldLook}
-            />
-          </label>
-        )}
+      <div className="screen flex flex-1 flex-col justify-center gap-7 px-6 py-8 sm:px-9">
+        {intro}
+        <UploadList uploads={uploads} accepted={accepted} onRetry={retry} onRemove={remove} />
+        <div className="grid gap-5 empty:hidden">
+          {acceptsLink && (
+            <label>
+              {acceptsFiles ? "Or paste a link" : "Paste a link to complete this"}
+              <input
+                type="url"
+                value={link}
+                placeholder="https://"
+                onChange={(event) => {
+                  setLink(event.target.value);
+                }}
+                className="field mt-2"
+              />
+            </label>
+          )}
+          {acceptsNote && (
+            <label>
+              Or write down what you found or decided
+              <textarea
+                rows={3}
+                value={finding}
+                onChange={(event) => {
+                  setFinding(event.target.value);
+                }}
+                className="field mt-2"
+              />
+            </label>
+          )}
+          {proofs.length > 0 && !acceptsNote && (
+            <label>
+              Note, if you like
+              <textarea
+                rows={2}
+                value={note}
+                onChange={(event) => {
+                  setNote(event.target.value);
+                }}
+                className="field mt-2"
+              />
+            </label>
+          )}
+        </div>
+        <p id={`${ids}-problem`} role="alert" className="font-semibold text-accent empty:hidden">
+          {problem}
+        </p>
       </div>
-      <p id={`${ids}-problem`} role="alert" className="mt-4 font-semibold empty:hidden">
-        {problem}
-      </p>
-      <div className="mt-6 flex flex-wrap gap-2.5">
+      <div className="flex flex-wrap gap-3">
         {acceptsFiles && (
           <Button look={proofs.length > 0 ? "plain" : "main"} onClick={() => picker.current?.click()}>
             {uploadLabel}
           </Button>
         )}
         {canPick && <Button onClick={pick}>Pick from Dropbox</Button>}
-        <Button ref={submit} type="submit" look={proofs.length > 0 ? "main" : "plain"} disabled={!isReady} aria-describedby={`${ids}-problem`}>
-          {isSaving ? "Completing" : "Complete"}
-        </Button>
         {children}
       </div>
       {canPick && (
-        <p className="mt-3 text-[15px]">
+        <p className="text-sub text-[13px]">
           A file picked from Dropbox can be up to {sizeText(pickedLimit)}. The app keeps its own copy.
           {/* An app on the Home Screen may not hear back from Dropbox's window. The Files app can open Dropbox too. */}
           {isReadOnly && ` If Dropbox doesn’t hand it over, choose “${uploadLabel}” and look for Dropbox in the Files app.`}
         </p>
       )}
+      <Button ref={submit} shape="large" type="submit" look={proofs.length > 0 ? "main" : "plain"} disabled={!isReady} aria-describedby={`${ids}-problem`}>
+        {isSaving ? "Completing" : "Complete"}
+      </Button>
     </form>
   );
 }

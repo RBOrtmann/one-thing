@@ -2,16 +2,17 @@ import type { ObjectiveView, RoadmapStepView, RoadmapView } from "@one-thing/api
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { api, type Answer } from "../api.ts";
-import { printFor, type Ground } from "@one-thing/api/prints";
+import type { Finish } from "@one-thing/api/readouts";
+import { useIsNarrow } from "../is-narrow.ts";
 import { errorText } from "../words.ts";
 import { Button } from "./button.tsx";
-import { Drawing, groundLook } from "./drawing.tsx";
+import { Device, Icon, Led, Meter, Pipe, Rails } from "./hardware.tsx";
 import { LoadFailed } from "./load-failed.tsx";
 import { ObjectiveDialog, type Editing } from "./objective-dialog.tsx";
 
 type Stage = RoadmapView["stages"][number];
 
-const grounds: readonly Ground[] = ["marigold", "teal", "pink", "olive"];
+const finishes: readonly Finish[] = ["case", "olive", "metal", "clay"];
 
 export function RoadmapPage() {
   const [answer, setAnswer] = useState<Answer<RoadmapView> | null>(null);
@@ -39,42 +40,52 @@ export function RoadmapPage() {
     heading.current?.focus();
   };
   return (
-    <main className={`mt-5 ${lastRemoved === null ? "" : "pb-28"}`}>
-      <h1 ref={heading} tabIndex={-1} className="outline-none headline mb-9 text-[clamp(50px,7.4vw,96px)]">Roadmap</h1>
-      <ol aria-label="Stages" className="grid gap-4">
+    <main className={`relative isolate ${lastRemoved === null ? "" : "pb-28"}`}>
+      <h1 ref={heading} tabIndex={-1} className="sr-only">Roadmap</h1>
+      <Rails />
+      <ol aria-label="Stages" className="grid gap-9">
         {stages.map((stage, index) => (
-          <li key={stage.id}>
+          <li key={stage.id} className="relative isolate">
+            {stage.status === "current" && <Pipe className={`left-12 -z-1 ${index === 0 ? "-top-14 h-[57px] sm:hidden" : "-top-[38px] h-[39px]"}`} />}
             {stage.status === "current" ? (
-              <CurrentStage stage={stage} number={index + 1} ground={grounds[index % grounds.length] ?? "marigold"} onOpen={open} reload={load} />
+              <CurrentStage stage={stage} number={index + 1} onOpen={open} reload={load} />
             ) : (
-              <Folded label={String(index + 1)} title={stage.title} summary={countText(stage)} isDone={stage.status === "done" && stage.steps.length > 0}>
+              <Folded
+                label={String(index + 1)}
+                title={stage.title}
+                finish={finishes[index % finishes.length] ?? "case"}
+                summary={countText(stage)}
+                meter={<Meter done={stage.steps.filter((each) => each.isDone).length} total={stage.steps.length} />}
+              >
                 <Steps stage={stage} onOpen={open} reload={load} />
               </Folded>
             )}
           </li>
         ))}
       </ol>
-      <h2 className="mt-12 mb-4 text-muted">Outside the stages</h2>
-      <Folded label={null} title="Ableton, any week" summary={`${anyWeek.length} to choose from`} isDone={false}>
-        <Rows
-          label="Ableton, any week"
-          stage={null}
-          rows={anyWeek.map((objective) => ({
-            objective,
-            details: sizeDetails(objective),
-            editing: { objective, stage: null, isOptional: false, prerequisites: [] },
-          }))}
-          onOpen={open}
-          reload={load}
-        />
-      </Folded>
+      <h2 className="sr-only">Outside the stages</h2>
+      <div className="mt-9">
+        <Folded label={null} title="Ableton, any week" finish="case" summary={`${anyWeek.length} to choose from`}>
+          <Rows
+            label="Ableton, any week"
+            stage={null}
+            rows={anyWeek.map((objective) => ({
+              objective,
+              details: sizeDetails(objective),
+              editing: { objective, stage: null, isOptional: false, prerequisites: [] },
+            }))}
+            onOpen={open}
+            reload={load}
+          />
+        </Folded>
+      </div>
       {removed.length > 0 && (
-        <div className="mt-4">
-          <Folded label={null} title="Removed" summary={`${removed.length} you can put back`} isDone={false}>
+        <div className="mt-9">
+          <Folded label={null} title="Removed" finish="case" summary={`${removed.length} you can put back`}>
             <ul aria-label="Removed">
               {removed.map((objective) => (
-                <li key={objective.id} className="flex items-center gap-4 border-t-2 border-current py-3">
-                  <p className="mr-auto text-[17px] leading-snug font-semibold">{objective.title}</p>
+                <li key={objective.id} className="flex items-center gap-4 border-t border-line py-3">
+                  <p className="mr-auto leading-snug">{objective.title}</p>
                   <PutBack objective={objective} onDone={afterPutBack} />
                 </li>
               ))}
@@ -84,7 +95,7 @@ export function RoadmapPage() {
       )}
       <div role="status">
         {lastRemoved !== null && (
-          <div className="on-ink fixed inset-x-0 bottom-(--tabs) z-10 flex items-center gap-4 bg-ink px-5 py-3 text-paper sm:px-14 sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="screen fixed inset-x-0 bottom-(--tabs) z-10 flex items-center gap-4 !rounded-none !border-x-0 px-5 py-3 sm:px-14 sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <p className="mr-auto line-clamp-2">Removed “{lastRemoved.title}”</p>
             <PutBack objective={lastRemoved} onDone={afterPutBack} />
           </div>
@@ -135,32 +146,33 @@ function PutBack({ objective, onDone }: { readonly objective: ObjectiveView; rea
 }
 
 const textButton = "min-h-11 shrink-0 px-2 font-semibold underline underline-offset-4";
+const iconButton = "grid size-11 shrink-0 place-items-center rounded-full text-sub hover:text-text";
 const countText = ({ steps }: Stage): string =>
   steps.length === 0 ? "Nothing here yet" : `${steps.filter((each) => each.isDone).length} of ${steps.length} done`;
 const sizeDetails = ({ size }: ObjectiveView): readonly string[] => (size === "tiny" ? ["20 minutes or less"] : []);
 
 type Changing = { readonly onOpen: (editing: Editing) => void; readonly reload: () => Promise<void> };
-type CurrentProps = { readonly stage: Stage; readonly number: number; readonly ground: Ground } & Changing;
+type CurrentProps = { readonly stage: Stage; readonly number: number } & Changing;
 
-/** The stage I am in: a sheet of color, with the drawing of what comes next. */
-function CurrentStage({ stage, number, ground, onOpen, reload }: CurrentProps) {
-  const next = stage.steps.find((each) => !each.isDone && each.waitsFor.length === 0);
+/** The stage I am in, with its steps on a large screen. */
+function CurrentStage({ stage, number, onOpen, reload }: CurrentProps) {
+  const isNarrow = useIsNarrow();
   return (
-    <section aria-label={stage.title} className={`on-print sheet relative grid gap-x-12 gap-y-6 px-5 py-9 sm:px-10 lg:grid-cols-[300px_minmax(0,1fr)] ${groundLook[ground]}`}>
-      <div aria-hidden="true" className="relative max-lg:hidden">
-        <p className="headline text-[150px] text-off">{number}</p>
-        {next !== undefined && (
-          <div className="-mt-14">
-            <Drawing name={printFor(next.objective).drawing} />
+    <section aria-label={stage.title}>
+      <Device finish="case" radius={isNarrow ? 38 : 44} pad={isNarrow ? 18 : 24} bolts={isNarrow ? 15 : 17}>
+        <div className="screen grid gap-x-12 gap-y-8 px-5.5 py-8 sm:px-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:py-11">
+          <div>
+            <p aria-hidden="true" className="number -ml-1 text-[150px] text-accent lg:text-[204px]">
+              {number}
+            </p>
+            <h2 className="title mt-9 text-[20px] sm:text-[25px]">{stage.title}</h2>
+            <p className="mt-3 text-sub">Stage {number}, where you are now. {countText(stage)}</p>
           </div>
-        )}
-      </div>
-      <div>
-        <p className="font-semibold">Stage {number}, where you are now</p>
-        <h2 className="headline mt-2 text-[clamp(34px,4.4vw,56px)] text-balance">{stage.title}</h2>
-        <p className="mt-4">{countText(stage)}</p>
-        <Steps stage={stage} onOpen={onOpen} reload={reload} />
-      </div>
+          <div>
+            <Steps stage={stage} onOpen={onOpen} reload={reload} />
+          </div>
+        </div>
+      </Device>
     </section>
   );
 }
@@ -168,37 +180,40 @@ function CurrentStage({ stage, number, ground, onOpen, reload }: CurrentProps) {
 type FoldedProps = {
   readonly label: string | null;
   readonly title: string;
+  readonly finish: Finish;
   readonly summary: string;
-  readonly isDone: boolean;
+  readonly meter?: React.ReactNode;
   readonly children: React.ReactNode;
 };
 
-/** A strip that opens to show what is in it. */
-function Folded({ label, title, summary, isDone, children }: FoldedProps) {
+/** A slim device that opens to show what is in it. */
+function Folded({ label, title, finish, summary, meter, children }: FoldedProps) {
   return (
-    <details className="group">
-      <summary className="sheet flex min-h-20 cursor-pointer list-none items-center gap-x-5 bg-off px-5 py-4 sm:px-10 [&::-webkit-details-marker]:hidden">
-        {label !== null && <span className="headline w-9 shrink-0 text-[40px]">{label}</span>}
-        <span className="mr-auto">
-          <span className="block text-[21px] leading-tight font-extrabold tracking-[-0.025em] text-balance">{title}</span>
-          <span className="mt-1 flex items-center gap-1.5">
-            {isDone && <span aria-hidden="true" className="lamp size-[14px] bg-flame" />}
-            {summary}
+    <Device finish={finish} radius={34} pad={8} className="[--speck-strength:0]">
+      <details className="group">
+        <summary className="flex min-h-16 cursor-pointer list-none items-center gap-x-4 rounded-[26px] px-3 py-2 sm:px-5 [&::-webkit-details-marker]:hidden">
+          {label !== null && <span className="number w-10 shrink-0 text-[32px]">{label}</span>}
+          <span className="mr-auto">
+            <span className="title block text-[15.5px]">{title}</span>{" "}
+            <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-sub">
+              {meter}
+              {summary}
+            </span>
           </span>
-        </span>
-        <span aria-hidden="true" className="text-[34px] leading-none font-black transition-transform group-open:rotate-45">
-          +
-        </span>
-      </summary>
-      <div className="px-5 pb-6 sm:px-10">{children}</div>
-    </details>
+          <span aria-hidden="true" className="transition-transform group-open:rotate-180">
+            <Icon name="open" />
+          </span>
+        </summary>
+        <div className="px-3 pt-2 pb-4 sm:px-5">{children}</div>
+      </details>
+    </Device>
   );
 }
 
 function Steps({ stage, onOpen, reload }: { readonly stage: Stage } & Changing) {
   return (
     <>
-      {stage.note !== null && <p className="mt-4 max-w-xl">{stage.note}</p>}
+      {stage.note !== null && <p className="mb-4 max-w-xl text-sub">{stage.note}</p>}
       <Rows
         label={stage.title}
         stage={stage.id}
@@ -270,7 +285,7 @@ function Rows({ label, stage, rows, onOpen, reload }: RowsProps) {
 
   return (
     <>
-      <ol aria-label={label} className="mt-4">
+      <ol aria-label={label}>
         {shown.map((row, index) => (
           <Row key={row.objective.id} {...row}>
             {order !== null ? (
@@ -284,9 +299,9 @@ function Rows({ label, stage, rows, onOpen, reload }: RowsProps) {
                     onClick={(event) => {
                       move(index, by, event.currentTarget);
                     }}
-                    className="size-11 text-[22px] font-black aria-disabled:opacity-30"
+                    className={`${iconButton} aria-disabled:opacity-30`}
                   >
-                    {by < 0 ? "↑" : "↓"}
+                    <Icon name={name} />
                   </button>
                 ))}
               </span>
@@ -298,9 +313,9 @@ function Rows({ label, stage, rows, onOpen, reload }: RowsProps) {
                   onClick={() => {
                     onOpen(row.editing);
                   }}
-                  className={textButton}
+                  className={iconButton}
                 >
-                  Edit
+                  <Icon name="pencil" />
                 </button>
               )
             )}
@@ -311,7 +326,7 @@ function Rows({ label, stage, rows, onOpen, reload }: RowsProps) {
         {moved}
       </p>
       {problem !== null && <p role="alert">{problem}</p>}
-      <div className="flex flex-wrap gap-3.5 border-t-2 border-current pt-5">
+      <div className="flex flex-wrap gap-3.5 border-t border-line pt-5">
         {order === null ? (
           <>
             <Button
@@ -350,15 +365,15 @@ type RowProps = Omit<RowData, "editing"> & { readonly children: React.ReactNode 
 
 function Row({ objective, isDone, details, children }: RowProps) {
   return (
-    <li className="flex items-center gap-4 border-t-2 border-current py-3">
-      {isDone !== undefined && <span aria-hidden="true" className={`lamp size-[18px] shrink-0 ${isDone ? "bg-flame" : "bg-off"}`} />}
-      <div className="mr-auto">
-        <p className="text-[17px] leading-snug font-semibold">
+    <li className="flex items-center gap-4 border-t border-line py-3 first:border-t-0">
+      {isDone !== undefined && <Led isOn={isDone} />}
+      <div className={`mr-auto ${isDone === true ? "text-sub" : ""}`}>
+        <p className="leading-snug">
           {objective.title}
           {isDone !== undefined && <span className="sr-only">{isDone ? ", done" : ", to do"}</span>}
         </p>
         {details.map((each) => (
-          <p key={each} className="text-[15px] text-muted">
+          <p key={each} className="text-[13px] text-sub">
             {each}
           </p>
         ))}

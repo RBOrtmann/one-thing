@@ -92,7 +92,7 @@ export const RestView = z.object({
   note: z.string().nullable(),
   /** Its latest sounds. */
   sounds: z.array(AudioView),
-  /** What it was last worked on for, which decides its print. */
+  /** What it was last worked on for, which decides its readout. */
   objective: z.object({ id: z.string(), kind: Kind, step: TrackStep.nullable() }),
 });
 export type RestView = z.infer<typeof RestView>;

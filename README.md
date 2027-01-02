@@ -4,7 +4,7 @@ A personal app for making steady progress toward releasing music. Each week offe
 
 > **Status:** build steps 1 and 2 are done. So is step 3: the app is online, plays sounds from my iPhone's Home Screen, takes proof from either device, lets me edit the roadmap on both, and has two spinners for days without an idea. Picking a file from Dropbox has been tried on the iPhone, not yet on the Mac.
 
-![The This week screen on a Mac, with the track being finished, four objectives as colored prints and a square for each week of the year](docs/images/this-week-mac.png)
+![The This week screen on a Mac, as a wall of audio devices: the number of the week, a knob for the track being finished, and four objectives](docs/images/this-week-mac.png)
 
 ## How it works
 
@@ -78,5 +78,5 @@ npm run check
 | `npm test` | Runs the tests |
 | `npm run e2e` | Builds the app and tests it in a browser |
 | `npm run docs:check` | Checks documentation links and draws every diagram |
-| `npm run prints` | Draws the pictures on the prints and the app's icon again |
+| `npm run readouts` | Draws the pictures on the screens and the app's icon again |
 | `npm run screenshots` | Takes the pictures of built screens used in the documentation |

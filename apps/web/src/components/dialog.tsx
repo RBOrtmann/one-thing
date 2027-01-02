@@ -1,5 +1,6 @@
 import { Dialog as Radix } from "radix-ui";
 import { useState, type ReactNode } from "react";
+import { Device } from "./hardware.tsx";
 
 type Props = {
   readonly title: string;
@@ -19,18 +20,20 @@ export function Dialog({ title, description, onClose, children }: Props) {
       }}
     >
       <Radix.Portal>
-        <Radix.Overlay className="fixed inset-0 z-30 bg-ink/70" />
+        <Radix.Overlay className="fixed inset-0 z-30 bg-glass/75" />
         <Radix.Content
           data-dialog
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             if (opener instanceof HTMLElement) opener.focus();
           }}
-          className="fixed z-30 top-1/2 left-1/2 flex max-h-[85dvh] w-[calc(100%-2.5rem)] max-w-xl -translate-1/2 flex-col bg-paper p-6 sm:p-8"
+          className="fixed top-1/2 left-1/2 z-30 flex max-h-[85dvh] w-[calc(100%-1.5rem)] max-w-xl -translate-1/2 flex-col rounded-[46px]"
         >
-          <Radix.Title className="headline text-[34px]">{title}</Radix.Title>
-          <Radix.Description className="mt-2 mb-5 text-muted">{description}</Radix.Description>
-          {children}
+          <Device finish="case" pad={24} className="min-h-0 [--speck-strength:0]" bodyClassName="flex flex-col sm:!p-8">
+            <Radix.Title className="title text-[24px]">{title}</Radix.Title>
+            <Radix.Description className="mt-2 mb-5 text-sub">{description}</Radix.Description>
+            {children}
+          </Device>
         </Radix.Content>
       </Radix.Portal>
     </Radix.Root>

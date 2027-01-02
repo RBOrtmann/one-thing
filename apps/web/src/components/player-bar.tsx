@@ -19,9 +19,9 @@ export function PlayerBar({ player, isInObjective = false }: Props) {
   return (
     <section
       aria-label="Player"
-      className={`on-ink fixed inset-x-0 z-10 bg-ink text-paper ${isInObjective ? "bottom-0 pb-[env(safe-area-inset-bottom)]" : "bottom-(--tabs) sm:pb-[env(safe-area-inset-bottom)]"}`}
+      className={`screen fixed inset-x-0 z-10 !rounded-none !border-x-0 ${isInObjective ? "bottom-0 pb-[env(safe-area-inset-bottom)]" : "bottom-(--tabs) sm:pb-[env(safe-area-inset-bottom)]"}`}
     >
-      <div className="mx-auto flex max-w-[1280px] items-center gap-3.5 px-5 py-3.5 sm:px-14">
+      <div className="mx-auto flex max-w-[1272px] items-center gap-3.5 px-5 py-3.5 sm:px-14">
         <PlayButton
           label={track.name}
           isPlaying={status === "playing"}
@@ -30,12 +30,12 @@ export function PlayerBar({ player, isInObjective = false }: Props) {
           }}
         />
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="truncate font-extrabold">{track.name}</p>
-          <p className="text-muted" role={status === "failed" ? "alert" : undefined}>
+          <p className="truncate title">{track.name}</p>
+          <p className="text-sub" role={status === "failed" ? "alert" : undefined}>
             {status === "failed" ? failure : track.week}
           </p>
         </div>
-        <p className="flex-none text-muted">
+        <p className="flex-none text-sub">
           {clockText(position)}
           {length !== null && ` of ${clockText(length)}`}
         </p>

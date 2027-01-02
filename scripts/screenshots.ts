@@ -1,7 +1,7 @@
 // Takes the documentation's pictures of built screens, with sample data. See docs/design.md.
 import { spawn } from "node:child_process";
 import { join } from "node:path";
-import { chromium, devices } from "@playwright/test";
+import { chromium, devices, type Page } from "@playwright/test";
 import { HistoryView } from "@one-thing/api/contract";
 import { completeWith } from "../tests/e2e/complete.ts";
 import { tone } from "../tests/e2e/sounds.ts";
@@ -15,8 +15,20 @@ const server = spawn(process.execPath, ["--disable-warning=ExperimentalWarning",
   stdio: "inherit",
 });
 const browser = await chromium.launch();
+
+/** A page from top to bottom. The window grows to fit it, because the wall behind everything is as large as the window. */
+async function takeWhole(page: Page, name: string): Promise<void> {
+  const size = page.viewportSize();
+  if (size === null) throw new Error("The page has no window");
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.mouse.move(0, 0);
+  await page.setViewportSize({ width: size.width, height });
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: join(images, name) });
+  await page.setViewportSize(size);
+}
 try {
-  const page = await browser.newPage({ baseURL: url, viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 });
+  const page = await browser.newPage({ baseURL: url, viewport: { width: 1280, height: 1030 }, deviceScaleFactor: 2 });
   for (let attempt = 0; attempt < 50; attempt += 1) {
     if (await page.goto(url).then(() => true, () => false)) break;
     await page.waitForTimeout(100);
@@ -31,12 +43,16 @@ try {
   await page.goto(url);
   await page.getByRole("heading", { level: 1 }).waitFor();
   await page.evaluate("document.fonts.ready");
-  /** Long enough for prints, pages and squares to come to rest. */
+  /** Long enough for readouts, pages and lights to come to rest. */
   const settle = () => page.waitForTimeout(1500);
   await settle();
-  await page.screenshot({ path: join(images, "this-week-mac.png"), fullPage: true });
+  await page.screenshot({ path: join(images, "this-week-mac.png") });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.screenshot({ path: join(images, "this-week-mac-dark.png") });
+  await page.emulateMedia({ colorScheme: "light" });
 
-  await page.getByRole("button", { name: "Change track" }).click();
+  await page.getByRole("button", { name: "Track options" }).click();
+  await page.getByRole("menuitem", { name: "Change track" }).click();
   await page.getByRole("dialog", { name: "Change track" }).waitFor();
   await page.screenshot({ path: join(images, "track-mac.png") });
   await page.keyboard.press("Escape");
@@ -65,7 +81,7 @@ try {
   // The orange has to land first.
   await page.waitForTimeout(1500);
   await settle();
-  await page.screenshot({ path: join(images, "won-mac.png"), fullPage: true });
+  await page.screenshot({ path: join(images, "won-mac.png") });
 
   await page.request.post(`${url}/test/reset?now=2027-02-09T15:00:00Z`);
   const wave = (shape: (place: number) => number) =>
@@ -136,11 +152,20 @@ try {
   await completeWith(page.request, "audio", [sound("Night drive arranged.wav", fade)]);
   // A whole page in one picture would leave the tabs in the middle of it.
   const touch = await (await browser.newContext({ ...devices["iPhone 15"], deviceScaleFactor: 2 })).newPage();
+  for (const [colorScheme, name] of [["dark", "this-week-iphone-dark.png"], ["light", "this-week-iphone.png"]] as const) {
+    await touch.emulateMedia({ colorScheme });
+    await touch.goto(url);
+    await touch.getByRole("heading", { level: 1 }).waitFor();
+    await touch.evaluate("document.fonts.ready");
+    await settle();
+    await touch.screenshot({ path: join(images, name) });
+  }
   for (const [screen, name] of [[page, "roadmap-mac.png"], [touch, "roadmap-iphone.png"]] as const) {
     await screen.goto(`${url}/roadmap`);
     await screen.getByRole("heading", { level: 1 }).waitFor();
     await screen.evaluate("document.fonts.ready");
-    await screen.screenshot({ path: join(images, name), fullPage: screen !== touch });
+    if (screen === touch) await screen.screenshot({ path: join(images, name) });
+    else await takeWhole(screen, name);
   }
 
   await page.getByRole("button", { name: /^Edit Publish/ }).click();
@@ -156,7 +181,8 @@ try {
     await screen.goto(`${url}/spin`);
     await screen.getByRole("heading", { level: 1 }).waitFor();
     await screen.evaluate("document.fonts.ready");
-    await screen.screenshot({ path: join(images, name), fullPage: screen !== touch });
+    if (screen === touch) await screen.screenshot({ path: join(images, name) });
+    else await takeWhole(screen, name);
   }
   await page.getByRole("button", { name: "Edit the loop lists" }).click();
   await page.getByRole("dialog", { name: "Edit loop lists" }).waitFor();
@@ -229,9 +255,13 @@ try {
     await screen.goto(url);
     await screen.getByRole("region", { name: "Resting" }).waitFor();
     await settle();
+    if (screen === page) {
+      await takeWhole(screen, name);
+      continue;
+    }
     await screen.getByRole("region", { name: "Resting" }).evaluate((node) => { node.scrollIntoView({ block: "center" }); });
     await screen.waitForTimeout(500);
-    await screen.screenshot({ path: join(images, name), fullPage: screen !== touch });
+    await screen.screenshot({ path: join(images, name) });
   }
   await touch.getByRole("button", { name: "Have a listen to Rain loop" }).tap();
   await opening(touch).getByRole("note").waitFor();

@@ -67,7 +67,7 @@ function ShareDialog({ completion, reload, onClose }: Props & { readonly onClose
     >
       {link !== null && (
         <>
-          <label htmlFor={field} className="mb-1.5 block text-muted">
+          <label htmlFor={field} className="label mb-2 block text-sub">
             Link
           </label>
           <input
@@ -77,9 +77,9 @@ function ShareDialog({ completion, reload, onClose }: Props & { readonly onClose
             onFocus={(event) => {
               event.target.select();
             }}
-            className="block w-full border-2 border-ink px-3 py-2.5"
+            className="field"
           />
-          {isOnlyHere && <p className="mt-2 text-muted">This link opens only on this computer. Share from the online app to send one.</p>}
+          {isOnlyHere && <p className="mt-2 text-sub">This link opens only on this computer. Share from the online app to send one.</p>}
         </>
       )}
       <p role="status" className="mt-2">

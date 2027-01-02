@@ -149,13 +149,13 @@ An MCP server on the same Worker lets Claude, and Claude Duet if it accepts cust
 
 Mockups, colors and type are in [docs/design.md](docs/design.md).
 
-**Feel:** a set of cut-paper prints pinned to warm paper, not a productivity dashboard. Each objective is a flat colored print with one drawing. Heavy, tight type, and orange for whatever is won.
+**Feel:** a wall of realistic audio gear, not a productivity dashboard. Each objective is a device with one drawing on its screen. Few words, one wide typeface, and orange light for whatever is won. There is a light finish and a dark one, and the app follows the setting of the Mac or iPhone.
 
-- **This week** is the home screen. It answers one question: what is my one thing? The menu is a row of prints, with the Ableton count beside it. Opening one turns the whole window its color. The current track and its steps sit above the menu, and the last release and this month's SoundCloud post sit with the Ableton count.
+- **This week** is the home screen. It answers one question: what is my one thing? The menu is a row of devices. Opening one fills the whole window. The current track, its next step and the Ableton count sit above the menu, and the last release and this month's SoundCloud post sit below it.
 - **Winning a week** gets one satisfying moment, then gets out of the way.
 - **History** is a timeline of weeks. Audio proof shows a waveform and plays in place, so it becomes a record of my sound improving. Choosing a track shows only its versions, and plays them in order.
 - **Roadmap** shows the current stage in full and later stages collapsed.
-- **Spin** has two paper wheels that turn, slow down and land on something to make.
+- **Spin** has two large knobs that turn, slow down and land on something to make.
 - On the phone, the player stays reachable with a thumb while browsing.
 - Meet WCAG AA contrast, support the keyboard, and respect reduced motion.
 

@@ -3,33 +3,32 @@ import { RoadmapPage } from "./components/roadmap-page.tsx";
 import { SignedOut } from "./components/signed-out.tsx";
 import { SpinPage } from "./components/spin-page.tsx";
 import { ThisWeekPage } from "./components/this-week-page.tsx";
-import { Drawing } from "./components/drawing.tsx";
+import { Led, Mark } from "./components/hardware.tsx";
 import { TabIcon } from "./components/tab-icon.tsx";
 import { useSignedOut } from "./signed-out.ts";
 
 const pages = [
-  { path: "/", name: "This week", shape: "print", Page: ThisWeekPage },
-  { path: "/history", name: "History", shape: "record", Page: HistoryPage },
-  { path: "/roadmap", name: "Roadmap", shape: "steps", Page: RoadmapPage },
-  { path: "/spin", name: "Spin", shape: "wheel", Page: SpinPage },
+  { path: "/", name: "This week", shape: "week", Page: ThisWeekPage },
+  { path: "/history", name: "History", shape: "history", Page: HistoryPage },
+  { path: "/roadmap", name: "Roadmap", shape: "roadmap", Page: RoadmapPage },
+  { path: "/spin", name: "Spin", shape: "spin", Page: SpinPage },
 ] as const;
 
 export function App() {
   const current = pages.find((each) => each.path === window.location.pathname) ?? pages[0];
   const isSignedOut = useSignedOut();
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[1280px] flex-col px-5 pb-[calc(var(--tabs)+2.25rem)] sm:px-14">
-      <header className="flex items-center gap-x-8 pt-4 sm:py-[22px]">
-        <p className="mr-auto flex items-center gap-2 text-[19px] font-black tracking-[-0.04em]">
-          <span className="w-7.5 flex-none">
-            <Drawing name="mark" />
-          </span>
+    <div className="wall finish finish-case mx-auto flex min-h-dvh max-w-[1400px] flex-col px-5 pt-[env(safe-area-inset-top)] pb-[calc(var(--tabs)+2.25rem)] sm:px-[clamp(20px,4.4vw,64px)]">
+      <header className="flex items-center gap-x-8 pt-10 sm:px-2 sm:pt-8 sm:pb-10">
+        {/* A phone has the name under the app's icon already. */}
+        <p className="mr-auto flex items-center gap-4 text-[17px] font-bold tracking-[0.02em] uppercase max-sm:sr-only">
+          <Mark />
           One Thing
         </p>
         {/* On a phone, these are tabs within reach of a thumb. */}
         <nav
           aria-label="Main"
-          className="flex sm:gap-8 max-sm:on-ink max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-10 max-sm:h-(--tabs) max-sm:bg-ink max-sm:px-2 max-sm:pb-[env(safe-area-inset-bottom)] max-sm:text-paper"
+          className="flex sm:gap-7 max-sm:bar max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-10 max-sm:h-(--tabs) max-sm:px-2 max-sm:pb-[env(safe-area-inset-bottom)]"
         >
           {pages.map(({ path, name, shape }) => {
             const isCurrent = path === current.path;
@@ -38,12 +37,11 @@ export function App() {
                 key={path}
                 href={path}
                 aria-current={isCurrent ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center font-semibold max-sm:flex-1 max-sm:flex-col max-sm:justify-center max-sm:gap-1 max-sm:text-[13px] max-sm:leading-none max-sm:-outline-offset-4 ${isCurrent ? "" : "text-muted hover:text-current"}`}
+                className={`label inline-flex min-h-11 items-center gap-2.5 max-sm:flex-1 max-sm:flex-col max-sm:justify-center max-sm:gap-1 max-sm:-outline-offset-4 ${isCurrent ? "" : "text-sub hover:text-text"}`}
               >
-                <span className={isCurrent ? "text-flame" : ""}>
-                  <TabIcon shape={shape} />
-                </span>
-                <span className={`border-b-4 pb-1 ${isCurrent ? "border-flame" : "border-transparent"}`}>{name}</span>
+                <TabIcon shape={shape} />
+                <span className="max-sm:sr-only">{name}</span>
+                <Led isOn={isCurrent} className={`!size-2 max-sm:!size-1.5 sm:order-first ${isCurrent ? "" : "sm:hidden"}`} />
               </a>
             );
           })}

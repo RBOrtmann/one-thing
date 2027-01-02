@@ -10,6 +10,11 @@ const current = (page: Page) => page.getByRole("region", { name: "Current track"
 const menu = (page: Page) => page.getByRole("list", { name: "This week’s menu" });
 const step = (page: Page, name: string) => current(page).getByRole("list", { name: "Steps" }).getByRole("listitem").filter({ hasText: name });
 
+async function changeTrack(page: Page, change: string): Promise<void> {
+  await current(page).getByRole("button", { name: "Track options" }).click();
+  await page.getByRole("menuitem", { name: change }).click();
+}
+
 test("names a track, follows it on the menu, renames it and sets it aside", async ({ page }) => {
   await page.goto("/");
   await expect(current(page)).toContainText("Which track are you finishing?");
@@ -24,14 +29,16 @@ test("names a track, follows it on the menu, renames it and sets it aside", asyn
   await expect(current(page)).toContainText("Loop 3");
   await expect(step(page, "Arrange")).toContainText("done");
   await expect(step(page, "Mix")).toContainText("to do");
-  await expect(menu(page).getByRole("listitem").first()).toContainText("Mix “Loop 3”");
+  await expect(menu(page).getByRole("listitem").nth(2)).toContainText("Mix “Loop 3”");
 
-  await current(page).getByRole("button", { name: "Rename" }).click();
+  await changeTrack(page, "Rename");
   await page.getByRole("textbox", { name: "Title" }).fill("Night Drive");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(menu(page)).toContainText("Mix “Night Drive”");
+  // The dialog gives the focus back to the button it came from.
+  await expect(current(page).getByRole("button", { name: "Track options" })).toBeFocused();
 
-  await page.getByRole("button", { name: "Change track" }).click();
+  await changeTrack(page, "Change track");
   await page.getByRole("button", { name: "Just set it aside" }).click();
   await expect(menu(page)).not.toContainText("Night Drive");
   await page.getByRole("button", { name: "Choose a track" }).click();
@@ -81,7 +88,7 @@ test("the track and its dialog fit a narrow window, with targets a thumb can hit
   await request.post("/api/tracks", { data: { title: "a".repeat(80), kind: "original", from: "mix" } });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Change track" }).click();
+  await changeTrack(page, "Change track");
   const dialog = page.getByRole("dialog", { name: "Change track" });
   for (const target of await dialog.locator("button, label:has(input[type=radio])").all()) {
     expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44);

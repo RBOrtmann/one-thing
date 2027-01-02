@@ -1,6 +1,7 @@
 import type { ObjectiveView } from "@one-thing/api/contract";
 import { errorText, sizeText } from "../words.ts";
 import type { Upload, UploadState } from "./use-uploads.ts";
+import { Led } from "./hardware.tsx";
 import { Waveform } from "./waveform.tsx";
 
 type Props = {
@@ -13,15 +14,15 @@ type Props = {
 export function UploadList({ uploads, accepted, onRetry, onRemove }: Props) {
   if (uploads.length === 0) return null;
   return (
-    <ul aria-label="Files" className="mt-6">
-      {uploads.map((upload, index) => {
+    <ul aria-label="Files" className="grid gap-5">
+      {uploads.map((upload) => {
         const { source, state } = upload;
         return (
-          <li key={upload.id} className="border-t-2 border-ink py-2">
-            <div className="flex items-center gap-x-4">
-              <span aria-hidden="true" className="w-4 font-extrabold">{index + 1}</span>
-              <span className="min-w-0 flex-1 font-extrabold">{source.name}</span>
-              <span className="text-[15px] text-muted">{sizeText(source.size)}</span>
+          <li key={upload.id}>
+            <div className="flex flex-wrap items-center gap-x-3">
+              <Led isOn={state.type === "stored"} className="!size-2" />
+              <span className="min-w-0 flex-1 basis-[130px] font-semibold">{source.name}</span>
+              <span className="text-sub">{sizeText(source.size)}</span>
               {state.type === "failed" && state.canRetry && (
                 <TextButton label={`Retry ${source.name}`} onClick={() => { onRetry(upload); }}>
                   Retry
@@ -31,7 +32,7 @@ export function UploadList({ uploads, accepted, onRetry, onRemove }: Props) {
                 Remove
               </TextButton>
             </div>
-            {state.type === "stored" && state.waveform !== null && <Waveform levels={state.waveform} className="ml-8 h-8" />}
+            {state.type === "stored" && state.waveform !== null && <Waveform levels={state.waveform} className="h-10" />}
             <Progress name={source.name} state={state} accepted={accepted} />
           </li>
         );
@@ -49,17 +50,17 @@ function Progress({ name, state, accepted }: { readonly name: string; readonly s
           role="progressbar"
           aria-label={`Uploading ${name}`}
           aria-valuenow={percent}
-          className="mt-1 ml-8 h-2 bg-off"
+          className="mt-1 h-2 rounded-full bg-unlit"
         >
-          <div className="h-full bg-ink" style={{ width: `${percent}%` }} />
+          <div className="h-full rounded-full bg-accent" style={{ width: `${percent}%` }} />
         </div>
       );
     }
     case "copying":
-      return <p className="ml-8 text-[15px] text-muted">Copying from Dropbox</p>;
+      return <p className="text-sub">Copying from Dropbox</p>;
     case "stored":
       return (
-        <p className="ml-8 text-[15px] text-muted">
+        <p className="text-sub">
           {!accepted.includes(state.file.type)
             ? "This objective doesn’t accept this kind of file. Remove it to continue."
             : state.file.type === "archive"
@@ -69,7 +70,7 @@ function Progress({ name, state, accepted }: { readonly name: string; readonly s
       );
     case "failed":
       return (
-        <p role="alert" className="ml-8 text-[15px] font-semibold">
+        <p role="alert" className="font-semibold">
           {errorText(state.error)}
         </p>
       );
@@ -80,7 +81,7 @@ type TextButtonProps = { readonly label: string; readonly onClick: () => void; r
 
 function TextButton({ label, onClick, children }: TextButtonProps) {
   return (
-    <button type="button" aria-label={label} onClick={onClick} className="min-h-11 px-1 underline underline-offset-4">
+    <button type="button" aria-label={label} onClick={onClick} className="min-h-11 px-1 text-sub underline hover:text-text underline-offset-4">
       {children}
     </button>
   );

@@ -81,7 +81,7 @@ function NoteDialog({ heading: firstHeading, before: firstBefore, save, reload, 
           void submit();
         }}
       >
-        <label htmlFor={`${id}note`} className="mb-1.5 block text-muted">
+        <label htmlFor={`${id}note`} className="label mb-2 block text-sub">
           Note
         </label>
         <textarea
@@ -93,7 +93,7 @@ function NoteDialog({ heading: firstHeading, before: firstBefore, save, reload, 
           onChange={(event) => {
             setText(event.target.value);
           }}
-          className="block w-full resize-none border-2 border-ink px-3 py-2.5"
+          className="field resize-none"
         />
         <p id={`${id}problem`} role="alert" className="mt-2">
           {problem}

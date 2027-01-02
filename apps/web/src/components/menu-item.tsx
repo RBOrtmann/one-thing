@@ -61,6 +61,8 @@ export function MenuItem(props: Props) {
     setDialog(null);
   };
   const kind = kindName(item.kind);
+  // Five in a row are so narrow that they leave out the knob, and have less space around the title.
+  const isInFive = isOnMenu && week.menu.length > 4;
   const note = isCompleted ? "Completed" : item.size === "tiny" ? "20 min" : null;
   return (
     <li className="relative isolate flex">
@@ -91,15 +93,14 @@ export function MenuItem(props: Props) {
           </Device>
         ) : (
           <Device isInline className="min-w-0 flex-1" finish={readout.finish} radius={36} pad={12} bodyClassName="flex flex-col gap-5">
-            <span className="screen block flex-1 p-6">
+            <span className={`screen block flex-1 p-6 ${isInFive ? "xl:p-4" : ""}`}>
               <span className={`block ${isCompleted ? "opacity-40" : ""}`}>
                 <Drawing name={readout.drawing} />
               </span>
               <WholeWords text={item.title} className="title mt-6.5 min-h-[63px] text-[17px]" />
             </span>{" "}
             <span className="flex items-center justify-between gap-1 px-1.5 pb-1.5">
-              {/* Five in a row have no room for a knob beside the words. */}
-              <span className={isOnMenu && week.menu.length > 4 ? "xl:hidden" : ""}>
+              <span className={isInFive ? "xl:hidden" : ""}>
                 <Knob angle={isCompleted ? 135 : -45} size={50} />
               </span>
               <span className="label text-center text-sub">

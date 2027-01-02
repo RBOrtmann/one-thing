@@ -2,8 +2,10 @@ import { useLayoutEffect, useRef } from "react";
 
 type Props = { readonly text: string; readonly className: string };
 
-/** The smallest the letters get. A word that is still too wide then is cut in two. */
-const smallest = 11;
+/** The smallest the letters get, in pixels. After that they get narrower, as a percentage of the typeface's normal width. */
+const smallest = 13;
+const widest = 125;
+const narrowest = 62;
 
 const widthOf = (node: HTMLElement): number => node.getBoundingClientRect().width;
 
@@ -19,7 +21,7 @@ export function WholeWords({ text, className }: Props) {
     let isShown = true;
     const fit = () => {
       if (!isShown) return;
-      node.style.fontSize = "";
+      node.style.fontSize = node.style.fontStretch = "";
       const room = widthOf(node);
       let size = Number.parseFloat(getComputedStyle(node).fontSize);
       // For a moment no word is cut, and it is as narrow as its widest word.
@@ -29,6 +31,10 @@ export function WholeWords({ text, className }: Props) {
       for (let width = widthOf(node); width > room && size > smallest; width = widthOf(node)) {
         size = Math.max(smallest, Math.min(size - 0.5, Math.floor((size * room * 2) / width) / 2));
         node.style.fontSize = `${size}px`;
+      }
+      for (let stretch = widest; widthOf(node) > room && stretch > narrowest;) {
+        stretch = Math.max(narrowest, stretch - 7);
+        node.style.fontStretch = `${stretch}%`;
       }
       node.style.width = node.style.overflowWrap = "";
     };

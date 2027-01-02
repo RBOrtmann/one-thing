@@ -177,21 +177,24 @@ for (const width of [1280, 393]) {
   });
 }
 
-test("words in a track's title stay whole on the menu, also with reduced motion", async ({ page, request }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await request.post("/api/tracks", { data: { title: "Night Drive", kind: "original", from: "mix" } });
-  await page.goto("/");
-  for (const name of ["TRANSFORMATION", "HOMECOMING (VIP)", "WONDERLAND (VIP MIX)", "DOWNTOWN", "GOODBYE TOMORROW", "MISUNDERSTANDING"]) {
-    await changeTrack(page, "Rename");
-    await page.getByRole("textbox", { name: "Title" }).fill(name);
-    await page.getByRole("button", { name: "Save" }).click();
-    const title = menu(page).getByText(`“${name}”`);
-    for (const width of [320, 360, 375, 390, 640, 1024, 1280, 1728]) {
-      await setWidth(page, width);
-      await expect.poll(() => splitWords(title), `${name} at ${width}`).toEqual([]);
+for (const [kind, count] of [["original", 4], ["remix", 5]] as const) {
+  test(`words in a track's title stay whole on a menu of ${count}, also with reduced motion`, async ({ page, request }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await request.post("/api/tracks", { data: { title: "Night Drive", kind, from: "mix" } });
+    await page.goto("/");
+    await expect(menu(page).getByRole("listitem")).toHaveCount(count);
+    for (const name of ["TRANSFORMATION", "HOMECOMING (VIP)", "WONDERLAND (VIP MIX)", "DOWNTOWN", "GOODBYE TOMORROW", "MISUNDERSTANDING", "NEIGHBORHOOD"]) {
+      await changeTrack(page, "Rename");
+      await page.getByRole("textbox", { name: "Title" }).fill(name);
+      await page.getByRole("button", { name: "Save" }).click();
+      const title = menu(page).getByText(`“${name}”`);
+      for (const width of [320, 360, 375, 390, 640, 1024, 1280, 1728]) {
+        await setWidth(page, width);
+        await expect.poll(() => splitWords(title), `${name} at ${width}`).toEqual([]);
+      }
     }
-  }
-});
+  });
+}
 
 test("the focus stays with the track when its button is replaced", async ({ page }) => {
   await page.goto("/");

@@ -6,7 +6,6 @@
   "background_color": "#20232b",
   "theme_color": "#20232b",
   "icons": [
-    { "src": "/mark-180.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "/mark-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/share/art/icon.png", "sizes": "512x512", "type": "image/png" }
   ]
 }

@@ -30,7 +30,7 @@ async function show(data: PushMessageData | null): Promise<void> {
   await self.registration.showNotification(nudge?.title ?? "One Thing", {
     body: nudge?.body ?? "Open the app to see what’s waiting.",
     tag,
-    icon: "/mark-180.png",
+    icon: "/share/art/icon.png",
   });
 }
 

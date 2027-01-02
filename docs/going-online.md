@@ -80,7 +80,7 @@ Run `npx wrangler secret put NAME` for each one, and paste its value when asked:
 
 On the Mac, open the address in Safari and choose **File**, then **Add to Dock**.
 
-Each device keeps the icon from the day you added the app. After the icon changes, remove the app from the Home Screen or the Dock and add it again. Your weeks, roadmap and proof are online, so removing it doesn't delete them.
+Each device keeps the icon from the day you added the app. The icon itself is under `/share/`, because an iPhone asks for it without your sign-in and shows the letter O when it gets a sign-in page instead. After the icon changes, remove the app from the Home Screen or the Dock and add it again. Your weeks, roadmap and proof are online, so removing it doesn't delete them.
 
 ## 7. Connect Claude
 

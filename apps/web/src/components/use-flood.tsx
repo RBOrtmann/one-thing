@@ -47,9 +47,9 @@ export function useFlood(): Flood {
       ref={sheet}
       hidden
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-20 grid place-items-center bg-flame p-5 text-center"
+      className="pointer-events-none fixed inset-0 z-20 grid place-items-center bg-flame p-5 text-soot text-center"
     >
-      <p className="headline text-[clamp(68px,13vw,190px)] leading-[0.88] text-balance">This week is won.</p>
+      <p className="number text-[clamp(46px,11vw,150px)] leading-[0.95] text-balance">This week is won.</p>
     </div>
   );
   return { element, cover, land };

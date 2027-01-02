@@ -15,7 +15,7 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 9 | [npm workspaces, with TypeScript run directly by Node](#9-npm-workspaces-with-typescript-run-directly-by-node) | Accepted |
 | 10 | [Node's built-in SQLite for local data](#10-nodes-built-in-sqlite-for-local-data) | Accepted |
 | 11 | [Hono for the API](#11-hono-for-the-api) | Accepted |
-| 12 | [Cut-paper prints instead of dark studio hardware](#12-cut-paper-prints-instead-of-dark-studio-hardware) | Accepted |
+| 12 | [Cut-paper prints instead of dark studio hardware](#12-cut-paper-prints-instead-of-dark-studio-hardware) | Replaced by 27 |
 | 13 | [A track's steps are ordinary objectives](#13-a-tracks-steps-are-ordinary-objectives) | Accepted |
 | 14 | [The same SQL for SQLite and D1](#14-the-same-sql-for-sqlite-and-d1) | Accepted |
 | 15 | [Check Cloudflare's signature in the app](#15-check-cloudflares-signature-in-the-app) | Accepted |
@@ -28,6 +28,9 @@ Each entry records a choice, the reason for it, and what would make me revisit i
 | 22 | [A sign-in of its own for the connector](#22-a-sign-in-of-its-own-for-the-connector) | Accepted, pending the first connection |
 | 23 | [The connector's protocol without a library](#23-the-connectors-protocol-without-a-library) | Accepted |
 | 24 | [Shared links under one public path](#24-shared-links-under-one-public-path) | Accepted |
+| 25 | [Web push for resting songs, without a library](#25-web-push-for-resting-songs-without-a-library) | Accepted |
+| 26 | [Weekly reminders from the app, not from a routine](#26-weekly-reminders-from-the-app-not-from-a-routine) | Accepted |
+| 27 | [Audio hardware instead of cut-paper prints](#27-audio-hardware-instead-of-cut-paper-prints) | Accepted |
 
 ## 1. One web app for Mac and iPhone
 
@@ -278,3 +281,15 @@ The Dropbox file picker worked on the iPhone too, but asking Dropbox to save fro
 **Trade-off:** the message is fixed. A routine could talk about the week and suggest something for the time I have.
 
 **Revisit if:** notifications turn out to be unreliable on the iPhone, or a routine proves to run unattended for months.
+
+## 27. Audio hardware instead of cut-paper prints
+
+**Why:** after using it, cut paper felt too cartoony for an app about making music. Four rounds of mockups settled the new look: realistic devices with few words on them, soft shadows and lit edges, four matching materials, and orange and lime as the only lights. This replaces [decision 12](#12-cut-paper-prints-instead-of-dark-studio-hardware).
+
+- **Light and dark:** both finishes from the mockups were liked, so the app follows the setting of the Mac or iPhone.
+- **Made in CSS:** gradients, borders and shadows, with four small textures. There is no 3D library and there are no pictures of devices, so words stay words and every part fits any width.
+- **Archivo instead of Schibsted Grotesk:** it has a very wide version, which the whole app uses. It comes from the same family of font packages as before.
+
+**Trade-off:** more CSS than flat color needs, and two finishes to check whenever a screen changes. The tilting prints and the curved list on phones are gone with the paper.
+
+**Revisit if:** the shadows make scrolling slow on the iPhone, or the devices take up too much room once there is more to show.

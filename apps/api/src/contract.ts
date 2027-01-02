@@ -22,8 +22,10 @@ export const ObjectiveView = z.object({
   kind: Kind,
   size: Size,
   acceptedProofs: z.array(ProofType),
-  /** The step of a track it is, if it is one. */
+  /** The step of a track it is, if it is one. The roadmap has such steps too, for no track in particular. */
   step: TrackStep.nullable(),
+  /** The ID of the track it is a step of. */
+  track: z.string().nullable(),
 });
 export type ObjectiveView = z.infer<typeof ObjectiveView>;
 
@@ -92,7 +94,7 @@ export const RestView = z.object({
   note: z.string().nullable(),
   /** Its latest sounds. */
   sounds: z.array(AudioView),
-  /** What it was last worked on for, which decides its print. */
+  /** What it was last worked on for, which decides its readout. */
   objective: z.object({ id: z.string(), kind: Kind, step: TrackStep.nullable() }),
 });
 export type RestView = z.infer<typeof RestView>;

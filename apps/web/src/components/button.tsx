@@ -1,18 +1,19 @@
 import type { ComponentProps } from "react";
 
-const looks = {
-  plain: "border-current hover:bg-ink hover:text-paper",
-  main: "border-ink bg-ink text-paper",
-} as const;
+type Props = ComponentProps<"button"> & {
+  /** The main one is lit orange. */
+  readonly look?: "plain" | "main";
+  /** A round one holds only an icon, so it needs a label. */
+  readonly shape?: "normal" | "round" | "large";
+};
 
-type Props = ComponentProps<"button"> & { readonly look?: keyof typeof looks };
+const shapeLook = { normal: "", round: "size-[46px] !p-0", large: "min-h-[62px] text-[17px] sm:min-h-[70px] sm:text-[19px]" } as const;
 
-export function Button({ className = "", look = "plain", ...props }: Props) {
+/** A button in its well. The class is for the well, which is what takes up room on the page. */
+export function Button({ className = "", look = "plain", shape = "normal", ...props }: Props) {
   return (
-    <button
-      type="button"
-      className={`min-h-12 rounded-full border-2 px-[22px] py-2 font-semibold disabled:pointer-events-none disabled:opacity-50 ${looks[look]} ${className}`}
-      {...props}
-    />
+    <span className={`well ${className}`}>
+      <button type="button" data-look={look} className={`key ${shapeLook[shape]}`} {...props} />
+    </span>
   );
 }

@@ -50,7 +50,7 @@ export function SpinnerDialog({ spinner, onClose, reload }: Props) {
       >
         {(["ideas", "twists"] as const).map((list) => (
           <div key={list} className="mb-3">
-            <label htmlFor={`${field}${list}`} className="mb-1.5 block text-muted">
+            <label htmlFor={`${field}${list}`} className="label mb-2 block text-sub">
               {labels[list]}
             </label>
             <textarea
@@ -60,7 +60,7 @@ export function SpinnerDialog({ spinner, onClose, reload }: Props) {
               onChange={(event) => {
                 setLists({ ...lists, [list]: event.target.value });
               }}
-              className="block w-full resize-y border-2 border-ink bg-paper px-3 py-2.5"
+              className="field resize-y"
             />
           </div>
         ))}

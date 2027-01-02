@@ -1,6 +1,7 @@
 import { devices, expect, test, type Page } from "@playwright/test";
 import { completeWith } from "./complete.ts";
 import { tone } from "./sounds.ts";
+import { splitWords } from "./split-words.ts";
 
 const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices["iPhone 15"];
 const iPhone = { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch };
@@ -119,3 +120,18 @@ for (const size of ["Mac", "iPhone"] as const) {
     await context.close();
   });
 }
+
+test("words in a track's title stay whole in History and on the page friends open", async ({ page, request }) => {
+  await request.post("/api/tracks", { data: { title: "TRANSFORMATION", kind: "original", from: "arrange" } });
+  const step = await completeWith(request, "audio", [{ name: "Arranged.wav", content: tone(5) }]);
+  expect(step).toContain("TRANSFORMATION");
+  const link = await makeLink(page, step);
+  for (const address of ["/history", link]) {
+    await page.goto(address);
+    const title = page.getByRole("heading", { name: step }).getByText(step);
+    for (const width of [320, 360, 375, 402, 640, 700, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect.poll(() => splitWords(title), `${address} at ${width}`).toEqual([]);
+    }
+  }
+});

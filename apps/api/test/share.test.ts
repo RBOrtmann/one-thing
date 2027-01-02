@@ -92,7 +92,7 @@ test("the page has what Messages needs for a preview, and can't be broken by a t
   const page = await response.text();
   expect(response.status).toBe(200);
   expect(page).toContain(`<meta property="og:title" content="Loop &quot;one&quot; &lt;script&gt;alert(1)&lt;/script&gt;" />`);
-  expect(page).toContain(`<meta property="og:image" content="https://one-thing.example/share/art/metronome.png" />`);
+  expect(page).toContain(`<meta property="og:image" content="https://one-thing.example/share/art/steps.png" />`);
   expect(page).not.toContain("<script>alert");
   expect(page).not.toContain("private note");
   expect(response.headers.get("Content-Security-Policy")).toContain("default-src 'self'");

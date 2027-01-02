@@ -1,9 +1,9 @@
 import { noteParts } from "../note-parts.ts";
 
-/** Something I wrote, on its own slip of paper, so it can't be mistaken for a file name or a label. */
+/** Something I wrote, on a small screen of its own, so it can't be mistaken for a file name or a label. */
 export function Note({ text }: { readonly text: string }) {
   return (
-    <p role="note" aria-label="Note" className="slip mt-4 w-fit max-w-prose px-4 py-3 whitespace-pre-line">
+    <p role="note" aria-label="Note" className="screen w-full px-5 py-4 whitespace-pre-line">
       {noteParts(text).map((part, index) =>
         part.type === "text" ? (
           part.text

@@ -57,10 +57,10 @@ export function SwapDialog({ item, onClose, onSwapped, reload }: Props) {
               type="button"
               disabled={isSaving}
               onClick={() => void swap(option.id)}
-              className="group block min-h-11 w-full px-3 py-2.5 text-left font-semibold -outline-offset-3 hover:bg-off"
+              className="group block min-h-11 w-full rounded-2xl px-3 py-2.5 text-left font-semibold -outline-offset-3 hover:bg-text/10"
             >
               {option.title}
-              <span className="block text-[15px] font-normal text-muted group-hover:text-ink">
+              <span className="block font-[450] text-sub group-hover:text-text">
                 {kindName(option.kind)}
                 {option.size === "tiny" && ", 20 min"}
               </span>

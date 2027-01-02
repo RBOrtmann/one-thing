@@ -12,10 +12,10 @@ export function Choices<T extends string>({ legend, options, chosen, onChoose }:
   const group = useId();
   return (
     <fieldset className="mt-3">
-      <legend className="text-muted">{legend}</legend>
+      <legend className="label mt-2 mb-1 text-sub">{legend}</legend>
       <div className="flex flex-wrap gap-x-6">
         {options.map(({ value, name }) => (
-          <label key={value} className="flex min-h-11 cursor-pointer items-center gap-2">
+          <label key={value} className="flex min-h-11 cursor-pointer items-center gap-2.5">
             <input
               type="radio"
               name={group}
@@ -23,7 +23,7 @@ export function Choices<T extends string>({ legend, options, chosen, onChoose }:
               onChange={() => {
                 onChoose(value);
               }}
-              className="size-5 accent-ink"
+              className="switch"
             />
             {name}
           </label>

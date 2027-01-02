@@ -1,32 +1,37 @@
 import type { SpinnersView, SpinnerType, SpinnerView } from "@one-thing/api/contract";
 import { useEffect, useRef, useState } from "react";
 import { api, type Answer } from "../api.ts";
+import { useIsNarrow } from "../is-narrow.ts";
 import { ended, prefersStill } from "../motion.ts";
-import type { Ground } from "@one-thing/api/prints";
+import type { Finish } from "@one-thing/api/readouts";
 import { errorText, fullDayName } from "../words.ts";
 import { Button } from "./button.tsx";
-import { Drawing, groundLook } from "./drawing.tsx";
+import { Device, Dial, Icon, Knob } from "./hardware.tsx";
 import { SpinnerDialog } from "./spinner-dialog.tsx";
+import { WholeWords } from "./whole-words.tsx";
 
 type Props = { readonly spinner: SpinnerView; readonly reload: () => Promise<Answer<SpinnersView>> };
 
-const looks: Readonly<Record<SpinnerType, { readonly name: string; readonly about: string; readonly ground: Ground }>> = {
-  loop: { name: "Loop", about: "A genre, a tempo and a twist, for 8 bars.", ground: "marigold" },
-  sound: { name: "Sound", about: "A sound and a limit, for a sound design session.", ground: "olive" },
+const looks: Readonly<Record<SpinnerType, { readonly name: string; readonly about: string; readonly finish: Finish }>> = {
+  loop: { name: "Loop", about: "A genre, a tempo and a twist, for 8 bars.", finish: "olive" },
+  sound: { name: "Sound", about: "A sound and a limit, for a sound design session.", finish: "case" },
 };
 
 const duration = 2400;
-const slice = 360 / 12;
+const notch = 360 / 12;
+/** Where the knob points before the first spin. */
+const resting = -45;
 
-/** One wheel, what it landed on, and the lists it picks from. */
+/** One knob, what it landed on, and the lists it picks from. */
 export function Spinner({ spinner, reload }: Props) {
   const { type, spin, today } = spinner;
-  const { name, about, ground } = looks[type];
-  const wheel = useRef<HTMLDivElement>(null);
+  const { name, about, finish } = looks[type];
+  const isNarrow = useIsNarrow();
+  const knob = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const result = useRef<HTMLDivElement>(null);
-  const angle = useRef(0);
-  /** The spinner as it was when the wheel started, so nothing gives away the result before it stops. */
+  const angle = useRef(resting);
+  /** The spinner as it was when the knob started, so nothing gives away the result before it stops. */
   const [turning, setTurning] = useState<SpinnerView | null>(null);
   /** The name that is passing by. */
   const [passing, setPassing] = useState("");
@@ -35,7 +40,7 @@ export function Spinner({ spinner, reload }: Props) {
   const isTurning = turning !== null;
   const { left } = turning ?? spinner;
 
-  // The names go by fast at first, then slower, like the wheel.
+  // The names go by fast at first, then slower, like the knob.
   useEffect(() => {
     if (turning === null || prefersStill()) return;
     const { ideas } = turning;
@@ -52,11 +57,11 @@ export function Spinner({ spinner, reload }: Props) {
   }, [turning]);
 
   const turn = async () => {
-    if (wheel.current === null || prefersStill()) return;
+    if (knob.current === null || prefersStill()) return;
     const from = angle.current;
-    angle.current = from + 360 * 4 + slice * Math.floor(Math.random() * 12);
+    angle.current = from + 360 * 4 + notch * Math.floor(Math.random() * 12);
     await ended(
-      wheel.current.animate([{ rotate: `${from}deg` }, { rotate: `${angle.current}deg` }], {
+      knob.current.animate([{ rotate: `${from}deg` }, { rotate: `${angle.current}deg` }], {
         duration, easing: "cubic-bezier(0.15, 0.7, 0.1, 1)", fill: "forwards",
       }),
     );
@@ -84,57 +89,63 @@ export function Spinner({ spinner, reload }: Props) {
   };
 
   return (
-    <section aria-label={name} aria-busy={isTurning} className={`on-print sheet grid gap-6 px-5 py-9 sm:px-10 ${groundLook[ground]}`}>
-      <div>
-        <h2 className="headline text-[clamp(34px,4.4vw,56px)]">{name}</h2>
-        <p className="mt-2">{about}</p>
-      </div>
-      <div className="relative mx-auto w-full max-w-[300px] pt-4">
-        <div ref={wheel}>
-          <Drawing name="wheel" />
-        </div>
-        <span aria-hidden="true" className="wheel-pointer absolute top-0 left-1/2 h-14 w-11 -translate-x-1/2 bg-ink" />
-        <span aria-hidden="true" className="wheel-pointer absolute top-1 left-1/2 h-10 w-[30px] -translate-x-1/2 bg-paper" />
-      </div>
-      <div ref={result} tabIndex={-1} className="min-h-[150px] outline-none">
-        {isTurning ? (
-          <p aria-hidden="true" className="headline text-[clamp(30px,3.4vw,42px)]">
-            {passing.replace(/, \d+(-\d+)?$/, "")}
-          </p>
-        ) : (
-          spin !== null && (
+    <section aria-label={name} aria-busy={isTurning}>
+      <Device finish={finish} radius={44} pad={isNarrow ? 19 : 26} bolts={isNarrow ? 16 : 19} bodyClassName="flex flex-col gap-5">
+        <div ref={result} tabIndex={-1} className="screen flex min-h-[250px] flex-col justify-center gap-4 px-6 py-7 outline-none sm:min-h-[290px] sm:px-9">
+          {isTurning ? (
+            <p aria-hidden="true" className="title text-[27px]">
+              {passing.replace(/, \d+(-\d+)?$/, "")}
+            </p>
+          ) : spin === null ? (
+            <p className="text-sub">{about}</p>
+          ) : (
             <>
-              {spin.day !== today && <p className="mb-2">From {fullDayName(spin.day)}</p>}
-              <p className="headline text-[clamp(30px,3.4vw,42px)] text-balance">{spin.idea}</p>
-              {spin.tempo !== null && <p className="mt-2 text-[25px] leading-tight font-extrabold tracking-[-0.035em]">{spin.tempo} BPM</p>}
-              <p className="mt-2 text-[21px] leading-tight font-extrabold tracking-[-0.025em]">{spin.twist}</p>
+              {spin.day !== today && <p className="text-[13px] text-sub">From {fullDayName(spin.day)}</p>}
+              {spin.tempo !== null && (
+                <p className="label mb-2 flex items-end gap-3.5 text-sub">
+                  <span className="number -ml-0.5 text-[clamp(56px,16vw,98px)] text-accent sm:text-[98px]">{spin.tempo}</span> BPM
+                </p>
+              )}
+              <p>
+                <WholeWords text={spin.idea} className="title text-[25px]" />
+              </p>
+              <p>{spin.twist}</p>
             </>
-          )
-        )}
-      </div>
-      <div>
-        {problem !== null && (
-          <p role="alert" className="mb-3">
-            {problem}
-          </p>
-        )}
-        <div className="flex flex-wrap items-center gap-3.5">
+          )}
+        </div>
+        <h2 className="label text-center text-[15px]">{name}</h2>
+        <div className="-my-4 self-center max-[389px]:[zoom:0.9] max-[359px]:[zoom:0.8]">
+          <Dial share={0} size={178}>
+            <Knob ref={knob} angle={resting} size={178} />
+          </Dial>
+        </div>
+        {problem !== null && <p role="alert">{problem}</p>}
+        <div className={`flex items-center gap-3 ${left === 0 && !isTurning ? "pb-7" : ""}`}>
           {(left > 0 || isTurning) && (
-            <Button ref={button} look="main" aria-label={`${left === 1 ? "Spin again" : "Spin"} for a ${type}`} aria-disabled={isTurning} onClick={() => void start()}>
+            <Button
+              ref={button}
+              look="main"
+              className="flex-1"
+              aria-label={`${left === 1 ? "Spin again" : "Spin"} for a ${type}`}
+              aria-disabled={isTurning}
+              onClick={() => void start()}
+            >
               {left === 1 ? "Spin again" : "Spin"}
             </Button>
           )}
+          {left === 0 && !isTurning && <p className="flex-1 text-sub">{leftText(left)}</p>}
           <Button
+            shape="round"
             aria-label={`Edit the ${type} lists`}
             onClick={() => {
               setIsEditing(true);
             }}
           >
-            Edit lists
+            <Icon name="pencil" />
           </Button>
         </div>
-        <p className="mt-3">{leftText(left)}</p>
-      </div>
+        {left > 0 && <p className="text-center text-sub">{leftText(left)}</p>}
+      </Device>
       {isEditing && (
         <SpinnerDialog
           spinner={spinner}

@@ -90,10 +90,10 @@ stateDiagram-v2
     Resting --> [*]: Pick it back up early, or let it go
 ```
 
-- **Let it rest** is on an objective completed this week, if it has a sound, on both devices. It is gone once its track is released. On the Mac, it is also beside the track I'm finishing.
+- **Let it rest** is on an objective completed this week, if it has a sound, on both devices. It is gone once its track is released. On the Mac, it is also in the menu on the track I'm finishing.
 - What I made for a track rests that whole track. The track is set aside, so its next step leaves the menu. Anything else is a sketch, and gets a name first. The app suggests the name of its sound file.
 - I can write a note for myself, up to 5,000 characters.
-- **Resting**, under the weekly menu, lists every resting song with a dot for each day. The ones that are ready come first. A song stays there until I decide, however long that takes.
+- **Resting**, under the weekly menu, lists every resting song with a light for each day. The ones that are ready come first. A song stays there until I decide, however long that takes.
 - Opening one shows my note and the latest sounds, ready to play. It can be opened before it is ready, too.
 - **Pick it back up** makes it the track I'm finishing, and sets aside the one I was on. This works on the iPhone as well. A sketch becomes a new track, so the app asks what it needs next and whether it is an original.
 - **Rest it longer** starts again from today, for 1 or 2 weeks, with the same note or a new one.
@@ -111,7 +111,7 @@ Tests: [resting and the nudge](../packages/adapters/test/rest.test.ts), [time an
 
 ## Releases
 
-Beside the Ableton count, the weekly screen shows:
+Under the menu, the weekly screen shows:
 
 - **This month's SoundCloud post:** whether a publish objective was completed with a `soundcloud.com` link. It counts in the month its week belongs to, like an Ableton week. The starting target is one a month.
 - **The last release:** its track's title, the day it was recorded, and its link, on whatever site it is.

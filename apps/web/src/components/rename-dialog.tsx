@@ -40,7 +40,7 @@ export function RenameDialog({ heading, description, title: current, rename, onC
           void save();
         }}
       >
-        <label htmlFor={field} className="mb-1.5 block text-muted">
+        <label htmlFor={field} className="label mb-2 block text-sub">
           Title
         </label>
         <textarea
@@ -52,7 +52,7 @@ export function RenameDialog({ heading, description, title: current, rename, onC
           onChange={(event) => {
             setTitle(event.target.value);
           }}
-          className="block w-full resize-none border-2 border-ink px-3 py-2.5"
+          className="field resize-none"
         />
         <p id={message} role="alert" className="mt-2">
           {problem}

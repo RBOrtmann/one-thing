@@ -39,7 +39,6 @@ const proofs: readonly { readonly type: ProofType; readonly name: string }[] = [
   { type: "link", name: "Link" },
   { type: "note", name: "Written note" },
 ];
-const fieldLook = "block w-full border-2 border-ink bg-paper px-3 py-2.5";
 /** Not a stage's ID, because those can't contain spaces. */
 const anyWeek = "any week";
 
@@ -122,7 +121,7 @@ export function ObjectiveDialog({ editing, stages, onClose, onRemoved, reload }:
           save();
         }}
       >
-        <label htmlFor={`${ids}title`} className="mb-1.5 block text-muted">
+        <label htmlFor={`${ids}title`} className="label mb-2 block text-sub">
           Title
         </label>
         <textarea
@@ -132,9 +131,9 @@ export function ObjectiveDialog({ editing, stages, onClose, onRemoved, reload }:
           onChange={(event) => {
             setTitle(event.target.value);
           }}
-          className={`${fieldLook} resize-none`}
+          className="field resize-none"
         />
-        <label htmlFor={`${ids}place`} className="mt-3 mb-1.5 block text-muted">
+        <label htmlFor={`${ids}place`} className="mt-3 label mb-2 block text-sub">
           Where it belongs
         </label>
         <select
@@ -144,7 +143,7 @@ export function ObjectiveDialog({ editing, stages, onClose, onRemoved, reload }:
             setPlace(event.target.value);
             if (event.target.value === anyWeek) changeKind("ableton");
           }}
-          className={`${fieldLook} min-h-12`}
+          className="field min-h-12"
         >
           {stages.map((stage, index) => (
             <option key={stage.id} value={stage.id}>
@@ -158,7 +157,7 @@ export function ObjectiveDialog({ editing, stages, onClose, onRemoved, reload }:
           <p className="mt-3">The public link is its proof.</p>
         ) : (
           <fieldset className="mt-3">
-            <legend className="text-muted">What proves it is done? Any one of these</legend>
+            <legend className="label mt-2 mb-1 text-sub">What proves it is done? Any one of these</legend>
             <div className="flex flex-wrap gap-x-6">
               {proofs.map(({ type, name }) => (
                 <Check key={type} isOn={accepted.includes(type)} onChange={(isOn) => {
@@ -186,7 +185,7 @@ export function ObjectiveDialog({ editing, stages, onClose, onRemoved, reload }:
               {waiting === 0 ? "Waits for nothing" : `Waits for ${waiting} ${waiting === 1 ? "other" : "others"}`}
             </summary>
             <fieldset>
-              <legend className="text-muted">Finish these first</legend>
+              <legend className="label mt-2 mb-1 text-sub">Finish these first</legend>
               {steps.map((each) => (
                 <Check
                   key={each.objective.id}
@@ -232,14 +231,14 @@ type CheckProps = { readonly isOn: boolean; readonly onChange: (isOn: boolean) =
 
 function Check({ isOn, onChange, children }: CheckProps) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-center gap-2 py-1.5 leading-snug">
+    <label className="flex min-h-11 cursor-pointer items-center gap-2.5 py-1.5 leading-snug">
       <input
         type="checkbox"
         checked={isOn}
         onChange={(event) => {
           onChange(event.target.checked);
         }}
-        className="size-5 shrink-0 accent-ink"
+        className="switch"
       />
       {children}
     </label>

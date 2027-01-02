@@ -5,7 +5,7 @@ import { Hono, type Context } from "hono";
 import { html } from "hono/html";
 import { proofView } from "./app.ts";
 import type { ProofView, SharedView } from "./contract.ts";
-import { printFor } from "./prints.ts";
+import { readoutFor } from "./readouts.ts";
 import { sendFile } from "./send-file.ts";
 
 type Dependencies = { readonly repository: Repository; readonly storage: ProofStorage };
@@ -83,8 +83,9 @@ function page(shared: SharedAchievement | null, origin: string) {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content="#ebe0cc" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#d8d5d0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#20232b" media="(prefers-color-scheme: dark)" />
     <title>${title}</title>
     ${shared === null ? "" : previewTags(shared, origin)}
     <link rel="icon" href="/share/art/icon.png" />
@@ -101,7 +102,7 @@ function page(shared: SharedAchievement | null, origin: string) {
 }
 
 function previewTags({ objectiveId, title, kind, step, proofs }: SharedAchievement, origin: string) {
-  const { drawing } = printFor({ id: objectiveId, kind, step });
+  const { drawing } = readoutFor({ id: objectiveId, kind, step });
   const description = proofs.some((each) => each.type === "audio") ? "Open it to listen." : "Open it to see the proof.";
   return html`<meta property="og:site_name" content="One Thing" />
     <meta property="og:type" content="website" />

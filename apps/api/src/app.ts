@@ -411,8 +411,8 @@ function objectiveId(text: string): ObjectiveId | null {
   return result.success ? result.data : null;
 }
 
-function objectiveView({ id, title, kind, size, acceptedProofs, trackStep }: Objective): ObjectiveView {
-  return { id, title, kind, size, acceptedProofs: [...acceptedProofs], step: trackStep };
+function objectiveView({ id, title, kind, size, acceptedProofs, trackStep, trackId }: Objective): ObjectiveView {
+  return { id, title, kind, size, acceptedProofs: [...acceptedProofs], step: trackStep, track: trackId };
 }
 
 function trackView({ track, steps }: TrackProgress): TrackView {

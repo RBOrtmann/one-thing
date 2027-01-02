@@ -50,23 +50,23 @@ export function TrackDialog({ tracks, onClose, reload }: Props) {
       <div className="-mx-1 overflow-y-auto px-1">
         {others.length > 0 && (
           <>
-            <h3 className="font-extrabold">Go back to one</h3>
-            <ul className="-mx-1 mb-5">
+            <h3 className="title">Go back to one</h3>
+            <ul className="-mx-3 mb-5">
               {others.map((track) => (
                 <li key={track.id}>
                   <button
                     type="button"
                     disabled={isSaving}
                     onClick={() => void save(api.chooseTrack(track.id))}
-                    className="group block min-h-11 w-full px-1 py-2.5 text-left font-semibold -outline-offset-3 hover:bg-off"
+                    className="group block min-h-11 w-full rounded-2xl px-3 py-2.5 text-left font-semibold -outline-offset-3 hover:bg-text/10"
                   >
                     {track.title}
-                    <span className="block text-[15px] font-normal text-muted group-hover:text-ink">{nextText(track)}</span>
+                    <span className="block font-[450] text-sub group-hover:text-text">{nextText(track)}</span>
                   </button>
                 </li>
               ))}
             </ul>
-            <h3 className="mb-2 font-extrabold">Or start with another</h3>
+            <h3 className="mb-2 title">Or start with another</h3>
           </>
         )}
         <form
@@ -75,7 +75,7 @@ export function TrackDialog({ tracks, onClose, reload }: Props) {
             void save(api.startTrack({ title, kind, from }));
           }}
         >
-          <label htmlFor={field} className="mb-1.5 block text-muted">
+          <label htmlFor={field} className="label mb-2 block text-sub">
             Name, even a rough one
           </label>
           <input
@@ -87,7 +87,7 @@ export function TrackDialog({ tracks, onClose, reload }: Props) {
             onChange={(event) => {
               setTitle(event.target.value);
             }}
-            className="block min-h-12 w-full border-2 border-ink px-3 py-2"
+            className="field"
           />
           <p id={message} role="alert" className="mt-2">
             {problem}

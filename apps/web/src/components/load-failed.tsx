@@ -9,7 +9,7 @@ export function LoadFailed({ error, retry }: Props) {
   if (error === "signed_out") return null;
   return (
     <main className="mt-10" role="alert">
-      <p className="mb-5 text-[19px] font-extrabold">{errorText(error)}</p>
+      <p className="title mb-5 text-[19px]">{errorText(error)}</p>
       <Button onClick={() => void retry()}>Try again</Button>
     </main>
   );

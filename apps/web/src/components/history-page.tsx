@@ -1,20 +1,21 @@
 import { trackSteps, type CompletionView, type HistoryView } from "@one-thing/api/contract";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api, fileAddress, type Answer } from "../api.ts";
 import { isReadOnly } from "../device.ts";
 import { ownSounds } from "../own-sounds.ts";
-import { printFor } from "@one-thing/api/prints";
-import { kindName, weekRange } from "../words.ts";
+import { readoutFor } from "@one-thing/api/readouts";
+import { weekRange } from "../words.ts";
 import { Button } from "./button.tsx";
+import { CompletionDevice } from "./completion-device.tsx";
 import { EditNote } from "./edit-note.tsx";
 import { ExportSection } from "./export-section.tsx";
+import { Device, Led, Rails } from "./hardware.tsx";
 import { LoadFailed } from "./load-failed.tsx";
-import { Note } from "./note.tsx";
+import { Plate } from "./plate.tsx";
 import { PlayerBar } from "./player-bar.tsx";
-import { ProofList } from "./proof.tsx";
 import { ShareButton } from "./share-button.tsx";
-import { Sleeve } from "./sleeve.tsx";
 import { usePlayer, type Player, type Track } from "./use-player.ts";
+import { WholeWords } from "./whole-words.tsx";
 
 export function HistoryPage() {
   const [answer, setAnswer] = useState<Answer<HistoryView> | null>(null);
@@ -35,10 +36,13 @@ export function HistoryPage() {
   );
   const latestYear = yearOf(weeks[0]);
   return (
-    <main className={`mt-5 ${player.current === null ? "" : "pb-24"}`}>
-      <h1 className="headline mb-9 text-[clamp(50px,7.4vw,96px)]">History</h1>
+    <main className={`relative isolate ${player.current === null ? "" : "pb-24"}`}>
+      <h1 className="sr-only">History</h1>
+      <Rails />
       {weeks.length === 0 ? (
-        <p className="text-muted">Complete an objective, and it shows up here with its proof.</p>
+        <Plate>
+          <p>Complete an objective, and it shows up here with its proof.</p>
+        </Plate>
       ) : (
         <>
           {tracks.size > 0 && (
@@ -58,7 +62,7 @@ export function HistoryPage() {
             </div>
           )}
           {chosen === null ? (
-            <ol aria-label="Weeks" className="grid gap-14">
+            <ol aria-label="Weeks" className="grid grid-cols-1 gap-9">
               {weeks.map((week) => (
                 <Week key={week.id} week={week} latestYear={latestYear} player={player} reload={load} />
               ))}
@@ -117,10 +121,10 @@ function TrackVersions({ weeks, id, latestYear, player, reload }: VersionsProps)
           Play every version in order
         </Button>
       )}
-      <ol aria-label="Versions" className="grid gap-14">
+      <ol aria-label="Versions" className="grid grid-cols-1 gap-9">
         {versions.map(({ completion, week }) => (
           <li key={completion.id}>
-            <h2 className="mb-4 text-muted">{week}</h2>
+            <DatePlate>{week}</DatePlate>
             <Completion completion={completion} week={week} player={player} reload={reload} />
           </li>
         ))}
@@ -135,27 +139,37 @@ function Week({ week, latestYear, player, reload }: WeekProps) {
   const range = datesOf(week, latestYear);
   return (
     <li>
-      <h2 className="mb-4 text-muted">
-        {range}
-        {week.completions.length > 0 && statusNote(week.status)}
-      </h2>
       {week.completions.length === 0 ? (
-        <div className={row}>
-          <div aria-hidden="true" className="h-[92px] w-[168px] -rotate-2 border-2 border-dashed border-muted sm:w-[184px]" />
-          <p className="text-[25px] font-extrabold tracking-[-0.035em] text-muted">Nothing this week</p>
-        </div>
+        <Device finish="case" radius={30} pad={18} bodyClassName="flex flex-wrap items-center gap-x-4 gap-y-1 !px-6">
+          <Led isOn={false} />
+          <h2 className="title text-[15.5px]">{range}</h2>
+          <p className="text-sub sm:ml-auto">Nothing this week</p>
+        </Device>
       ) : (
-        <div className="grid gap-12">
-          {week.completions.map((completion) => (
-            <Completion key={completion.id} completion={completion} week={range} player={player} reload={reload} />
-          ))}
-        </div>
+        <>
+          <DatePlate>
+            {range}
+            {statusNote(week.status)}
+          </DatePlate>
+          <div className="grid grid-cols-1 gap-9">
+            {week.completions.map((completion) => (
+              <Completion key={completion.id} completion={completion} week={range} player={player} reload={reload} />
+            ))}
+          </div>
+        </>
       )}
     </li>
   );
 }
 
-const row = "grid items-center gap-x-8 gap-y-6 sm:grid-cols-[320px_minmax(0,1fr)]";
+/** The dates of what hangs under it, on a small plate. */
+function DatePlate({ children }: { readonly children: ReactNode }) {
+  return (
+    <Device finish="case" radius={17} pad={5} className="mb-5 w-fit [--speck-strength:0]" bodyClassName="!px-4">
+      <h2 className="font-semibold">{children}</h2>
+    </Device>
+  );
+}
 
 /** Added to the dates only when the completions don't speak for themselves. */
 function statusNote(status: WeekView["status"]): string {
@@ -172,27 +186,27 @@ function statusNote(status: WeekView["status"]): string {
 type CompletionProps = { readonly completion: CompletionView; readonly week: string; readonly player: Player; readonly reload: () => Promise<void> };
 
 function Completion({ completion, week, player, reload }: CompletionProps) {
-  const { current } = player;
-  const sounds = completion.proofs.flatMap((proof) => (proof.type === "audio" ? [proof.file] : []));
+  const { objectiveId, kind, track, title, note, proofs } = completion;
   return (
-    <section aria-label={completion.title} className={row}>
-      <Sleeve
-        print={printFor({ id: completion.objectiveId, kind: completion.kind, step: completion.track?.step ?? null })}
-        hasRecord={sounds.length > 0}
-        isPlaying={current?.status === "playing" && sounds.includes(current.track.file)}
-      />
-      <div>
-        <h3 className="text-[25px] leading-[1.05] font-extrabold tracking-[-0.035em] text-balance sm:text-[28px]">
-          {completion.title}
-        </h3>
-        <p className="mt-1.5 text-muted">{kindName(completion.kind)}</p>
-        {completion.note !== null && <Note text={completion.note} />}
-        <ProofList proofs={completion.proofs} week={week} player={player} addressOf={fileAddress} />
-        <div className="mt-4 flex flex-wrap gap-3">
+    <section aria-label={title}>
+      <CompletionDevice
+        readout={readoutFor({ id: objectiveId, kind, step: track?.step ?? null })}
+        heading={
+          <h3>
+            <WholeWords text={title} className="title text-[18px] sm:text-[22px]" />
+          </h3>
+        }
+        note={note}
+        proofs={proofs}
+        week={week}
+        player={player}
+        addressOf={fileAddress}
+      >
+        <div className="flex flex-wrap gap-3">
           {completion.canShare && <ShareButton completion={completion} reload={reload} />}
-          <EditNote completion={completion} title={completion.title} reload={reload} />
+          <EditNote completion={completion} title={title} reload={reload} />
         </div>
-      </div>
+      </CompletionDevice>
     </section>
   );
 }

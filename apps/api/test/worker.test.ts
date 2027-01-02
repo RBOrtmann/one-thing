@@ -180,7 +180,7 @@ test("a link opens one achievement without a sign-in, and nothing else", async (
   const part = await friend(`${link}/files/0`, { Range: "bytes=4-6" });
   expect([part.status, part.headers.get("Content-Range"), await part.text()]).toEqual([206, "bytes 4-6/14", "012"]);
   // What the page and its preview are made of is public too.
-  for (const [path, type] of [["app/share.js", "javascript"], ["app/share.css", "css"], ["art/metronome.png", "image/png"], ["art/icon.png", "image/png"]] as const) {
+  for (const [path, type] of [["app/share.js", "javascript"], ["app/share.css", "css"], ["art/steps.png", "image/png"], ["art/icon.png", "image/png"]] as const) {
     const asset = await friend(`/share/${path}`);
     expect([path, asset.status, asset.headers.get("Content-Type")]).toEqual([path, 200, expect.stringContaining(type)]);
     await asset.arrayBuffer();

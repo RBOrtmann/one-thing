@@ -1,20 +1,22 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { circleFrom, ended, prefersStill, type Point } from "../motion.ts";
-import type { Print } from "@one-thing/api/prints";
+import type { Readout } from "@one-thing/api/readouts";
 import { Button } from "./button.tsx";
-import { Drawing, groundLook } from "./drawing.tsx";
+import { useIsNarrow } from "../is-narrow.ts";
+import { Drawing } from "./drawing.tsx";
+import { Device, Icon } from "./hardware.tsx";
+import { WholeWords } from "./whole-words.tsx";
 
 type Props = {
   readonly title: string;
   readonly subtitle: string;
-  /** The big number behind the drawing, if it belongs to a week. */
-  readonly week: number | null;
-  readonly print: Print;
+  readonly readout: Readout;
   readonly isOpen: boolean;
   /** Where its circle grows from and shrinks back to. Without one, the page is simply there or gone. */
   readonly origin: Point | null;
   readonly onClose: () => void;
+  /** Its own screens and buttons, beside the one with the title. */
   readonly children: ReactNode;
 };
 
@@ -22,8 +24,9 @@ type Props = {
  * An objective, opened over the whole window. It stays in the document while closed, so files and text that were
  * added are still there when it is opened again.
  */
-export function ObjectivePage({ title, subtitle, week, print, isOpen, origin, onClose, children }: Props) {
+export function ObjectivePage({ title, subtitle, readout, isOpen, origin, onClose, children }: Props) {
   const page = useRef<HTMLDivElement>(null);
+  const isNarrow = useIsNarrow();
   const [isShown, setIsShown] = useState(isOpen);
   if (isOpen && !isShown) setIsShown(true);
 
@@ -74,32 +77,30 @@ export function ObjectivePage({ title, subtitle, week, print, isOpen, origin, on
       hidden={!isShown}
       inert={!isOpen}
       data-objective={isOpen ? "open" : "closed"}
-      className={`on-print fixed inset-0 z-10 overflow-x-hidden overflow-y-auto overscroll-contain outline-none ${groundLook[print.ground]}`}
+      className="wall finish finish-case fixed inset-0 z-10 overflow-x-hidden overflow-y-auto overscroll-contain bg-wall outline-none"
     >
-      <div className="relative mx-auto flex min-h-full max-w-[1280px] flex-col gap-4 px-5 pt-3 pb-14 sm:px-14 sm:pt-6 lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-14">
-        {week !== null && (
-          <p
-            aria-hidden="true"
-            className="headline pointer-events-none absolute top-20 left-4 text-[110px] opacity-15 sm:left-12 sm:text-[clamp(110px,17vw,220px)]"
-          >
-            {week}
-          </p>
-        )}
-        <Button data-rise className="relative inline-flex items-center gap-2.5 self-start justify-self-start lg:col-span-2" onClick={onClose}>
-          <svg width="18" height="16" viewBox="0 0 18 16" aria-hidden="true" className="fill-none stroke-current stroke-[2.4]">
-            <path d="M17 8H3M8 2.5 2.5 8 8 13.5" />
-          </svg>
-          Back to the week
-        </Button>
-        <div data-art className="relative w-[min(58vw,34vh)] self-center sm:w-[min(44vw,40vh)] lg:w-[min(100%,62vh,520px)] lg:justify-self-center">
-          <Drawing name={print.drawing} />
+      <div className="mx-auto flex min-h-full max-w-[1400px] flex-col gap-7 px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(3rem,env(safe-area-inset-bottom))] sm:px-[clamp(20px,4.4vw,64px)] sm:pt-7">
+        <div data-rise>
+          <Button onClick={onClose}>
+            <Icon name="back" />
+            Back to the week
+          </Button>
         </div>
-        <div className="relative max-w-xl self-center max-lg:w-full max-lg:self-start sm:max-lg:self-center">
-          <p data-rise>{subtitle}</p>
-          <h2 data-rise className="headline mt-2 text-[36px] leading-none text-balance sm:text-[clamp(36px,4.2vw,56px)]">
-            {title}
-          </h2>
-          <div data-rise>{children}</div>
+        <div data-rise>
+          <Device finish={readout.finish} radius={isNarrow ? 38 : 54} pad={isNarrow ? 18 : 30} bolts={isNarrow ? 15 : 22} bodyClassName="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-7.5">
+            <div className="screen flex flex-col gap-8 px-6 py-8 sm:px-10 lg:min-h-[500px]">
+              <div data-art className="w-full max-w-[250px] sm:max-w-[420px] lg:my-auto">
+                <Drawing name={readout.drawing} />
+              </div>
+              <div>
+                <h2>
+                  <WholeWords text={title} className="title text-[23px] sm:text-[clamp(25px,2.6vw,33px)]" />
+                </h2>
+                <p className="mt-3 text-sub">{subtitle}</p>
+              </div>
+            </div>
+            {children}
+          </Device>
         </div>
       </div>
     </div>,
@@ -116,11 +117,10 @@ function arrive(page: HTMLElement, origin: Point): Animation[] {
   const art = [...page.querySelectorAll("[data-art]")].map((part) =>
     part.animate(
       [
-        { opacity: 0, transform: "scale(.72) rotate(-9deg)" },
-        { opacity: 1, transform: "scale(1.04) rotate(2deg)", offset: 0.7 },
-        { opacity: 1, transform: "none" },
+        { opacity: 0, filter: "brightness(3)" },
+        { opacity: 1, filter: "none" },
       ],
-      { duration: 620, delay: 200, easing: "ease-out", fill: "backwards" },
+      { duration: 620, delay: 560, easing: "ease-out", fill: "backwards" },
     ),
   );
   return [page.animate(circleFrom(origin), { duration: 640, easing: "cubic-bezier(.55,0,.2,1)" }), ...rising, ...art];

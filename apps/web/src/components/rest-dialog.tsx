@@ -61,7 +61,7 @@ export function RestDialog({ heading, name = null, note: firstNote = "", today, 
       >
         {name !== null && (
           <>
-            <label htmlFor={`${id}title`} className="mb-1.5 block text-muted">
+            <label htmlFor={`${id}title`} className="label mb-2 block text-sub">
               What’s it called?
             </label>
             <input
@@ -72,17 +72,17 @@ export function RestDialog({ heading, name = null, note: firstNote = "", today, 
               onChange={(event) => {
                 setTitle(event.target.value);
               }}
-              className="mb-4 block min-h-12 w-full border-2 border-ink px-3 py-2"
+              className="field mb-4"
             />
           </>
         )}
         <fieldset>
-          <legend className="mb-1.5 text-muted">For how long?</legend>
+          <legend className="label mb-2 text-sub">For how long?</legend>
           <div className="grid grid-cols-2 gap-3">
             {restLengths.map((length) => (
               <label
                 key={length}
-                className="relative cursor-pointer border-2 border-ink px-3.5 py-3 has-checked:bg-marigold has-focus-visible:outline-3 has-focus-visible:-outline-offset-6"
+                className="relative flex cursor-pointer flex-wrap items-center gap-x-3.5 gap-y-2 rounded-[22px] border border-line px-4 py-3.5"
               >
                 <input
                   type="radio"
@@ -91,15 +91,17 @@ export function RestDialog({ heading, name = null, note: firstNote = "", today, 
                   onChange={() => {
                     setWeeks(length);
                   }}
-                  className="absolute inset-0 size-full cursor-pointer opacity-0"
+                  className="switch"
                 />
-                <span className="block text-[19px] font-extrabold tracking-[-0.025em]">{length === 1 ? "1 week" : `${length} weeks`}</span>
-                {shortDayName(daysAfter(today, length * 7))}
+                <span>
+                  <span className="title block text-[17px]">{length === 1 ? "1 week" : `${length} weeks`}</span>{" "}
+                  {shortDayName(daysAfter(today, length * 7))}
+                </span>
               </label>
             ))}
           </div>
         </fieldset>
-        <label htmlFor={`${id}note`} className="mt-4 mb-1.5 block text-muted">
+        <label htmlFor={`${id}note`} className="mt-4 label mb-2 block text-sub">
           Note for future you, if you like
         </label>
         <textarea
@@ -109,7 +111,7 @@ export function RestDialog({ heading, name = null, note: firstNote = "", today, 
           onChange={(event) => {
             setNote(event.target.value);
           }}
-          className="block w-full resize-none border-2 border-ink px-3 py-2.5"
+          className="field resize-none"
         />
         <p id={`${id}problem`} role="alert" className="mt-2">
           {problem}

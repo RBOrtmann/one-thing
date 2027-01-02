@@ -1,46 +1,61 @@
 @import "tailwindcss";
-@import "@fontsource-variable/schibsted-grotesk/wght.css";
+@import "@fontsource-variable/archivo/wdth.css";
 
-/* The tokens from docs/design.md. Tailwind's own palette is switched off, so nothing else can be used. */
-@theme {
+/* The tokens from docs/design.md. Tailwind's own palette is switched off, so nothing else can be used. The first four
+   follow the surface that something is on: the wall, a device's body or its screen. */
+@theme inline {
   --color-*: initial;
-  --color-paper: #ebe0cc;
-  --color-ink: #17140f;
-  --color-muted: #5c5344;
-  --color-off: #d3c4a5;
-  --color-flame: #f0481e;
-  --color-ember: #d63a0f;
-  --color-teal: #3f8fa3;
-  --color-marigold: #e9a820;
-  --color-pink: #ef9bb5;
-  --color-olive: #8c9636;
-  --font-sans: "Schibsted Grotesk Variable", "Helvetica Neue", Arial, sans-serif;
+  --color-text: var(--text);
+  --color-sub: var(--sub);
+  --color-accent: var(--accent);
+  --color-line: var(--line);
+  --color-wall: var(--wall);
+  --color-flame: #ff5d2a;
+  --color-lime: #b9d23f;
+  --color-soot: #240b02;
+  --color-glass: #0a0b0e;
+  --color-unlit: #3a3e4b;
+  --font-sans: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
 
-  --animate-deal: deal 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  @keyframes deal {
-    from {
-      transform: translate(70vw, 60px) rotate(16deg);
-    }
-  }
-  /* The week's square answers when the orange lands on it. */
-  --animate-light: light 520ms ease-out 1400ms;
-  @keyframes light {
-    45% {
-      transform: scale(1.5) rotate(-4deg);
-    }
-  }
+  --animate-settle: settle 620ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  /* The week's screen answers when the orange lands on it. */
+  --animate-light: light 900ms ease-out 1400ms;
   --animate-grow: grow 500ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
-  @keyframes grow {
-    from {
-      transform: scaleY(0.05);
-    }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+}
+@keyframes light {
+  40% {
+    box-shadow: 0 0 130px 20px rgb(255 93 42 / 0.75);
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0.05);
   }
 }
 
 @layer base {
-  /* The height of the tabs at the bottom of a narrow window, with the strip an iPhone keeps for its home indicator. */
+  /* Stone, the light finish. The dark one, Graphite, is below. */
   :root {
+    color-scheme: light dark;
+    --focus: var(--text);
     --tabs: 0px;
+    --wall: #d8d5d0;
+    --wall-light: linear-gradient(172deg, #e8e6e2, #cdcac4);
+    --wall-grain: 0.4;
+    --text: #1f1e1c;
+    --sub: #47443e;
+    --accent: #b23108;
+    --line: rgb(31 30 28 / 0.3);
+    --rail: #74777e 0%, #b4b7bd 18%, #fff 36%, #cfd1d6 54%, #8d9098 82%, #62656c 100%;
+    --bar: linear-gradient(180deg, #e0ddd8, #c9c5be);
+    --bar-rim: inset 0 1.5px 0 #fff, 0 -18px 34px rgb(0 0 0 / 0.22);
+    /* The height of the tabs at the bottom of a narrow window, with the strip an iPhone keeps for its home indicator. */
     scroll-padding-bottom: var(--tabs);
   }
   @media (width < 40rem) {
@@ -48,150 +63,775 @@
       --tabs: calc(64px + env(safe-area-inset-bottom));
     }
   }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --wall: #20232b;
+      --wall-light: linear-gradient(178deg, #3a404c 0%, #282c35 42%, #15171c 100%);
+      --wall-grain: 0.1;
+      --text: #dfe2ec;
+      --sub: #a7adbd;
+      --accent: #ff8257;
+      --line: rgb(223 226 236 / 0.25);
+      --rail: #15161a 0%, #6e727c 18%, #eef0f4 36%, #9a9ea8 52%, #4a4d56 80%, #1b1c20 100%;
+      --bar: linear-gradient(180deg, #22252d, #14161a);
+      --bar-rim: inset 0 1.5px 0 rgb(206 212 232 / 0.45), 0 -18px 34px rgb(0 0 0 / 0.45);
+    }
+  }
   html:has([data-objective="open"]) {
     overflow: hidden;
   }
   body {
-    @apply bg-paper font-sans text-[16px] leading-[1.45] text-ink antialiased wrap-anywhere;
+    @apply bg-wall font-sans text-[15px] leading-[1.5] font-[450] text-text antialiased wrap-anywhere;
+    font-stretch: 125%;
   }
-  /* The prints are dealt in from outside the window. */
   #root {
     overflow-x: clip;
+  }
+  button,
+  input,
+  textarea,
+  select {
+    font-stretch: inherit;
   }
   button {
     cursor: pointer;
   }
   :focus-visible {
-    outline: 3px solid currentColor;
+    outline: 3px solid var(--focus);
     outline-offset: 3px;
   }
 }
 
-/* Muted text on the black player, and on the black tabs of a narrow window. */
-@utility on-ink {
-  --color-muted: #b9ad94;
+/* The tabs of a phone. */
+@utility bar {
+  background: var(--bar);
+  box-shadow: var(--bar-rim);
 }
 
 @layer components {
-  .headline {
-    font-weight: 900;
-    line-height: 0.95;
-    letter-spacing: -0.045em;
-    word-spacing: 0.06em;
+  /* The wall that devices hang on. It stays still while the page scrolls. */
+  .wall::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(--wall-light);
   }
-
-  /* On a print's color, only ink is dark enough to read. */
-  .on-print {
-    --color-muted: var(--color-ink);
-    --color-off: color-mix(in srgb, var(--color-ink) 22%, transparent);
-  }
-  .play {
-    background-color: var(--color-ink);
-    color: var(--color-paper);
-  }
-  .on-ink .play {
-    background-color: var(--color-paper);
-    color: var(--color-ink);
-  }
-
-  /* useTilt sets the tilt and the lift, from 0 to 1. Only the card around the print feels the mouse, so a
-     print that turns can't move out from under it. */
-  .print {
+  .wall::after,
+  .body::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     pointer-events: none;
-    transform: perspective(900px) translateY(var(--drop, 0)) rotate(calc(var(--turn, 0deg) * (1 - var(--lift, 0))))
-      rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(calc(1 + 0.05 * var(--lift, 0)));
-    will-change: transform;
+    border-radius: inherit;
+    background-image: url("./textures/grain.png");
+  }
+  .wall::after {
+    position: fixed;
+    opacity: var(--wall-grain);
   }
 
-  /* Cut by hand, so no two neighbors match. */
-  .square {
-    clip-path: polygon(4% 6%, 97% 0, 100% 94%, 0 100%);
+  /* What a device is made of. Each finish sets the same variables, and the parts below use them. */
+  .finish {
+    --radius: 40px;
+    --pad: 18px;
+    --shell: 9px;
+    --flare: #ff5d2a;
+    --recess: linear-gradient(180deg, #fbfbfc 0%, #d3d5d9 38%, #a4a8af 62%, #73777e 100%);
+    --cast:
+      0 54px 60px -14px rgb(24 26 34 / 0.5), 0 20px 26px -6px rgb(24 26 34 / 0.32), 0 2px 3px rgb(24 26 34 / 0.3),
+      inset 0 1.5px 0 rgb(255 246 236 / 0.95);
+    --grain: 0.35;
+    --speck: url("./textures/speck-dark.png");
+    --speck-strength: 0.6;
+    --knob: linear-gradient(178deg, #4a4b50 0%, #323338 50%, #1b1c1f 100%);
+    --knob-hi: #e6e5e2;
+    --knob-mid: #4b4c51;
+    --knob-lo: #77777a;
+    --knob-dim: rgb(28 29 32 / 0.6);
+    --spun: none;
+    --glass-hi: #3a3d47;
+    --glass-mid: #101116;
+    --glass-lo: #d9dbe3;
+    --glass-dim: rgb(10 11 14 / 0.35);
+    --focus: var(--text);
+    color: var(--text);
   }
-  .square:nth-child(3n) {
-    clip-path: polygon(0 0, 100% 7%, 95% 100%, 3% 95%);
+  .finish-case {
+    --face: linear-gradient(177deg, #dddbd6, #bdbab3);
+    --hi: #fff;
+    --mid: #cbc8c1;
+    --lo: #85817a;
+    --dim: rgb(152 148 140 / 0.35);
+    --text: #1f1e1c;
+    --sub: #47443e;
+    --line: rgb(31 30 28 / 0.28);
+    --key: linear-gradient(180deg, #efede9, #c4c1ba);
+    --key-hi: #fff;
+    --key-mid: #d5d2cc;
+    --key-lo: #8f8b84;
+    --key-dim: rgb(162 158 150 / 0.3);
+    --key-text: #1f1e1c;
+    --well: #716d66;
+    --well-rim: 0 1px 0 rgb(255 255 255 / 0.7), inset 0 3px 5px rgb(0 0 0 / 0.55);
+    --pointer: #ff6a38;
+    --tick: #7a7e88;
+    --major: #3d4049;
   }
-  .square:nth-child(3n + 1) {
-    clip-path: polygon(2% 9%, 96% 3%, 98% 100%, 5% 92%);
+  .finish-olive {
+    --flare: #b9d23f;
+    --face: linear-gradient(177deg, #5f6a2b, #434c1b);
+    --hi: #dde5a8;
+    --mid: #5e692b;
+    --lo: #2d3412;
+    --dim: rgb(50 58 18 / 0.5);
+    --text: #f5f5e8;
+    --sub: #e6e9cf;
+    --line: rgb(245 245 232 / 0.28);
+    --key: linear-gradient(180deg, #efede9, #c4c1ba);
+    --key-hi: #fff;
+    --key-mid: #d5d2cc;
+    --key-lo: #8f8b84;
+    --key-dim: rgb(162 158 150 / 0.3);
+    --key-text: #1f1e1c;
+    --well: #20260c;
+    --well-rim: 0 1px 0 rgb(226 236 170 / 0.4), inset 0 3px 5px rgb(0 0 0 / 0.7);
+    --speck: url("./textures/speck-light.png");
+    --knob: linear-gradient(178deg, #f3f1ec 0%, #d3d0c9 45%, #99958c 100%);
+    --knob-hi: #fff;
+    --knob-mid: #dedbd4;
+    --knob-lo: #7d7970;
+    --knob-dim: rgb(170 166 156 / 0.4);
+    --spun: block;
+    --pointer: #5c672a;
+    --tick: #b5bc86;
+    --major: #eef0d6;
   }
-  .square[aria-current] {
-    clip-path: none;
+  .finish-metal {
+    --face: linear-gradient(177deg, #4b4c50, #26272a);
+    --hi: #e4e2dd;
+    --mid: #47484c;
+    --lo: #8b8a88;
+    --dim: rgb(30 31 34 / 0.6);
+    --text: #f0eee9;
+    --sub: #c6c3bc;
+    --line: rgb(240 238 233 / 0.25);
+    --key: linear-gradient(180deg, #505156, #2a2b2e);
+    --key-hi: #dcdad5;
+    --key-mid: #48494d;
+    --key-lo: #7d7c7a;
+    --key-dim: rgb(30 31 34 / 0.6);
+    --key-text: #f0eee9;
+    --well: #0c0c0e;
+    --well-rim: 0 1px 0 rgb(230 228 222 / 0.25), inset 0 3px 6px #000;
+    --speck: none;
+    --pointer: #f0eee9;
+    --tick: #8b8a88;
+    --major: #e4e2dd;
   }
-  .sheet {
-    clip-path: polygon(0 0.5%, 99.6% 0, 100% 99%, 0.4% 100%);
+  .finish-clay {
+    --face: linear-gradient(177deg, #ad4620, #903616);
+    --hi: #ffdcc8;
+    --mid: #c05a33;
+    --lo: #6b260d;
+    --dim: rgb(120 46 18 / 0.45);
+    --text: #fff4ee;
+    --sub: #ffe9df;
+    --line: rgb(255 244 238 / 0.3);
+    --key: linear-gradient(180deg, #efede9, #c4c1ba);
+    --key-hi: #fff;
+    --key-mid: #d5d2cc;
+    --key-lo: #8f8b84;
+    --key-dim: rgb(162 158 150 / 0.3);
+    --key-text: #1f1e1c;
+    --well: #431706;
+    --well-rim: 0 1px 0 rgb(255 214 190 / 0.45), inset 0 3px 5px rgb(0 0 0 / 0.6);
+    --pointer: #f4ede4;
+    --tick: #ffc9b0;
+    --major: #ffeee5;
   }
-  /* The cut edge would hide an outline outside it. */
-  .sheet:focus-visible {
-    outline-offset: -6px;
+  @media (prefers-color-scheme: dark) {
+    .finish {
+      --shell: 3px;
+      --recess: linear-gradient(180deg, rgb(3 4 6 / 0.95) 0%, rgb(3 4 6 / 0.6) 60%, rgb(3 4 6 / 0.5) 100%);
+      --cast: -10px 4px 22px rgb(0 0 0 / 0.45), 0 -1px 3px rgb(0 0 0 / 0.55), 0 34px 54px rgb(0 0 0 / 0.5);
+      --grain: 0.1;
+      --speck: none;
+      --glass-hi: #50556399;
+      --glass-mid: #15171d;
+      --glass-lo: #8b90a0;
+      --glass-dim: rgb(10 11 14 / 0.8);
+    }
+    .finish-case {
+      --face: linear-gradient(178deg, #3d4351 0%, #2b2f39 50%, #171b20 100%);
+      --hi: #eceffa;
+      --mid: #3b404d;
+      --lo: #a6a9b4;
+      --dim: rgb(24 27 33 / 0.9);
+      --text: #dfe2ec;
+      --sub: #b0b5c4;
+      --line: rgb(223 226 236 / 0.22);
+      --key: linear-gradient(180deg, #3a3e4b, #1f2229);
+      --key-hi: #cfd4e6;
+      --key-mid: #343843;
+      --key-lo: #7d818d;
+      --key-dim: rgb(20 22 28 / 0.7);
+      --key-text: #d6dae6;
+      --well: #050608;
+      --well-rim: 0 1px 0 rgb(200 206 226 / 0.2), inset 0 3px 6px #000;
+      --speck: url("./textures/brushed.png");
+      --speck-strength: 0.16;
+      --knob: linear-gradient(178deg, #3a3e4b 0%, #2a2d37 50%, #191b21 100%);
+      --knob-hi: #eef1fb;
+      --knob-mid: #4a4f5e;
+      --knob-lo: #8b8f9b;
+      --knob-dim: rgb(28 30 38 / 0.75);
+      --pointer: #d9dcea;
+      --tick: #6f7586;
+      --major: #a9aebd;
+    }
+    .finish-olive {
+      --face: linear-gradient(178deg, #4c5828 0%, #333c1a 50%, #1a1f0d 100%);
+      --hi: #e6efb4;
+      --mid: #4b5628;
+      --lo: #98a268;
+      --dim: rgb(26 31 13 / 0.9);
+      --text: #eef1dc;
+      --sub: #ccd4a8;
+      --line: rgb(238 241 220 / 0.22);
+      --key: linear-gradient(180deg, #4a5529, #262d12);
+      --key-hi: #d9e3a4;
+      --key-mid: #414b22;
+      --key-lo: #7f8953;
+      --key-dim: rgb(26 31 13 / 0.7);
+      --key-text: #e3e9c6;
+      --well: #050608;
+      --well-rim: 0 1px 0 rgb(200 206 226 / 0.2), inset 0 3px 6px #000;
+      --speck: none;
+      --pointer: #4c5828;
+      --tick: #7f8b52;
+      --major: #c6d196;
+    }
+    .finish-metal {
+      --face: linear-gradient(178deg, #b4b7be 0%, #9a9da5 50%, #858890 100%);
+      --hi: #fff;
+      --mid: #8b8e97;
+      --lo: #c3c5cb;
+      --dim: rgb(70 73 81 / 0.75);
+      --text: #0d0e10;
+      --sub: #17181b;
+      --line: rgb(13 14 16 / 0.35);
+      --key: linear-gradient(180deg, #bcbfc5, #8b8e96);
+      --key-hi: #fff;
+      --key-mid: #979aa2;
+      --key-lo: #c3c5cb;
+      --key-dim: rgb(80 83 91 / 0.6);
+      --key-text: #101114;
+      --well: #050608;
+      --well-rim: 0 1px 0 rgb(200 206 226 / 0.2), inset 0 3px 6px #000;
+      --speck: url("./textures/brushed.png");
+      --speck-strength: 0.55;
+      --pointer: #ff6a38;
+      --tick: #4a4d55;
+      --major: #1f2126;
+    }
+    .finish-clay {
+      --face: linear-gradient(178deg, #a5431f 0%, #7a2d12 50%, #431507 100%);
+      --hi: #ffd2b8;
+      --mid: #9c4422;
+      --lo: #d08a69;
+      --dim: rgb(66 21 7 / 0.85);
+      --text: #ffeee5;
+      --sub: #ffe0d0;
+      --line: rgb(255 238 229 / 0.25);
+      --key: linear-gradient(180deg, #a64722, #5e200b);
+      --key-hi: #ffcdb2;
+      --key-mid: #98401e;
+      --key-lo: #c9805f;
+      --key-dim: rgb(66 21 7 / 0.7);
+      --key-text: #ffeee5;
+      --well: #050608;
+      --well-rim: 0 1px 0 rgb(200 206 226 / 0.2), inset 0 3px 6px #000;
+      --speck: none;
+      --tick: #c97a59;
+      --major: #f3c3ab;
+    }
   }
-  /* A note. On a print's color, only paper is light enough to stand out and read. */
-  .slip {
-    background-color: var(--color-off);
-    clip-path: polygon(0 3%, 99.3% 0, 100% 96%, 0.6% 100%);
+
+  /* A lit edge, painted only in the border: bright on top, gone on the left, with a second glint below. */
+  .body,
+  .key,
+  .knob,
+  .cap,
+  .screen,
+  .slot {
+    border: 1.5px solid transparent;
+    background:
+      var(--fill) padding-box,
+      linear-gradient(90deg, var(--edge-dim) 0%, transparent 34%, transparent 88%, color-mix(in srgb, var(--edge-dim) 40%, transparent) 100%) border-box,
+      linear-gradient(180deg, var(--edge-hi) 0, var(--edge-mid) min(34px, 50%), var(--edge-mid) max(calc(100% - 26px), 50%), var(--edge-lo) 100%) border-box;
   }
-  .on-print .slip {
-    background-color: var(--color-paper);
+
+  /* A device: a recess or a bezel, with the body inside it. */
+  .device {
+    display: flex;
+    min-width: 0;
+    border-radius: calc(var(--radius) + var(--shell));
+    padding: var(--shell);
+    background: var(--recess);
+    box-shadow: var(--cast);
   }
-  /* The part of a waveform that has played. Orange is as dark as some of the prints, so it would vanish there. */
+  .body {
+    --fill: var(--face);
+    --edge-hi: var(--hi);
+    --edge-mid: var(--mid);
+    --edge-lo: var(--lo);
+    --edge-dim: var(--dim);
+    position: relative;
+    isolation: isolate;
+    flex: 1;
+    min-width: 0;
+    border-width: 2.5px;
+    border-radius: var(--radius);
+    padding: var(--pad);
+  }
+  .body::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-image: var(--speck);
+    opacity: var(--speck-strength);
+  }
+  .body::after {
+    opacity: var(--grain);
+  }
+
+  /* Black glass. What is on it reads the same in both finishes. */
+  .screen {
+    --text: #dfe2ec;
+    --sub: #9da3b4;
+    --accent: var(--flare);
+    --line: rgb(223 226 236 / 0.16);
+    --fill: linear-gradient(180deg, #0b0c10, #07080a);
+    --edge-hi: var(--glass-hi);
+    --edge-mid: var(--glass-mid);
+    --edge-lo: var(--glass-lo);
+    --edge-dim: var(--glass-dim);
+    --pointer: #d9dcea;
+    border-radius: max(18px, calc(var(--radius) - 8px));
+    color: var(--text);
+    box-shadow:
+      inset 0 6px 16px #000,
+      0 -1px 2px rgb(0 0 0 / 0.5);
+  }
+  /* A week that is won lights the whole screen. */
+  /* An outline is drawn around a part, so it has the text color of what the part is on, not its own. */
+  .screen {
+    --focus: var(--text);
+  }
+  .screen:focus-visible {
+    --focus: inherit;
+  }
+  .screen[data-lit="true"] {
+    --text: #240b02;
+    --sub: #240b02;
+    --accent: #240b02;
+    --fill: radial-gradient(110% 80% at 50% 40%, #ff7e4e 0%, #f5531f 62%, #e04a18 100%);
+    --edge-hi: #7a2408;
+    --edge-mid: #d8501f;
+    --edge-lo: #ffd6be;
+    --edge-dim: transparent;
+    box-shadow:
+      inset 0 3px 12px rgb(90 18 0 / 0.75),
+      0 0 60px rgb(255 93 42 / 0.5);
+  }
+
+  /* A button in its well. */
+  .well {
+    display: inline-flex;
+    flex: none;
+    max-width: 100%;
+    border-radius: 99px;
+    padding: 4px;
+    background: var(--well, #050608);
+    box-shadow: var(--well-rim, 0 1px 0 rgb(200 206 226 / 0.2), inset 0 3px 6px #000);
+  }
+  .key {
+    --fill: var(--key);
+    --edge-hi: var(--key-hi);
+    --edge-mid: var(--key-mid);
+    --edge-lo: var(--key-lo);
+    --edge-dim: var(--key-dim);
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    border-radius: 99px;
+    padding: 6px 20px;
+    color: var(--key-text);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: 0.02em;
+    box-shadow: 0 4px 7px rgb(0 0 0 / 0.55);
+  }
+  .key:hover,
+  .card:hover .key {
+    filter: brightness(1.1);
+  }
+  .key:active {
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+    transform: translateY(1px);
+  }
+  .key[data-look="main"] {
+    --fill: linear-gradient(180deg, #ff7b49, #f0531f);
+    --edge-hi: #ffe3d3;
+    --edge-mid: #ff7d4d;
+    --edge-lo: #ffab87;
+    --edge-dim: rgb(190 50 10 / 0.5);
+    color: #240b02;
+    box-shadow:
+      0 0 26px rgb(255 93 42 / 0.35),
+      0 4px 7px rgb(0 0 0 / 0.6);
+  }
+  /* An orange button that can't be pressed yet has no light in it. */
+  .key:disabled {
+    --fill: var(--key);
+    --edge-hi: var(--key-hi);
+    --edge-mid: var(--key-mid);
+    --edge-lo: var(--key-lo);
+    --edge-dim: var(--key-dim);
+    color: color-mix(in srgb, var(--key-text) 62%, transparent);
+    pointer-events: none;
+    box-shadow: 0 2px 4px rgb(0 0 0 / 0.45);
+  }
+
+  .knob {
+    --fill: var(--knob);
+    --edge-hi: var(--knob-hi);
+    --edge-mid: var(--knob-mid);
+    --edge-lo: var(--knob-lo);
+    --edge-dim: var(--knob-dim);
+    position: relative;
+    display: block;
+    flex: none;
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 1px rgb(6 7 10 / 0.75),
+      0 calc(var(--size) * 0.05) calc(var(--size) * 0.07) rgb(0 0 0 / 0.5),
+      0 calc(var(--size) * 0.2) calc(var(--size) * 0.24) rgb(0 0 0 / 0.42),
+      0 calc(var(--size) * 0.36) calc(var(--size) * 0.42) rgb(0 0 0 / 0.22);
+  }
+  /* The turned aluminum face of a pale knob. */
+  .knob::before {
+    content: "";
+    display: var(--spun);
+    position: absolute;
+    inset: 7%;
+    border-radius: 50%;
+    background: conic-gradient(from 24deg, #f4f4f6, #c3c5ca 12%, #e9e9ec 24%, #b5b8be 38%, #f1f1f3 50%, #c0c2c8 62%, #eaeaed 74%, #b2b5bb 88%, #f4f4f6);
+    box-shadow:
+      0 0 0 1px rgb(60 62 68 / 0.35),
+      inset 0 1px 1px #fff;
+  }
+  .knob > span {
+    position: absolute;
+    inset: 0;
+    rotate: var(--angle);
+    transition: rotate 500ms cubic-bezier(0.3, 1.3, 0.5, 1);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .card:hover .knob > span {
+      rotate: calc(var(--angle) + 50deg);
+    }
+  }
+  .knob > span::before {
+    content: "";
+    position: absolute;
+    top: 15%;
+    left: 50%;
+    width: max(3.5px, calc(var(--size) * 0.04));
+    height: 25%;
+    translate: -50%;
+    border-radius: 9px;
+    background: var(--pointer);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  }
+
+  /* A slider, which shows how many Ableton weeks the month has. */
+  .slot {
+    --fill: linear-gradient(180deg, #07080a, #050607);
+    --edge-hi: #aeb3c4;
+    --edge-mid: #2c2f38;
+    --edge-lo: #6e7280;
+    --edge-dim: rgb(20 20 24 / 0.75);
+    position: relative;
+    width: 54px;
+    border-radius: 27px;
+    box-shadow:
+      inset 0 8px 14px #000,
+      0 0 0 1px rgb(0 0 0 / 0.5);
+  }
+  .slot::before {
+    content: "";
+    position: absolute;
+    inset: 22px 20px 20px 16px;
+    border: solid #ff6330;
+    border-width: 0 3.5px;
+    mask: linear-gradient(0deg, #000 var(--level), rgb(0 0 0 / 0.25) calc(var(--level) + 8%));
+    clip-path: polygon(0 0, 50% 0, 50% 14%, 100% 14%, 100% 100%, 0 100%);
+  }
+  .cap {
+    --fill: linear-gradient(180deg, #434857, #1f222a);
+    --edge-hi: #dfe3f2;
+    --edge-mid: #3d414e;
+    --edge-lo: #7d818d;
+    --edge-dim: rgb(30 32 40 / 0.4);
+    position: absolute;
+    right: -1.5px;
+    bottom: calc(18px + (100% - 62px) * var(--share));
+    left: -1.5px;
+    display: grid;
+    height: 27px;
+    place-items: center;
+    border-radius: 11px;
+    box-shadow: 0 7px 10px #000;
+    transition: bottom 500ms cubic-bezier(0.3, 1.3, 0.5, 1);
+  }
+  .cap::before {
+    content: "";
+    width: 20px;
+    height: 4px;
+    border-radius: 2px;
+    background: #f4f6fc;
+  }
+
+  .bolt {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: linear-gradient(170deg, #e8eaef, #8b8f98 55%, #4d5059);
+    box-shadow:
+      0 0 0 1px rgb(8 9 12 / 0.7),
+      0 1px 2px rgb(0 0 0 / 0.6);
+  }
+  .bolt::before {
+    content: "";
+    position: absolute;
+    inset: 24%;
+    clip-path: polygon(50% 0, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%);
+    background: #15161a;
+  }
+
+  /* Steel rails that devices hang on, and the orange pipe that leads to what comes next. */
+  .rail {
+    position: absolute;
+    background: linear-gradient(90deg, var(--rail));
+    box-shadow: -5px 6px 12px rgb(0 0 0 / 0.4);
+  }
+  .rail[data-lies="true"] {
+    background: linear-gradient(180deg, var(--rail));
+    box-shadow: 0 9px 13px rgb(0 0 0 / 0.4);
+  }
+  /* Where the top of a rail can be seen, a ring finishes it. */
+  .rail[data-ends="true"]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: -5px;
+    left: -5px;
+    height: 9px;
+    border-radius: 2.5px;
+    background: linear-gradient(90deg, var(--rail));
+    box-shadow: 0 2px 4px rgb(0 0 0 / 0.5);
+  }
+  .pipe {
+    position: absolute;
+    width: 22px;
+    background: linear-gradient(90deg, #5e1a04 0%, #d9461a 18%, #ffb08c 36%, #ff5d2a 52%, #b3350d 80%, #4d1503 100%);
+    box-shadow: -5px 6px 12px rgb(0 0 0 / 0.4);
+  }
+  .pipe::before,
+  .pipe::after {
+    content: "";
+    position: absolute;
+    right: -5px;
+    left: -5px;
+    height: 9px;
+    border-radius: 2.5px;
+    background: linear-gradient(90deg, #15161a 0%, #6e727c 18%, #eef0f4 36%, #9a9ea8 52%, #4a4d56 80%, #1b1c20 100%);
+    box-shadow: 0 2px 4px rgb(0 0 0 / 0.5);
+  }
+  .pipe::before {
+    top: 0;
+  }
+  .pipe::after {
+    bottom: 0;
+  }
+
+  .grille {
+    height: 36px;
+    background-image:
+      radial-gradient(circle at 50% 50%, #040506 0 2.5px, transparent 3px),
+      radial-gradient(circle at 50% 62%, rgb(255 255 255 / 0.32) 0 2.7px, transparent 3.2px);
+    background-position: center top;
+    background-size: 12px 12px;
+    background-repeat: round;
+  }
+
+  .led {
+    display: inline-block;
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #17181d;
+    box-shadow:
+      inset 0 1px 2px #000,
+      0 0 0 1px rgb(150 154 166 / 0.45);
+  }
+  .led[data-on="true"] {
+    background: var(--flare, #ff5d2a);
+    box-shadow:
+      0 0 8px var(--flare, #ff5d2a),
+      inset 0 1px 1px rgb(255 255 255 / 0.6);
+  }
+
+  /* A row of lights that fills up. */
+  .meter {
+    display: inline-flex;
+    gap: 3px;
+    border-radius: 7px;
+    padding: 5px 7px;
+    background: #08090c;
+    box-shadow:
+      inset 0 2px 4px #000,
+      0 1px 0 rgb(255 255 255 / 0.18);
+  }
+  .meter > span {
+    width: 4px;
+    height: 10px;
+    border-radius: 1px;
+    background: #3a3e4b;
+  }
+  .meter > span[data-on="true"] {
+    background: var(--flare, #ff5d2a);
+  }
+
+  /* One mark per week of the year. */
+  .week {
+    position: relative;
+    height: 18px;
+    flex: 1;
+  }
+  .week::before {
+    content: "";
+    position: absolute;
+    inset: 2px 0;
+    width: max(2px, 24%);
+    margin-inline: auto;
+    transform: skewX(-22deg);
+    background: #4a4f5e;
+  }
+  .week[data-won="true"]::before {
+    background: var(--accent);
+  }
+  .week[aria-current]::before {
+    width: max(3px, 36%);
+    inset-block: 0;
+    background: #fff;
+  }
+  [data-lit="true"] .week::before {
+    background: rgb(36 11 2 / 0.28);
+  }
+  [data-lit="true"] .week[data-won="true"]::before {
+    background: #240b02;
+  }
+
+  .number {
+    font-weight: 750;
+    line-height: 0.8;
+    letter-spacing: -0.045em;
+  }
+  .title {
+    font-weight: 600;
+    line-height: 1.22;
+    letter-spacing: -0.008em;
+    text-wrap: balance;
+  }
+  .label {
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  /* Something to type in: a small screen of its own. */
+  .field {
+    display: block;
+    width: 100%;
+    border: 1px solid #6e7280;
+    border-radius: 14px;
+    padding: 11px 15px;
+    background: #0d0e13;
+    color: #dfe2ec;
+    color-scheme: dark;
+    box-shadow: inset 0 3px 8px #000;
+  }
+  .field::placeholder {
+    color: #9da3b4;
+  }
+
+  /* A light to switch on, for radio buttons and checkboxes. */
+  .switch {
+    display: grid;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    place-items: center;
+    appearance: none;
+    border-radius: 50%;
+    background: #0d0e13;
+    box-shadow:
+      inset 0 2px 4px #000,
+      0 0 0 1.5px #8d93a4;
+    cursor: pointer;
+  }
+  .switch[type="checkbox"] {
+    border-radius: 7px;
+  }
+  .switch:checked {
+    background: #ff5d2a;
+    box-shadow:
+      0 0 10px rgb(255 93 42 / 0.6),
+      0 0 0 1.5px #a23209;
+  }
+  .switch:checked::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #240b02;
+  }
+  .switch[type="checkbox"]:checked::before {
+    width: 14px;
+    height: 12px;
+    border-radius: 0;
+    clip-path: polygon(0 52%, 14% 36%, 38% 62%, 84% 4%, 100% 20%, 40% 100%);
+  }
+
+  /* The part of a waveform that has played. */
   .played {
-    background-color: var(--color-flame);
-  }
-  .on-print .played {
-    background-color: var(--color-paper);
-  }
-  .lamp {
-    clip-path: polygon(30% 2%, 72% 0, 98% 32%, 96% 72%, 66% 100%, 28% 96%, 0 66%, 4% 28%);
-  }
-
-  /* One day of a rest. */
-  .day {
-    background-color: var(--color-off);
-  }
-  .day[data-passed="true"] {
-    background-color: var(--color-ink);
-  }
-
-  .wheel-pointer {
-    clip-path: polygon(4% 0, 97% 5%, 52% 100%);
-  }
-
-  .disc {
-    transform: translateX(14%);
-    transition: transform 700ms cubic-bezier(0.3, 1.3, 0.5, 1);
-  }
-  .disc > svg {
-    animation: spin 2.4s linear infinite paused;
-  }
-  .disc[data-playing="true"] {
-    transform: translateX(58%);
-  }
-  .disc[data-playing="true"] > svg {
-    animation-play-state: running;
-  }
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-}
-
-/* In a narrow window the prints sit on a drum: the one in the middle lies flat, and the others curve away. */
-@media (width < 40rem) and (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .print {
-      animation: drum linear both;
-      animation-timeline: view();
-    }
-    @keyframes drum {
-      from {
-        transform: perspective(900px) rotateX(-42deg) scale(0.84);
-      }
-      50% {
-        transform: perspective(900px) rotate(var(--turn, 0deg)) scale(1.04);
-      }
-      to {
-        transform: perspective(900px) rotateX(42deg) scale(0.84);
-      }
-    }
+    background-color: var(--accent);
   }
 }
 

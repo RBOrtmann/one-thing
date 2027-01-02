@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { Miniflare, Response as RuntimeResponse, type RequestInit } from "miniflare";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { unstable_readConfig } from "wrangler";
+import { z } from "zod";
 import { FakeAccess } from "../../../packages/adapters/test/fake-access.ts";
 import { FakeDropbox } from "../../../packages/adapters/test/fake-dropbox.ts";
 import { ErrorView, FileView, HistoryView, NotificationsView, SharedView, ShareView, ThisWeekView } from "../src/contract.ts";
@@ -185,6 +186,12 @@ test("a link opens one achievement without a sign-in, and nothing else", async (
     expect([path, asset.status, asset.headers.get("Content-Type")]).toEqual([path, 200, expect.stringContaining(type)]);
     await asset.arrayBuffer();
   }
+
+  // An iPhone asks for the app's icon without the sign-in, and shows a letter when it doesn't get it.
+  const web = join(root, "apps/web");
+  const touchIcon = /rel="apple-touch-icon" href="([^"]+)"/.exec(readFileSync(join(web, "index.html"), "utf8"))?.[1];
+  const { icons } = z.object({ icons: z.array(z.object({ src: z.string() })) }).parse(JSON.parse(readFileSync(join(web, "public/manifest.webmanifest"), "utf8")));
+  for (const icon of [touchIcon, ...icons.map((each) => each.src)]) expect(icon).toBe("/share/art/icon.png");
 
   const elsewhere = [
     "/api/this-week", "/api/history", `/api/files/${file}`, `/api/completions/${completion}/shared`, "/share/../api/history", "/share/%2e%2e/api/history",

@@ -214,7 +214,7 @@ Screens are black glass in both finishes. The only lights are orange and lime. E
 
 The drawings are made by [`draw-readouts.ts`](../scripts/draw-readouts.ts). Change them there and run `npm run readouts`, instead of editing `readouts.svg`. The same command makes the preview pictures for shared links.
 
-<img src="../apps/web/public/mark-180.png" width="90" alt="The app's icon: a lit orange button with the number 1 on it, on graphite">
+<img src="../apps/web/public/share/art/icon.png" width="90" alt="The app's icon: a lit orange button with the number 1 on it, on graphite">
 
 **Logo:** a lit orange button with the number 1 on it, for the one thing to do this week. The script above draws it for the Home Screen and the Dock. Beside the name it is made in CSS, and the browser tab has a flat version in [`index.html`](../apps/web/index.html). An iPhone keeps the icon it had when the app was added, so a new one shows only after [adding the app again](going-online.md#6-install-it-on-the-iphone).
 

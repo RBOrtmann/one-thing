@@ -74,13 +74,15 @@ Run `npx wrangler secret put NAME` for each one, and paste its value when asked:
 
 ## 6. Install it on the iPhone
 
+Do [section 8](#8-let-friends-open-shared-links) first. It also opens the path that the app's icon is under.
+
 1. Open the address in Safari and sign in.
 2. Tap **Share**, then **Add to Home Screen**.
 3. Open it from the Home Screen. It may ask you to sign in once more, because iOS keeps this separate from Safari.
 
 On the Mac, open the address in Safari and choose **File**, then **Add to Dock**.
 
-Each device keeps the icon from the day you added the app. After the icon changes, remove the app from the Home Screen or the Dock and add it again. Your weeks, roadmap and proof are online, so removing it doesn't delete them.
+Each device keeps the icon from the day you added the app. The icon is under `/share/`, which needs no sign-in. When it needed one, an iPhone showed the letter O instead, most likely because it asks for the icon without your sign-in and got the sign-in page. After the icon changes, remove the app from the Home Screen or the Dock and add it again. Your weeks, roadmap and proof are online, so removing it doesn't delete them.
 
 ## 7. Connect Claude
 
@@ -97,15 +99,15 @@ To disconnect Claude, delete that application or the `CONNECTOR_AUDIENCE` secret
 
 ## 8. Let friends open shared links
 
-> **Status:** planned. The app's side is built.
+> **Status:** done for the online version. Without a sign-in, the app's icon loads from this path, and the app's own address asks for one. No shared link has been tried on a real iPhone yet.
 
-Until this is done, a shared link asks for a sign-in.
+Until this is done, a shared link asks for a sign-in, and so does the app's icon.
 
 1. In Cloudflare's **Zero Trust** dashboard, under **Access controls** and **Applications**, edit the application for the whole app.
 2. Under **Destinations**, manage the public paths, and add `/share/*`. Add nothing else.
 3. Save the application, then check it in a private window. A shared link opens, and the app's address and `ADDRESS/api/this-week` still ask for a sign-in.
 
-To stop all sharing at once, remove that path. To stop one link, open **Shared** under its objective and turn it off.
+To stop all sharing at once, remove that path. Devices that add the app after that get a letter instead of its icon. To stop one link, open **Shared** under its objective and turn it off.
 
 ## 9. Turn on notifications
 

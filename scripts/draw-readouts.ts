@@ -1,5 +1,5 @@
 // Draws the readouts for apps/web/src/readouts.svg, and the app's icons. Change a drawing here, then run `npm run readouts`.
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
 import { usualFinish, type Drawing, type Finish } from "../apps/api/src/readouts.ts";
@@ -148,19 +148,6 @@ const styles = `
   svg { display: block; width: 100%; }`;
 const browser = await chromium.launch();
 
-/** The app's mark: a lit orange button with a 1 on it. Phones round the corners of the icon themselves. */
-for (const size of [180, 512]) {
-  const page = await browser.newPage({ viewport: { width: size, height: size } });
-  await page.setContent(`<style>${styles}
-    body { background: linear-gradient(178deg, #4a505e, #262a33 50%, #14161b); font-size: ${size / 100}px; }
-    .well { padding: 4.5em; border-radius: 50%; background: #050608; box-shadow: 0 .6em 0 rgb(200 206 226 / .2), inset 0 1em 2em #000; }
-    .button { width: 62em; height: 62em; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(#ff8b5c, #f5531f 55%, #d8420f); box-shadow: inset 0 1em 0 #ffd3bd, inset 0 -.6em 0 rgb(255 171 135 / .5), 0 0 12em rgb(255 93 42 / .55); }
-    b { font: 800 44em/1 Archivo; font-stretch: 125%; color: #240b02; }
-  </style><div class="well"><div class="button"><b>1</b></div></div>`);
-  await page.evaluate("document.fonts.ready");
-  await page.screenshot({ path: join(web, `public/mark-${size}.png`) });
-}
-
 /** What Messages shows above a link to a shared achievement. It has no words, because the preview's title is under it. */
 const art = join(web, "public/share/art");
 mkdirSync(art, { recursive: true });
@@ -179,5 +166,16 @@ for (const [name, finish] of Object.entries(usualFinish)) {
   </style><div><svg viewBox="0 0 ${width} ${height}">${symbols.join("")}<use href="#${name}"/></svg></div>`);
   await page.screenshot({ path: join(art, `${name}.png`) });
 }
-copyFileSync(join(web, "public/mark-180.png"), join(art, "icon.png"));
+
+/** The app's mark: a lit orange button with a 1 on it. Phones round the corners of the icon themselves. */
+const size = 512;
+const icon = await browser.newPage({ viewport: { width: size, height: size } });
+await icon.setContent(`<style>${styles}
+  body { background: linear-gradient(178deg, #4a505e, #262a33 50%, #14161b); font-size: ${size / 100}px; }
+  .well { padding: 4.5em; border-radius: 50%; background: #050608; box-shadow: 0 .6em 0 rgb(200 206 226 / .2), inset 0 1em 2em #000; }
+  .button { width: 62em; height: 62em; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(#ff8b5c, #f5531f 55%, #d8420f); box-shadow: inset 0 1em 0 #ffd3bd, inset 0 -.6em 0 rgb(255 171 135 / .5), 0 0 12em rgb(255 93 42 / .55); }
+  b { font: 800 44em/1 Archivo; font-stretch: 125%; color: #240b02; }
+</style><div class="well"><div class="button"><b>1</b></div></div>`);
+await icon.evaluate("document.fonts.ready");
+await icon.screenshot({ path: join(art, "icon.png") });
 await browser.close();

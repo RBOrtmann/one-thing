@@ -96,3 +96,28 @@ test("the track and its dialog fit a narrow window, with targets a thumb can hit
   expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(390);
   expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
 });
+
+test("a track's title stays clear of the marks around the knob, whatever its length", async ({ page, request }) => {
+  await request.post("/api/tracks", { data: { title: "Night Drive", kind: "original", from: "mix" } });
+  await page.goto("/");
+  for (const title of ["Somewhere Warm Without Morning", "Somewhere Warm Without a Morning", "Everything I Wanted to Say Before the Long Way Home Through a December Night"]) {
+    await changeTrack(page, "Rename");
+    await page.getByRole("textbox", { name: "Title" }).fill(title);
+    await page.getByRole("button", { name: "Save" }).click();
+    const shown = current(page).getByText(title, { exact: true });
+    for (const width of [640, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 860 });
+      const gap = await shown.evaluate((node) => {
+        const box = node.closest("section")?.querySelector("svg[viewBox^='0 0 264']")?.getBoundingClientRect();
+        if (box === undefined) throw new Error("No marks around the knob");
+        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        // The longest marks reach three quarters of the knob's size from its middle.
+        return Math.min(...[...range.getClientRects()].map((line) =>
+          Math.hypot(Math.max(line.left - x, 0, x - line.right), Math.max(line.top - y, 0, y - line.bottom)) - 172 * 0.75));
+      });
+      expect(gap, `${title} at ${width}`).toBeGreaterThan(0);
+    }
+  }
+});

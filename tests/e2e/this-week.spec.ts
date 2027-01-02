@@ -261,6 +261,23 @@ for (const width of [1440, 1280, 1024, 800, 390]) {
   });
 }
 
+test("the page names stay whole, however narrow the window that shows them", async ({ page }) => {
+  await page.goto("/");
+  for (const width of [640, 670, 800, 1024]) {
+    await page.setViewportSize({ width, height: 860 });
+    const main = page.getByRole("navigation", { name: "Main" });
+    const lines = await main.getByRole("link").locator("span:not(.sr-only):not(:empty)").evaluateAll((names) =>
+      names.map((name) => {
+        const range = document.createRange();
+        range.selectNodeContents(name);
+        return range.getClientRects().length;
+      }));
+    expect(lines).toEqual([1, 1, 1, 1]);
+    const right = await main.evaluate((node) => node.getBoundingClientRect().right);
+    expect(right).toBeLessThanOrEqual(width - 28);
+  }
+});
+
 /** How far each bolt is from the edge it sits inside and the screens it sits outside, where that is under 2 pixels. */
 function crowdedBolts(page: Page): Promise<number[]> {
   return page.locator(".bolt:visible").evaluateAll((bolts) => {
@@ -282,6 +299,12 @@ function crowdedBolts(page: Page): Promise<number[]> {
     });
   });
 }
+
+test("a phone says what the month's lights count", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Current track" }).getByText("Ableton", { exact: true })).toBeVisible();
+});
 
 test("an objective completed this week opens with its note and proof, and its sounds play", async ({ page, request }) => {
   const title = await completeWith(request, "audio", [

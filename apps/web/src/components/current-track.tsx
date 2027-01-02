@@ -22,6 +22,9 @@ type Props = {
   readonly reload: () => Promise<void>;
 };
 
+/** The dial reaches over the corner of the title's space, so a title with more letters than this is smaller and stays out of it. */
+const longTitle = 30;
+
 /** The track I am finishing, how far it has come, and what the month needs from Ableton. */
 export function CurrentTrack({ tracks, ableton, today, nudges, isNarrow, reload }: Props) {
   const [dialog, setDialog] = useState<TrackChange | null>(null);
@@ -84,7 +87,7 @@ export function CurrentTrack({ tracks, ableton, today, nudges, isNarrow, reload 
       ) : (
         <Device finish="olive" radius={44} pad={40} bolts={20} className="flex-1" bodyClassName="flex justify-between gap-3">
           <div className="flex min-w-0 flex-1 flex-col items-start justify-between gap-5">
-            {track === null ? question : <p className="title text-[22px]">{track.title}</p>}
+            {track === null ? question : <p className={`title ${track.title.length > longTitle ? "pr-9 text-[15px]" : "text-[22px]"}`}>{track.title}</p>}
             {steps}
             {controls}
           </div>

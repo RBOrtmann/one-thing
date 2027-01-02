@@ -139,10 +139,10 @@ The pencil opens both lists as plain text:
 
 ## On the iPhone
 
-<img src="images/this-week-iphone.png" width="320" alt="This week on an iPhone in Stone, after winning: the lit screen with the week's number, and under it a knob, the track Night Drive and two Ableton lights, one of them on">
+<img src="images/this-week-iphone.png" width="320" alt="This week on an iPhone in Stone, after winning: the lit screen with the week's number, and under it a knob, the track Night Drive and two lights over the word Ableton, one of them on">
 <img src="images/this-week-iphone-dark.png" width="320" alt="The same screen in Graphite">
 
-On a narrow window, the week and the track share one device, with a light for each Ableton week in place of the slider. The menu hangs below it on two rails as slim devices. The track's next step comes first, at the end of the orange pipe.
+On a narrow window, the week and the track share one device, with a light for each Ableton week, over the word Ableton, in place of the slider. The menu hangs below it on two rails as slim devices. The track's next step comes first, at the end of the orange pipe.
 
 <img src="images/roadmap-iphone.png" width="320" alt="Roadmap on an iPhone: an orange pipe leading to the current stage's screen, with a pencil beside the open step, and four tabs at the bottom">
 <img src="images/reorder-iphone.png" width="320" alt="Reordering a stage on an iPhone: an up and a down arrow beside each step, with Save order and Cancel buttons below">

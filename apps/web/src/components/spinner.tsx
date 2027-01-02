@@ -18,6 +18,8 @@ const looks: Readonly<Record<SpinnerType, { readonly name: string; readonly abou
 
 const duration = 2400;
 const notch = 360 / 12;
+/** Where the knob points before the first spin. */
+const resting = -45;
 
 /** One knob, what it landed on, and the lists it picks from. */
 export function Spinner({ spinner, reload }: Props) {
@@ -27,7 +29,7 @@ export function Spinner({ spinner, reload }: Props) {
   const knob = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const result = useRef<HTMLDivElement>(null);
-  const angle = useRef(0);
+  const angle = useRef(resting);
   /** The spinner as it was when the knob started, so nothing gives away the result before it stops. */
   const [turning, setTurning] = useState<SpinnerView | null>(null);
   /** The name that is passing by. */
@@ -111,7 +113,7 @@ export function Spinner({ spinner, reload }: Props) {
         <h2 className="label text-center text-[15px]">{name}</h2>
         <div className="-my-4 self-center">
           <Dial share={0} size={178}>
-            <Knob ref={knob} angle={-45} size={178} />
+            <Knob ref={knob} angle={resting} size={178} />
           </Dial>
         </div>
         {problem !== null && <p role="alert">{problem}</p>}

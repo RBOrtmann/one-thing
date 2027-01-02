@@ -10,11 +10,14 @@ export function AbletonCount({ ableton, isNarrow }: Props) {
   const words = <p className="sr-only">{`${won} of ${required} Ableton weeks in ${monthName(ableton.month)}`}</p>;
   if (isNarrow) {
     return (
-      <div className="flex flex-none gap-2.5">
+      <div className="flex flex-none flex-col items-center gap-2">
         {words}
-        {Array.from({ length: required }, (_, index) => (
-          <Led key={index} isOn={index < won} className="!size-3" />
-        ))}
+        <span className="flex gap-2.5">
+          {Array.from({ length: required }, (_, index) => (
+            <Led key={index} isOn={index < won} className="!size-3" />
+          ))}
+        </span>
+        <span aria-hidden="true" className="text-[13px] text-sub">Ableton</span>
       </div>
     );
   }

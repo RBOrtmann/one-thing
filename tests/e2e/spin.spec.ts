@@ -44,6 +44,18 @@ test("spins, spins once more for something else, then waits for tomorrow", async
   await expect(loop(page).getByRole("button", { name: "Spin for a loop" })).toBeVisible();
 });
 
+test("the knob starts turning from where it points", async ({ page }) => {
+  await page.goto("/spin");
+  const knob = loop(page).locator(".knob > span");
+  const resting = await knob.evaluate((node) => getComputedStyle(node).rotate);
+  await loop(page).getByRole("button", { name: "Spin for a loop" }).click();
+  const first = await knob.evaluate((node) => {
+    const [turn] = node.getAnimations();
+    return turn?.effect instanceof KeyframeEffect ? turn.effect.getKeyframes()[0]?.["rotate"] : null;
+  });
+  expect(first).toBe(resting);
+});
+
 test("lands at once with reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/spin");

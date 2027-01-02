@@ -87,7 +87,7 @@ export function ObjectivePage({ title, subtitle, readout, isOpen, origin, onClos
           </Button>
         </div>
         <div data-rise>
-          <Device finish={readout.finish} radius={isNarrow ? 38 : 54} pad={isNarrow ? 18 : 30} bolts={isNarrow ? 15 : 22} bodyClassName="grid gap-5 lg:grid-cols-2 lg:gap-7.5">
+          <Device finish={readout.finish} radius={isNarrow ? 38 : 54} pad={isNarrow ? 18 : 30} bolts={isNarrow ? 15 : 22} bodyClassName="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-7.5">
             <div className="screen flex flex-col gap-8 px-6 py-8 sm:px-10 lg:min-h-[500px]">
               <div data-art className="w-full max-w-[250px] sm:max-w-[420px] lg:my-auto">
                 <Drawing name={readout.drawing} />

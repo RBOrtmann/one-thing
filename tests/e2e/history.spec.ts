@@ -1,4 +1,4 @@
-import { devices, expect, test, type Page } from "@playwright/test";
+import { devices, expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { completeWith } from "./complete.ts";
@@ -85,16 +85,25 @@ test("a week from an earlier year says which one", async ({ page, request }) => 
   ]);
 });
 
-test("a completed device with one sound fits a small phone", async ({ page, request }) => {
-  await completeWith(request, "audio", [{ name: "Growl.wav", content: tone(5) }]);
+test("something completed with a sound fits a small phone, in History and opened from the menu", async ({ page, request }) => {
+  const title = await completeWith(request, "audio", [{ name: "Growl.wav", content: tone(5) }]);
+  const widths = [320, 360, 375, 389, 390];
+  // Everything in the device, and the device itself, ends before the wall at the side.
+  const rightOf = (device: Locator) => device.evaluate((node) =>
+    Math.max(...[node, ...node.querySelectorAll(".screen, .well, .knob")].map((part) => part.getBoundingClientRect().right)));
   await page.goto("/history");
   await expect(page.getByRole("button", { name: /^Play/ })).toBeVisible();
-  for (const width of [320, 360, 375, 389, 390]) {
+  for (const width of widths) {
     await page.setViewportSize({ width, height: 800 });
-    // Everything in the device, and the device itself, ends before the 20 pixels of wall at the side.
-    const right = await page.locator("main .device").first().evaluate((device) =>
-      Math.max(...[device, ...device.querySelectorAll(".screen, .well, .knob")].map((part) => part.getBoundingClientRect().right)));
-    expect(right, `at ${width}`).toBeLessThanOrEqual(width - 20);
+    expect(await rightOf(page.locator("main .device").first()), `History at ${width}`).toBeLessThanOrEqual(width - 20);
+  }
+  await page.goto("/");
+  await page.getByRole("list", { name: "This week’s menu" }).getByRole("button", { name: title }).click();
+  const opened = page.locator("[data-objective=open]");
+  await expect(opened.getByRole("button", { name: /^Play/ })).toBeVisible();
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await rightOf(opened.locator(".device").first()), `Opened at ${width}`).toBeLessThanOrEqual(width - 12);
   }
 });
 

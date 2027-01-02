@@ -14,7 +14,7 @@ type Props = {
 export function UploadList({ uploads, accepted, onRetry, onRemove }: Props) {
   if (uploads.length === 0) return null;
   return (
-    <ul aria-label="Files" className="grid gap-5">
+    <ul aria-label="Files" className="grid grid-cols-1 gap-5">
       {uploads.map((upload) => {
         const { source, state } = upload;
         return (

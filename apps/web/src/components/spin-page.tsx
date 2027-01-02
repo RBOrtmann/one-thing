@@ -44,7 +44,7 @@ export function SpinPage() {
     <main className="relative isolate">
       <Rails />
       <h1 className="sr-only">Stuck? Spin.</h1>
-      <div className="grid items-start gap-9 lg:grid-cols-2 lg:gap-10">
+      <div className="grid grid-cols-1 items-start gap-9 lg:grid-cols-2 lg:gap-10">
         {answer.value.spinners.map((spinner) => (
           <Spinner key={spinner.type} spinner={spinner} reload={load} />
         ))}

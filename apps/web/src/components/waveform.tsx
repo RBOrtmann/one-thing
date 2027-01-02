@@ -9,7 +9,7 @@ type Props = {
 /** The loudness of a sound as lit bars. */
 export function Waveform({ levels, share = 0, className = "" }: Props) {
   return (
-    <div aria-hidden="true" className={`flex items-center gap-[2px] ${className}`}>
+    <div aria-hidden="true" className={`flex items-center gap-[2px] max-[389px]:gap-px ${className}`}>
       {levels.map((level, index) => (
         <i
           // The bars never move or change, so their place is their identity.

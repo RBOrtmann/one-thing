@@ -109,7 +109,7 @@ export function ThisWeek({ week, reload }: Props) {
   return (
     <main className="relative isolate flex flex-1 flex-col gap-9 sm:gap-15">
       {isNarrow && <Rails />}
-      <div className="grid gap-10 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-10 xl:grid-cols-2">
         <Device finish="case" radius={isNarrow ? 38 : 44} pad={isNarrow ? 18 : 24} bolts={isNarrow ? 15 : 17} bodyClassName="flex flex-col">
           <div
             ref={screen}
@@ -145,7 +145,7 @@ export function ThisWeek({ week, reload }: Props) {
             <span aria-hidden="true" className="rail -right-40 bottom-[92px] -left-40 -z-1 h-[13px] max-xl:hidden" data-lies="true" />
           </>
         )}
-        <ul aria-label="This week’s menu" className="grid gap-9 sm:grid-cols-2 sm:gap-7.5 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none">
+        <ul aria-label="This week’s menu" className="grid grid-cols-1 gap-9 sm:grid-cols-2 sm:gap-7.5 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none">
           {menu.map((item, index) => (
             <MenuItem key={item.id} isCompleted={item.completed} completion={item.completion} alsoFinishes={item.alsoFinishes} isOnMenu {...itemProps(item, index)} />
           ))}
@@ -156,7 +156,7 @@ export function ThisWeek({ week, reload }: Props) {
           <Plate>
             <h2 id="side">Setup you can still finish, though it can’t win this week</h2>
           </Plate>
-          <ul aria-labelledby="side" className="mt-7.5 grid gap-7.5 sm:grid-cols-2 xl:grid-cols-4">
+          <ul aria-labelledby="side" className="mt-7.5 grid grid-cols-1 gap-7.5 sm:grid-cols-2 xl:grid-cols-4">
             {week.onTheSide.map((item, index) => (
               <MenuItem key={item.id} isCompleted={false} completion={null} alsoFinishes={[]} isOnMenu={false} {...itemProps(item, week.menu.length + index)} />
             ))}

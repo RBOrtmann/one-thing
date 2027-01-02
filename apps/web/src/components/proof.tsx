@@ -25,7 +25,7 @@ export function Sounds({ sounds, week, player, isLarge = false, hidesSingleName 
   if (sounds.length === 0) return null;
   const isSet = sounds.length > 1;
   return (
-    <ul aria-label={isSet ? `${sounds.length} sounds` : "Sound"} className="grid gap-5">
+    <ul aria-label={isSet ? `${sounds.length} sounds` : "Sound"} className="grid grid-cols-1 gap-5">
       {sounds.map((sound) => (
         <li key={sound.file}>
           {(isSet || !hidesSingleName) && <p className="mb-2.5 text-[13px] text-sub">{sound.name}</p>}

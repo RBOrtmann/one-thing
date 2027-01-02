@@ -44,7 +44,7 @@ export function Resting({ rests, today, nudges, reload }: Props) {
 
   if (rests.length === 0 && news === null) return null;
   return (
-    <section aria-labelledby="resting" className="grid gap-5">
+    <section aria-labelledby="resting" className="grid grid-cols-1 gap-5">
       <h2 id="resting" className="sr-only">
         Resting
       </h2>
@@ -56,7 +56,7 @@ export function Resting({ rests, today, nudges, reload }: Props) {
         </Plate>
       )}
       {rests.length > 0 && (
-        <ul aria-labelledby="resting" className="grid gap-5">
+        <ul aria-labelledby="resting" className="grid grid-cols-1 gap-5">
           {rests.map((rest) => (
             <Row
               key={rest.id}

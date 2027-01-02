@@ -62,7 +62,7 @@ export function HistoryPage() {
             </div>
           )}
           {chosen === null ? (
-            <ol aria-label="Weeks" className="grid gap-9">
+            <ol aria-label="Weeks" className="grid grid-cols-1 gap-9">
               {weeks.map((week) => (
                 <Week key={week.id} week={week} latestYear={latestYear} player={player} reload={load} />
               ))}
@@ -121,7 +121,7 @@ function TrackVersions({ weeks, id, latestYear, player, reload }: VersionsProps)
           Play every version in order
         </Button>
       )}
-      <ol aria-label="Versions" className="grid gap-9">
+      <ol aria-label="Versions" className="grid grid-cols-1 gap-9">
         {versions.map(({ completion, week }) => (
           <li key={completion.id}>
             <DatePlate>{week}</DatePlate>
@@ -151,7 +151,7 @@ function Week({ week, latestYear, player, reload }: WeekProps) {
             {range}
             {statusNote(week.status)}
           </DatePlate>
-          <div className="grid gap-9">
+          <div className="grid grid-cols-1 gap-9">
             {week.completions.map((completion) => (
               <Completion key={completion.id} completion={completion} week={range} player={player} reload={reload} />
             ))}

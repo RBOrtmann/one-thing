@@ -107,7 +107,7 @@ export function ProofForm({ objective, isOpen, onCompleted, intro, children }: P
       <div className="screen flex flex-1 flex-col justify-center gap-7 px-6 py-8 sm:px-9">
         {intro}
         <UploadList uploads={uploads} accepted={accepted} onRetry={retry} onRemove={remove} />
-        <div className="grid gap-5 empty:hidden">
+        <div className="grid grid-cols-1 gap-5 empty:hidden">
           {acceptsLink && (
             <label>
               {acceptsFiles ? "Or paste a link" : "Paste a link to complete this"}

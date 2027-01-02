@@ -44,7 +44,7 @@ export function RoadmapPage() {
     <main className={`relative isolate ${lastRemoved === null ? "" : "pb-28"}`}>
       <h1 ref={heading} tabIndex={-1} className="sr-only">Roadmap</h1>
       <Rails />
-      <ol aria-label="Stages" className="grid gap-9">
+      <ol aria-label="Stages" className="grid grid-cols-1 gap-9">
         {stages.map((stage, index) => (
           <li key={stage.id} className="relative isolate">
             {stage.status === "current" && <Pipe className={`left-12 -z-1 ${index === 0 ? "-top-14 h-[57px] sm:hidden" : "-top-[38px] h-[39px]"}`} />}
@@ -161,7 +161,7 @@ function CurrentStage({ stage, number, onOpen, reload }: CurrentProps) {
   return (
     <section aria-label={stage.title}>
       <Device finish="case" radius={isNarrow ? 38 : 44} pad={isNarrow ? 18 : 24} bolts={isNarrow ? 15 : 17}>
-        <div className="screen grid gap-x-12 gap-y-8 px-5.5 py-8 sm:px-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:py-11">
+        <div className="screen grid grid-cols-1 gap-x-12 gap-y-8 px-5.5 py-8 sm:px-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:py-11">
           <div>
             <p aria-hidden="true" className="number -ml-1 text-[150px] text-accent lg:text-[204px]">
               {number}
